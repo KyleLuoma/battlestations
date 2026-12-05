@@ -1,6 +1,6 @@
 # Battlestations
 
-An early, offline Rust TUI for navigating local song cards. This is a first development slice, not performance-ready software: MIDI, audio control, a card editor, and mouse controls are not implemented.
+An early Rust TUI for navigating local song cards, with optional online AI-assisted drafting. This is a first development slice, not performance-ready software: MIDI, audio control, a card editor, and mouse controls are not implemented.
 
 ## Run
 
@@ -11,7 +11,7 @@ With the WSL toolchain activated:
 cargo run -- examples/set.yaml
 ```
 
-Provide a different set file path to open your own library. The default without an argument is `examples/set.yaml` relative to the current working directory. Errors are reported before the TUI starts; no song files are rewritten.
+Provide a different set file path to open your own library. The default without an argument is `examples/set.yaml` relative to the current working directory. Existing song files are not rewritten.
 
 | Key | Action |
 |---|---|
@@ -19,6 +19,7 @@ Provide a different set file path to open your own library. The default without 
 | Left / Right or `h` / `l` | Previous / next page |
 | Page Up / Page Down | Scroll card by one line |
 | Enter | Expand the song card / show the set list |
+| `g` | Generate a song-card draft |
 | `q`, Escape, or Ctrl+C | Quit |
 
 Song and page navigation stops at the ends. Changing songs returns to the first page; changing songs or pages resets scrolling. The expanded card retains the configured safe-area margins and remains navigable. Nothing is transmitted to instruments.
@@ -34,6 +35,45 @@ Use the [example set](examples/set.yaml), [song card](examples/song-card.yaml), 
 - Version 1 rejects unknown fields and unsupported versions. An optional arrangement `actions: []` is accepted for compatibility with the earlier draft, but **nonempty actions are rejected**: device controls have not been implemented. Never rely on patch notes as automatic MIDI commands.
 
 Text that exceeds the card width wraps; Page Up/Down reveals overflow. The actual text size is controlled by the terminal/font, not the application. Smaller terminals may need smaller insets; if the safe area is too small, the interface displays a warning.
+
+## AI-assisted song cards
+
+Generation is optional; ordinary navigation remains offline. Configure an OpenAI-compatible chat-completions service in a private JSON or YAML file. For example, `.local/reflection.json` (the `.local/` directory is Git-ignored) must contain `base_url`, `api_key`, and the service's exact `model` identifier. The base URL is the API root, such as `https://provider.example/v1`; the app appends `/chat/completions`. Never commit credentials. HTTPS is required except for localhost testing, and redirects are not followed.
+
+### Generation Workflow
+
+1. Press `g` in the TUI to open the generation form.
+2. Enter four fields (press Tab or ↑/↓ to navigate, Ctrl+L to browse files):
+   - **Source file**: Path to a UTF-8 file containing song information (lyrics, chords, notes, etc.)
+   - **Performance context**: Describe your instrument and role, e.g., `rhythm guitar, focus on chord changes and cues`
+   - **New card filename**: A simple `.yaml` filename to save the generated card in the current set's directory
+   - **Model config**: Path to your OpenAI-compatible service credentials (default: `.local/reflection.json`)
+
+3. **Text editing**: While typing, use:
+   - `←`/`→` or `Home`/`End` to move the cursor within a field
+   - `Backspace` to delete before cursor, `Delete` to remove at cursor
+   - `Ctrl+L` to open an inline file browser for the current field (↑/↓ to navigate, Enter to select, Backspace to go up)
+
+4. When all fields are filled, press Enter on the last field (Model config) to send the request. **The entire source file and context are sent to the configured provider**, which may retain or process them under its own terms. Only send material you are authorized to share. Do not include secrets.
+
+5. Wait for the model response (up to 90 seconds). The TUI remains responsive; press Escape to cancel.
+
+6. Review the generated YAML:
+   - Scroll with ↑/↓ or Page Up/Page Down
+   - The model may infer song title and artist from the source material, or leave them "Unknown"
+   - Long cards may be split across multiple pages
+   - Check all facts, performance instructions, and rights before accepting
+
+7. Press `s` to save and add the card to the set, or Escape to discard. Existing cards are never overwritten.
+
+### Important Notes
+
+- Saving rewrites the set YAML, so comments and formatting are lost; make a backup first if they matter.
+- If the set changes during generation, saving is rejected.
+- If saving the set fails after creating the card, the error reports its path; inspect that file and the set before retrying.
+- Model errors are displayed without response bodies to avoid exposing credentials.
+- Generated output must pass the existing song-card validation and contain exactly one arrangement.
+- Large cards may be automatically split into multiple pages (up to ~40 content lines per page) to fit on typical terminal displays.
 
 ## Color themes
 

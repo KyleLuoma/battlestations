@@ -8,7 +8,7 @@ use ratatui::{
 
 use crate::{domain::Insets, session::Session};
 
-fn safe_area(area: Rect, insets: &Insets) -> Rect {
+pub(crate) fn safe_area(area: Rect, insets: &Insets) -> Rect {
     let left = insets.left.min(area.width);
     let top = insets.top.min(area.height);
     Rect {
@@ -183,7 +183,7 @@ pub fn draw(frame: &mut Frame<'_>, session: &mut Session) {
     );
     frame.render_widget(
         Paragraph::new(
-            "Up/Down: song  Left/Right: page\nPgUp/PgDn: scroll  Enter: toggle set  q: quit",
+            "Up/Down: song  Left/Right: page  g: generate card\nPgUp/PgDn: scroll  Enter: toggle set  q: quit",
         )
         .style(theme.ui.footer.style()),
         vertical[2],

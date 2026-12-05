@@ -47,7 +47,7 @@ fn unique_id(ids: &mut HashSet<String>, value: &str, field: &str) -> Result<()> 
     Ok(())
 }
 
-fn validate_song(song: &Song) -> Result<()> {
+pub(crate) fn validate_song(song: &Song) -> Result<()> {
     version(song.schema_version)?;
     required(&song.id, "id")?;
     required(&song.title, "title")?;
@@ -154,7 +154,7 @@ mod tests {
     #[test]
     fn loads_example_set_and_resolves_arrangements() {
         let set = load_set(example_set()).unwrap();
-        assert_eq!(set.entries.len(), 2);
+        assert_eq!(set.entries.len(), 3);
         assert_eq!(set.entries[0].song.title, "Just Like Heaven");
         assert_eq!(
             set.entries[1].song.arrangements[set.entries[1].arrangement]

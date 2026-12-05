@@ -1,5 +1,7 @@
+mod ai;
 mod config;
 mod domain;
+mod generation;
 mod session;
 mod theme;
 mod ui;
@@ -15,7 +17,10 @@ use crossterm::{
 };
 use ratatui::{Terminal, backend::CrosstermBackend};
 
-use crate::session::{Command, Session};
+use crate::{
+    generation::Generation,
+    session::{Command, Session},
+};
 
 fn main() -> Result<()> {
     let mut args = env::args_os().skip(1);
@@ -27,10 +32,10 @@ fn main() -> Result<()> {
         bail!("usage: battlestations [set.yaml]");
     }
     let set = config::load_set(&path)?;
-    run(Session::new(set)).context("running the terminal interface")
+    run(Session::new(set), path).context("running the terminal interface")
 }
 
-fn run(mut session: Session) -> Result<()> {
+fn run(mut session: Session, set_path: PathBuf) -> Result<()> {
     enable_raw_mode().context("enabling raw terminal mode")?;
     if let Err(error) = execute!(io::stdout(), EnterAlternateScreen) {
         disable_raw_mode().context("restoring terminal after alternate-screen failure")?;
@@ -38,15 +43,52 @@ fn run(mut session: Session) -> Result<()> {
     }
     let result = (|| -> Result<()> {
         let mut terminal = Terminal::new(CrosstermBackend::new(io::stdout()))?;
+        let mut generation: Option<Generation> = None;
+        let mut redraw = true;
         loop {
-            terminal.draw(|frame| ui::draw(frame, &mut session))?;
+            if let Some(generation) = &mut generation
+                && generation.update()
+            {
+                redraw = true;
+            }
+            if redraw {
+                terminal.draw(|frame| {
+                    ui::draw(frame, &mut session);
+                    if let Some(generation) = &generation {
+                        generation.draw(frame, &session.set.view.insets);
+                    }
+                })?;
+                redraw = false;
+            }
+            if !event::poll(std::time::Duration::from_millis(100))? {
+                continue;
+            }
             if let Event::Key(key) = event::read()? {
                 if key.kind == KeyEventKind::Release {
                     continue;
                 }
+                redraw = true;
+                if key.code == KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL) {
+                    break;
+                }
+                if let Some(active) = &mut generation {
+                    if key.code == KeyCode::Esc && active.can_close() {
+                        generation = None;
+                    } else if let Some(set) = active.handle(key, &set_path) {
+                        session.set = set;
+                        session.song = session.set.entries.len() - 1;
+                        session.page = 0;
+                        session.scroll = 0;
+                        generation = None;
+                    }
+                    continue;
+                }
                 let command = match key.code {
                     KeyCode::Char('q') | KeyCode::Esc => break,
-                    KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL) => break,
+                    KeyCode::Char('g') => {
+                        generation = Some(Generation::new());
+                        None
+                    }
                     KeyCode::Char('j') | KeyCode::Down => Some(Command::NextSong),
                     KeyCode::Char('k') | KeyCode::Up => Some(Command::PreviousSong),
                     KeyCode::Char('h') | KeyCode::Left => Some(Command::PreviousPage),
@@ -59,6 +101,8 @@ fn run(mut session: Session) -> Result<()> {
                 if let Some(command) = command {
                     session.apply(command);
                 }
+            } else {
+                redraw = true;
             }
         }
         Ok(())
