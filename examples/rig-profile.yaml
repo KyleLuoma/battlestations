@@ -1,0 +1,28 @@
+# Draft example only; endpoint names and mappings must be confirmed on the target rig.
+# No channel, program, or endpoint is assumed by this example.
+schema_version: 1
+id: rehearsal-rig
+
+devices:
+  - id: main-keyboard
+    display_name: Roland RD-700
+    kind: midi_keyboard
+    midi:
+      input_endpoint: null
+      output_endpoint: null
+      input_mappings: []
+      output_mappings: []
+
+  - id: guitar-multi-effects
+    display_name: Digitech RP-360X
+    kind: effects_processor
+    integration: unconfigured
+    notes: Optional USB adapter is a separate investigation; not part of MVP.
+
+  - id: midi-controller
+    display_name: Novation FL Key 2
+    kind: midi_controller
+    midi:
+      input_endpoint: null
+      input_mappings: []
+
