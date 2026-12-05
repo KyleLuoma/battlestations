@@ -1,0 +1,19 @@
+schema_version: 1
+id: rehearsal
+title: Rehearsal
+view:
+  insets:
+    top: 3
+    right: 6
+    bottom: 3
+    left: 6
+  # The Linux console may need ASCII borders; set false to use rounded Unicode.
+  ascii_borders: true
+  # Uncomment to use the example theme:
+  # theme: theme.yaml
+  visible_sections: [chord_chart, cue, guitar_effects, synth_patch, melody, lyrics, sample]
+entries:
+  - song: song-card.yaml
+    arrangement: rhythm-guitar
+  - song: practice-song.yaml
+    arrangement: keys

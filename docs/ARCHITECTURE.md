@@ -1,6 +1,6 @@
 # Architecture Proposal
 
-**Status:** Draft for implementation planning; platform choices remain subject to `DISC-01`.  
+**Status:** Initial implementation with a draft roadmap; hardware choices remain subject to `DISC-01`.  
 **Related:** [`PROJECT-PLAN.md`](./PROJECT-PLAN.md), [`IMPLEMENTATION-BACKLOG.md`](./IMPLEMENTATION-BACKLOG.md)
 
 An initial Pi inventory and image-update assessment are recorded in [`feasibility/target-platform.md`](./feasibility/target-platform.md); the owner identified the audio hat as a HiFiBerry DAC+ ADC, while functional audio and end-to-end integration gates remain open.
@@ -41,6 +41,8 @@ Names below describe responsibilities, not a required directory layout.
 | `ai` (future) | Optional draft generation integration and provenance | Required path for opening or performing a set |
 
 Keep crates/modules consolidated until there is a real isolation or reuse need; these boundaries are logical, not a mandate to create many crates.
+
+The initial implementation uses Rust modules `domain`, `config`, `session`, and `ui`, with `main` providing terminal/input wiring. The owner selected separate future adapters rather than runtime-loadable plugins: new integration and application wiring code may be required, but the card and rendering modules should not need changes for each device. Device actions are not implemented and nonempty `actions` are rejected, not ignored.
 
 ## 3. Runtime flow and reliability
 

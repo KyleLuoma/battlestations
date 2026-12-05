@@ -8,9 +8,18 @@
 
 Develop and run fast tests on the existing x86/x86-64 WSL Linux environment, transfer a build to a Raspberry Pi 4 on the local network, and test the actual screen, MIDI devices, and eventually audio hardware on the Pi. Keep performance data and the last working build separate from experimental deployments.
 
-The project currently contains planning documents and draft examples, **not an application or Cargo manifest**. Commands below that build, deploy, or run the application are a future workflow: substitute the actual binary and configuration names when they exist. For the 2026-12-04 SSH inventory and unresolved hardware questions, see [target platform feasibility](./feasibility/target-platform.md). A completed setup should feed the remaining findings into `DISC-01`, not silently assume them.
+The project now contains an early read-only TUI and example song cards; see the [README](../README.md). The release workflow below is still proposed, not fully verified. For the SSH inventory and unresolved hardware questions, see [target platform feasibility](./feasibility/target-platform.md).
 
-**Recommended first path for the observed image:** build and test in WSL, evaluate cross-compilation using the image-matched Elk SDK, then securely transfer and test a candidate on the Pi. This is not yet proven: Rust is absent from both observed PATHs, and Pi `rsync` is absent. Native Pi builds in section 7 remain an alternative if their tools and storage are provisioned deliberately. Do not modify the OS image, audio services, or package manager until the installed image's documentation and recovery method are understood.
+**Current toolchain:** Rust is installed for WSL and natively on the Pi. The themed TUI snapshot was transferred with tar over SSH, built and tested offline on the Pi; a pseudo-terminal verified the theme and card expansion. Physical color rendering and the release workflow remain unverified; Pi `rsync` is absent and `/udata` has limited free space (about 645 MiB after the build). Cross-compilation with the image-matched Elk SDK remains an unverified alternative.
+
+To try the staged development build on the Pi's local screen:
+
+```sh
+cd /udata/battlestations-build/tui-theme-NGRiBgfD
+./target/debug/battlestations examples/set-themed.yaml
+```
+
+This is a development snapshot, not an automatically updated deployment or performance release. Use `examples/set.yaml` instead for the default terminal colors. The previous snapshot remains at `/udata/battlestations-build/tui-preview` for rollback. Use the README for navigation. The app does not send MIDI or audio.
 
 ## 2. Entities and connections
 
@@ -73,6 +82,7 @@ MIDI DIN is directional: source **OUT → IN** destination. If a single hardware
 Run these in the **WSL terminal**, not Windows PowerShell:
 
 ```sh
+. "$HOME/.cargo/env"
 cd /home/kyle/battlestations
 uname -m
 cat /etc/os-release
@@ -84,7 +94,7 @@ command -v rustup; command -v cargo; command -v rustc
 - [ ] Keep the source in the WSL Linux filesystem. Microsoft recommends this for Linux-side performance; the current `/home/kyle/battlestations` location already satisfies it.
 - [ ] Open the folder with VS Code's WSL integration and use a WSL terminal/toolchain. Install or enable the WSL and Rust tooling extensions if needed.
 - [ ] Install missing Git, OpenSSH client, `rsync`, a C compiler/linker, and standard build tools using the WSL distribution's documented package manager. Request elevated privileges only on this development machine as needed.
-- [ ] Install a Rust toolchain in WSL if missing using the [official Rust installation instructions](https://www.rust-lang.org/tools/install/). Prefer the project's pinned toolchain once `FOUND-01` defines one; do not assume WSL's Rust compiler can produce a compatible Pi binary without an appropriate target and linker.
+- [x] Install a Rust toolchain in WSL using the [official Rust installation instructions](https://www.rust-lang.org/tools/install/). On 2026-12-05 stable Rust 1.100.1, rustfmt and clippy were installed for this user; source `"$HOME/.cargo/env"` in each shell, as shell startup files were not modified. Prefer the project's pinned toolchain once `FOUND-01` defines one; do not assume WSL's Rust compiler can produce a compatible Pi binary without an appropriate target and linker.
 - [ ] Verify `rustc --version`, `cargo --version`, and `rustup show`. Install formatting/lint components as directed by the future project toolchain.
 - [ ] This folder is not currently a Git repository. If the owner chooses to initialize or clone a repository, do so deliberately and configure the remote; do not assume a repository/remote already exists.
 
@@ -160,7 +170,7 @@ Back up real performance data separately before testing migrations. Use a copy o
 
 ### B. Transfer source to the Pi
 
-This alternative route requires `rsync` and SSH on **both** hosts, a writable target directory, and a native Pi build environment. At the 2026-12-04 inventory, Pi `rsync` and Rust were not on PATH, so these steps cannot yet be used as written. Prefer the SDK investigation in section 8 unless the owner approves and validates provisioning. Set `PI_USER`/`PI_HOST` as in section 5. From the project root in **WSL**, first preview:
+This route requires `rsync` and SSH on **both** hosts, a writable target directory, and a native Pi build environment. Pi `rsync` was not on PATH at the latest check, so these steps cannot yet be used as written. One initial source transfer via tar over SSH and native TUI build succeeded; a repeatable deployment and release workflow still needs validation. Set `PI_USER`/`PI_HOST` as in section 5. From the project root in **WSL**, first preview:
 
 ```sh
 rsync -avn --exclude='.git/' --exclude='target/' --exclude='.env' \
@@ -184,12 +194,15 @@ After the Rust application exists and the image supports a native toolchain:
 
 ```sh
 ssh "$PI_USER@$PI_HOST"
+export RUSTUP_HOME=/udata/battlestations-build/rustup
+export CARGO_HOME=/udata/battlestations-build/cargo
+. "$CARGO_HOME/env"
 cd /udata/battlestations-dev/source
 cargo test --workspace
 cargo build --release
 ```
 
-If dependency downloads are needed, the Pi needs access to the configured registry or an approved offline/vendor workflow; a later live performance does not need internet. Native libraries and toolchain must match the installed image. If the build is unsupported, use section 8 instead of altering the image blindly.
+The installed Pi toolchain is minimal (without rustfmt/clippy); the exports select its persistent `/udata` installation and are needed in each new shell. Rustup's environment script adds Cargo to PATH but does not set `RUSTUP_HOME`. The build/source directories must be provisioned separately as described above. If dependency downloads are needed, the Pi needs access to the configured registry or an approved offline/vendor workflow; a later live performance does not need internet. Native libraries and toolchain must match the installed image. If the build is unsupported, use section 8 instead of altering the image blindly.
 
 Find the actual binary path from the project documentation. For the following example, **replace** `APP_NAME` with that binary's real filename; the example assumes Cargo's standard `target/release` output:
 
@@ -241,7 +254,7 @@ Use this if native Pi builds are unsupported or unacceptably slow, after identif
 3. Once `FOUND-01` defines the actual configuration, build with `cargo build --release --target <verified-target-triple>`. Check the executable architecture and dynamic-library requirements with suitable tools such as `file` and `readelf`; compare them with the target image and SDK.
 4. Transfer only the candidate binary to the Pi's `candidates/` directory using the approved secure copy mechanism, compare `sha256sum` on both hosts, and proceed from section 7D. Resolve missing loader, GLIBC symbol version, or library errors using an image-compatible toolchain/sysroot, not by replacing system libraries.
 
-Record a verified, exact cross-build command and its toolchain versions in the feasibility note after it works; neither the cross-build nor the native-build route is proven yet. The [target inventory](./feasibility/target-platform.md) links to the SDK matching the currently observed Elk 1.4.0 image and records the remaining backup and hardware checks.
+Record a verified, exact cross-build command and its toolchain versions in the feasibility note after it works. Native compilation of the initial TUI is verified, but cross-build is not. The [target inventory](./feasibility/target-platform.md) links to the SDK matching the currently observed Elk 1.4.0 image and records the remaining backup and hardware checks.
 
 ## 9. Hardware integration checklists
 

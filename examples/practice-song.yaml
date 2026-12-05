@@ -1,0 +1,24 @@
+schema_version: 1
+id: example.practice
+title: Practice Song
+artist: Example
+arrangements:
+  - id: keys
+    role: keys
+    pages:
+      - id: verse
+        sections:
+          - type: chord_chart
+            title: Example progression
+            content:
+              - "| Am | F | C | G |"
+          - type: cue
+            title: Notes
+            content:
+              - "Watch the band for the transition."
+      - id: chorus
+        sections:
+          - type: synth_patch
+            title: Patch note
+            content:
+              - "Choose a suitable sound before playing."

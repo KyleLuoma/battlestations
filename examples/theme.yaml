@@ -1,0 +1,35 @@
+schema_version: 1
+ui:
+  background:
+    foreground: white
+    background: black
+  border:
+    foreground: cyan
+  header:
+    foreground: white
+  panel_title:
+    foreground: light_cyan
+  set_item:
+    foreground: gray
+  selected:
+    foreground: black
+    background: light_cyan
+  card_title:
+    foreground: light_yellow
+  section_title:
+    foreground: light_cyan
+  section_content:
+    foreground: white
+  footer:
+    foreground: gray
+  warning:
+    foreground: light_red
+sections:
+  chord_chart:
+    title:
+      foreground: light_yellow
+    content:
+      foreground: light_green
+  cue:
+    title:
+      foreground: light_magenta

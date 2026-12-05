@@ -1,0 +1,354 @@
+use ratatui::{
+    Frame,
+    layout::{Constraint, Direction, Layout, Rect},
+    style::{Modifier, Style},
+    text::Line,
+    widgets::{Block, BorderType, Borders, List, ListItem, ListState, Paragraph},
+};
+
+use crate::{domain::Insets, session::Session};
+
+fn safe_area(area: Rect, insets: &Insets) -> Rect {
+    let left = insets.left.min(area.width);
+    let top = insets.top.min(area.height);
+    Rect {
+        x: area.x.saturating_add(left),
+        y: area.y.saturating_add(top),
+        width: area.width.saturating_sub(left).saturating_sub(insets.right),
+        height: area
+            .height
+            .saturating_sub(top)
+            .saturating_sub(insets.bottom),
+    }
+}
+
+fn content_lines(session: &Session, width: u16) -> Vec<Line<'static>> {
+    let mut lines = Vec::new();
+    for section in &session.page().sections {
+        if !session.set.view.shows(section.kind) {
+            continue;
+        }
+        let theme = &session.set.theme;
+        let mut title_style = theme.ui.section_title.style();
+        let mut content_style = theme.ui.section_content.style();
+        if let Some(section_style) = theme.sections.get(&section.kind) {
+            title_style = title_style.patch(section_style.title.style());
+            content_style = content_style.patch(section_style.content.style());
+        }
+        lines.push(Line::styled(
+            section.title.clone(),
+            title_style.add_modifier(Modifier::BOLD),
+        ));
+        if section.content.is_empty() {
+            lines.push(Line::styled("(empty)", content_style));
+        } else {
+            for content in &section.content {
+                for source_line in content.split('\n') {
+                    if source_line.is_empty() {
+                        lines.push(Line::default());
+                    } else {
+                        for wrapped in textwrap::wrap(source_line, usize::from(width.max(1))) {
+                            lines.push(Line::styled(wrapped.into_owned(), content_style));
+                        }
+                    }
+                }
+            }
+        }
+        lines.push(Line::default());
+    }
+    if lines.is_empty() {
+        lines.push(Line::styled(
+            "No sections visible on this page.",
+            session.set.theme.ui.section_content.style(),
+        ));
+    }
+    lines
+}
+
+pub fn draw(frame: &mut Frame<'_>, session: &mut Session) {
+    let area = safe_area(frame.area(), &session.set.view.insets);
+    frame.render_widget(
+        Block::default().style(session.set.theme.ui.background.style()),
+        area,
+    );
+    if area.width < 50 || area.height < 12 {
+        let warning_area = if area.width == 0 || area.height == 0 {
+            frame.area()
+        } else {
+            area
+        };
+        frame.render_widget(
+            Paragraph::new("Display area too small. Reduce view.insets or enlarge the terminal. Press q to quit.")
+                .style(session.set.theme.ui.warning.style()),
+            warning_area,
+        );
+        return;
+    }
+
+    let border_type = if session.set.view.ascii_borders {
+        BorderType::Plain
+    } else {
+        BorderType::Rounded
+    };
+    let theme = &session.set.theme;
+    let block = |title: String, title_style: Style| {
+        let block = Block::default()
+            .title(title)
+            .title_style(title_style)
+            .borders(Borders::ALL)
+            .border_style(theme.ui.border.style());
+        if session.set.view.ascii_borders {
+            block.border_set(ratatui::symbols::border::Set {
+                top_left: "+",
+                top_right: "+",
+                bottom_left: "+",
+                bottom_right: "+",
+                vertical_left: "|",
+                vertical_right: "|",
+                horizontal_top: "-",
+                horizontal_bottom: "-",
+            })
+        } else {
+            block.border_type(border_type)
+        }
+    };
+    let vertical = Layout::default()
+        .direction(Direction::Vertical)
+        .constraints([
+            Constraint::Length(3),
+            Constraint::Min(6),
+            Constraint::Length(2),
+        ])
+        .split(area);
+    frame.render_widget(
+        Paragraph::new(format!(
+            "{}  |  song {}/{}  |  page {}/{}",
+            session.set.title,
+            session.song + 1,
+            session.set.entries.len(),
+            session.page + 1,
+            session.arrangement().pages.len()
+        ))
+        .style(theme.ui.header.style())
+        .block(block(" Performance ".into(), theme.ui.panel_title.style())),
+        vertical[0],
+    );
+
+    let card_area = if session.card_expanded {
+        vertical[1]
+    } else {
+        let columns = Layout::default()
+            .direction(Direction::Horizontal)
+            .constraints([Constraint::Percentage(27), Constraint::Percentage(73)])
+            .split(vertical[1]);
+        let entries: Vec<_> = session
+            .set
+            .entries
+            .iter()
+            .map(|entry| ListItem::new(format!("{} - {}", entry.song.artist, entry.song.title)))
+            .collect();
+        let mut list_state = ListState::default().with_selected(Some(session.song));
+        frame.render_stateful_widget(
+            List::new(entries)
+                .style(theme.ui.set_item.style())
+                .block(block(" Set ".into(), theme.ui.panel_title.style()))
+                .highlight_symbol("> ")
+                .highlight_style(theme.ui.selected.style().add_modifier(Modifier::BOLD)),
+            columns[0],
+            &mut list_state,
+        );
+        columns[1]
+    };
+
+    let entry = &session.set.entries[session.song];
+    let title = format!(
+        " {} - {} | {} | {} ",
+        entry.song.artist,
+        entry.song.title,
+        session.arrangement().role,
+        session.page().id
+    );
+    let card = block(title, theme.ui.card_title.style());
+    let inner = card.inner(card_area);
+    let lines = content_lines(session, inner.width);
+    let max_scroll = lines.len().saturating_sub(usize::from(inner.height));
+    session.scroll = session
+        .scroll
+        .min(max_scroll.min(usize::from(u16::MAX)) as u16);
+    frame.render_widget(
+        Paragraph::new(lines)
+            .scroll((session.scroll, 0))
+            .block(card),
+        card_area,
+    );
+    frame.render_widget(
+        Paragraph::new(
+            "Up/Down: song  Left/Right: page\nPgUp/PgDn: scroll  Enter: toggle set  q: quit",
+        )
+        .style(theme.ui.footer.style()),
+        vertical[2],
+    );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{config::load_set, domain::SectionKind, session::Command};
+    use ratatui::{Terminal, backend::TestBackend};
+    use std::path::Path;
+
+    #[test]
+    fn insets_are_clamped_without_underflow() {
+        let rect = Rect::new(0, 0, 170, 48);
+        let insets = Insets {
+            top: 3,
+            right: 6,
+            bottom: 3,
+            left: 6,
+        };
+        assert_eq!(safe_area(rect, &insets), Rect::new(6, 3, 158, 42));
+        let excessive = Insets {
+            top: 100,
+            right: 500,
+            bottom: 100,
+            left: 500,
+        };
+        assert_eq!(safe_area(rect, &excessive), Rect::new(170, 48, 0, 0));
+    }
+
+    #[test]
+    fn draws_card_in_safe_area_and_changes_pages() {
+        let set = load_set(Path::new(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/examples/set.yaml"
+        )))
+        .unwrap();
+        let mut session = Session::new(set);
+        session.apply(Command::NextSong);
+        session.apply(Command::NextPage);
+        let mut terminal = Terminal::new(TestBackend::new(170, 48)).unwrap();
+        terminal.draw(|frame| draw(frame, &mut session)).unwrap();
+        let buffer = terminal.backend().buffer();
+        assert_eq!(buffer[(6, 3)].symbol(), "+");
+        assert_eq!(buffer[(0, 0)].symbol(), " ");
+        let text: String = buffer.content().iter().map(|cell| cell.symbol()).collect();
+        assert!(text.contains("Patch note"));
+        assert!(text.contains("page 2/2"));
+    }
+
+    #[test]
+    fn filters_sections_and_scrolls_wrapped_content() {
+        let set = load_set(Path::new(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/examples/set.yaml"
+        )))
+        .unwrap();
+        let mut session = Session::new(set);
+        session.apply(Command::NextSong);
+        session.set.view.visible_sections = Some(vec![SectionKind::Cue]);
+        let lines = content_lines(&session, 12);
+        let text: Vec<String> = lines.iter().map(ToString::to_string).collect();
+        assert!(text.iter().any(|line| line == "Notes"));
+        assert!(!text.iter().any(|line| line.contains("progression")));
+        assert!(text.len() > 3, "long cue should wrap to multiple lines");
+
+        session.set.entries[1].song.arrangements[0].pages[0].sections[1].content =
+            (0..60).map(|i| format!("Cue line {i}")).collect();
+        let mut terminal = Terminal::new(TestBackend::new(170, 48)).unwrap();
+        terminal.draw(|frame| draw(frame, &mut session)).unwrap();
+        session.scroll = u16::MAX;
+        terminal.draw(|frame| draw(frame, &mut session)).unwrap();
+        assert!(session.scroll > 0 && session.scroll < u16::MAX);
+        let text: String = terminal
+            .backend()
+            .buffer()
+            .content()
+            .iter()
+            .map(|cell| cell.symbol())
+            .collect();
+        assert!(text.contains("Cue line 59"));
+    }
+
+    #[test]
+    fn card_toggle_hides_and_restores_set_without_losing_navigation() {
+        let set = load_set(Path::new(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/examples/set.yaml"
+        )))
+        .unwrap();
+        let mut session = Session::new(set);
+        session.apply(Command::NextSong);
+        session.apply(Command::NextPage);
+        let mut terminal = Terminal::new(TestBackend::new(170, 48)).unwrap();
+        terminal.draw(|frame| draw(frame, &mut session)).unwrap();
+        let row: String = (6..164)
+            .map(|x| terminal.backend().buffer()[(x, 6)].symbol())
+            .collect();
+        assert!(row.contains(" Set "));
+        session.apply(Command::ToggleCard);
+        terminal.draw(|frame| draw(frame, &mut session)).unwrap();
+        let row: String = (6..164)
+            .map(|x| terminal.backend().buffer()[(x, 6)].symbol())
+            .collect();
+        assert!(!row.contains(" Set "));
+        assert!(row.contains("Practice Song"));
+        assert_eq!((session.song, session.page), (1, 1));
+        assert_eq!(terminal.backend().buffer()[(0, 0)].symbol(), " ");
+        session.apply(Command::ToggleCard);
+        terminal.draw(|frame| draw(frame, &mut session)).unwrap();
+        let row: String = (6..164)
+            .map(|x| terminal.backend().buffer()[(x, 6)].symbol())
+            .collect();
+        assert!(row.contains(" Set "));
+        assert_eq!((session.song, session.page), (1, 1));
+    }
+
+    #[test]
+    fn applies_theme_to_ui_and_section_overrides() {
+        let set = load_set(Path::new(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/examples/set.yaml"
+        )))
+        .unwrap();
+        let mut session = Session::new(set);
+        session.set.theme =
+            serde_yaml_ng::from_str(include_str!("../examples/theme.yaml")).unwrap();
+        let mut terminal = Terminal::new(TestBackend::new(170, 48)).unwrap();
+        terminal.draw(|frame| draw(frame, &mut session)).unwrap();
+        let buffer = terminal.backend().buffer();
+        assert_eq!(buffer[(6, 3)].fg, ratatui::style::Color::Cyan);
+        assert_eq!(buffer[(8, 7)].fg, ratatui::style::Color::Black);
+        assert_eq!(buffer[(8, 7)].bg, ratatui::style::Color::LightCyan);
+        assert_eq!(buffer[(160, 44)].bg, ratatui::style::Color::Black);
+        assert_eq!(buffer[(0, 0)].bg, ratatui::style::Color::Reset);
+        let row: String = (6..164).map(|x| buffer[(x, 7)].symbol()).collect();
+        let chords_x = 6 + row.find("Chords").unwrap() as u16;
+        assert_eq!(buffer[(chords_x, 7)].fg, ratatui::style::Color::LightYellow);
+        assert_eq!(buffer[(chords_x, 8)].fg, ratatui::style::Color::LightGreen);
+    }
+
+    #[test]
+    fn section_overrides_inherit_unspecified_colors() {
+        let set = load_set(Path::new(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/examples/set.yaml"
+        )))
+        .unwrap();
+        let mut session = Session::new(set);
+        session.set.theme = serde_yaml_ng::from_str(
+            "schema_version: 1\nui:\n  section_title:\n    foreground: red\n    background: blue\n  section_content:\n    foreground: green\n    background: black\nsections:\n  chord_chart:\n    title:\n      foreground: yellow\n    content:\n      background: white\n",
+        )
+        .unwrap();
+        let mut terminal = Terminal::new(TestBackend::new(170, 48)).unwrap();
+        terminal.draw(|frame| draw(frame, &mut session)).unwrap();
+        let buffer = terminal.backend().buffer();
+        let row: String = (6..164).map(|x| buffer[(x, 7)].symbol()).collect();
+        let chords_x = 6 + row.find("Chords").unwrap() as u16;
+        assert_eq!(buffer[(chords_x, 7)].fg, ratatui::style::Color::Yellow);
+        assert_eq!(buffer[(chords_x, 7)].bg, ratatui::style::Color::Blue);
+        assert_eq!(buffer[(chords_x, 8)].fg, ratatui::style::Color::Green);
+        assert_eq!(buffer[(chords_x, 8)].bg, ratatui::style::Color::White);
+        assert_eq!(buffer[(chords_x, 10)].fg, ratatui::style::Color::Red);
+        assert_eq!(buffer[(chords_x, 10)].bg, ratatui::style::Color::Blue);
+    }
+}
