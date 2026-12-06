@@ -156,8 +156,8 @@ impl MidiHandler {
                 (),
             ) {
                 Ok(conn) => conn,
-                Err(e) => {
-                    eprintln!("MIDI connection error: {e}");
+                Err(_e) => {
+                    // Silently fail - MIDI is optional
                     return;
                 }
             };
@@ -167,8 +167,6 @@ impl MidiHandler {
                 std::thread::sleep(std::time::Duration::from_secs(1));
             }
         });
-
-        eprintln!("MIDI input connected");
 
         Ok(Self {
             receiver: rx,
