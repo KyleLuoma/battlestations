@@ -2,6 +2,7 @@ schema_version: 1
 id: rehearsal
 title: Rehearsal
 view:
+  theme: theme.yaml
   insets:
     top: 3
     right: 6
