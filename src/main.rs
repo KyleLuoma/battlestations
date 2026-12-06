@@ -6,6 +6,7 @@ mod midi;
 mod session;
 mod theme;
 mod ui;
+mod view_manager;
 
 use std::{env, io, path::PathBuf};
 
@@ -95,7 +96,6 @@ fn run(mut session: Session, set_path: PathBuf) -> Result<()> {
                         session.set = set;
                         session.song = session.set.entries.len() - 1;
                         session.page = 0;
-                        session.scroll = 0;
                         generation = None;
                     }
                     continue;
@@ -111,8 +111,15 @@ fn run(mut session: Session, set_path: PathBuf) -> Result<()> {
                     KeyCode::Char('h') | KeyCode::Left => Some(Command::PreviousPage),
                     KeyCode::Char('l') | KeyCode::Right => Some(Command::NextPage),
                     KeyCode::Enter if key.kind == KeyEventKind::Press => Some(Command::ToggleCard),
-                    KeyCode::PageUp => Some(Command::ScrollUp),
-                    KeyCode::PageDown => Some(Command::ScrollDown),
+                    KeyCode::PageUp => Some(Command::PreviousPage),
+                    KeyCode::PageDown => Some(Command::NextPage),
+                    KeyCode::Tab => {
+                        if key.modifiers.contains(KeyModifiers::SHIFT) {
+                            Some(Command::PreviousView)
+                        } else {
+                            Some(Command::NextView)
+                        }
+                    }
                     _ => None,
                 };
                 if let Some(command) = command {

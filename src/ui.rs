@@ -25,7 +25,7 @@ pub(crate) fn safe_area(area: Rect, insets: &Insets) -> Rect {
 fn content_lines(session: &Session, width: u16) -> Vec<Line<'static>> {
     let mut lines = Vec::new();
     for section in &session.page().sections {
-        if !session.set.view.shows(section.kind) {
+        if !session.view_manager.is_visible(section.kind) {
             continue;
         }
         let theme = &session.set.theme;
@@ -58,7 +58,7 @@ fn content_lines(session: &Session, width: u16) -> Vec<Line<'static>> {
     }
     if lines.is_empty() {
         lines.push(Line::styled(
-            "No sections visible on this page.",
+            "No sections visible in this view.",
             session.set.theme.ui.section_content.style(),
         ));
     }
@@ -122,12 +122,13 @@ pub fn draw(frame: &mut Frame<'_>, session: &mut Session) {
         .split(area);
     frame.render_widget(
         Paragraph::new(format!(
-            "{}  |  song {}/{}  |  page {}/{}",
+            "{}  |  song {}/{}  |  page {}/{}  |  [{}]",
             session.set.title,
             session.song + 1,
             session.set.entries.len(),
             session.page + 1,
-            session.arrangement().pages.len()
+            session.arrangement().pages.len(),
+            session.view_manager.current().name
         ))
         .style(theme.ui.header.style())
         .block(block(" Performance ".into(), theme.ui.panel_title.style())),
@@ -171,19 +172,14 @@ pub fn draw(frame: &mut Frame<'_>, session: &mut Session) {
     let card = block(title, theme.ui.card_title.style());
     let inner = card.inner(card_area);
     let lines = content_lines(session, inner.width);
-    let max_scroll = lines.len().saturating_sub(usize::from(inner.height));
-    session.scroll = session
-        .scroll
-        .min(max_scroll.min(usize::from(u16::MAX)) as u16);
     frame.render_widget(
         Paragraph::new(lines)
-            .scroll((session.scroll, 0))
             .block(card),
         card_area,
     );
     frame.render_widget(
         Paragraph::new(
-            "Up/Down: song  Left/Right: page  g: generate card\nPgUp/PgDn: scroll  Enter: toggle set  q: quit",
+            "Up/Down: song  Left/Right/PgUp/PgDn: page  Tab: view  g: generate  Enter: toggle set  q: quit",
         )
         .style(theme.ui.footer.style()),
         vertical[2],

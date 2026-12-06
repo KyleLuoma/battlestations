@@ -1,4 +1,5 @@
 use crate::domain::{Arrangement, Page, Set};
+use crate::view_manager::ViewManager;
 
 #[derive(Clone, Copy, Debug)]
 pub enum Command {
@@ -6,17 +7,17 @@ pub enum Command {
     NextSong,
     PreviousPage,
     NextPage,
-    ScrollUp,
-    ScrollDown,
     ToggleCard,
+    PreviousView,
+    NextView,
 }
 
 pub struct Session {
     pub set: Set,
     pub song: usize,
     pub page: usize,
-    pub scroll: u16,
     pub card_expanded: bool,
+    pub view_manager: ViewManager,
 }
 
 impl Session {
@@ -25,8 +26,8 @@ impl Session {
             set,
             song: 0,
             page: 0,
-            scroll: 0,
             card_expanded: false,
+            view_manager: ViewManager::new(),
         }
     }
 
@@ -44,24 +45,20 @@ impl Session {
             Command::PreviousSong if self.song > 0 => {
                 self.song -= 1;
                 self.page = 0;
-                self.scroll = 0;
             }
             Command::NextSong if self.song + 1 < self.set.entries.len() => {
                 self.song += 1;
                 self.page = 0;
-                self.scroll = 0;
             }
             Command::PreviousPage if self.page > 0 => {
                 self.page -= 1;
-                self.scroll = 0;
             }
             Command::NextPage if self.page + 1 < self.arrangement().pages.len() => {
                 self.page += 1;
-                self.scroll = 0;
             }
-            Command::ScrollUp => self.scroll = self.scroll.saturating_sub(1),
-            Command::ScrollDown => self.scroll = self.scroll.saturating_add(1),
             Command::ToggleCard => self.card_expanded = !self.card_expanded,
+            Command::PreviousView => self.view_manager.previous_view(),
+            Command::NextView => self.view_manager.next_view(),
             _ => {}
         }
     }
@@ -74,7 +71,7 @@ mod tests {
     use std::path::Path;
 
     #[test]
-    fn navigation_clamps_and_resets_page_and_scroll_on_song_change() {
+    fn navigation_clamps_and_resets_page_on_song_change() {
         let set = load_set(Path::new(concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/examples/set.yaml"
@@ -87,8 +84,7 @@ mod tests {
         session.apply(Command::NextPage);
         session.apply(Command::NextPage);
         assert_eq!((session.song, session.page), (1, 1));
-        session.apply(Command::ScrollDown);
         session.apply(Command::PreviousSong);
-        assert_eq!((session.song, session.page, session.scroll), (0, 0, 0));
+        assert_eq!((session.song, session.page), (0, 0));
     }
 }
