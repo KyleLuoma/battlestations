@@ -182,6 +182,40 @@ impl MidiHandler {
     }
 }
 
+/// MIDI output helper for sending MIDI messages to devices
+/// Can be extended to support multiple output ports and routing
+pub struct MidiOutputHelper;
+
+impl MidiOutputHelper {
+    /// Format a program change message for a device
+    /// Returns the bytes to send: [status, program]
+    pub fn program_change(channel: u8, program: u8) -> Vec<u8> {
+        let status = 0xC0 | (channel & 0x0F);
+        vec![status, program & 0x7F]
+    }
+
+    /// Format a control change message
+    /// Returns the bytes to send: [status, controller, value]
+    pub fn control_change(channel: u8, controller: u8, value: u8) -> Vec<u8> {
+        let status = 0xB0 | (channel & 0x0F);
+        vec![status, controller & 0x7F, value & 0x7F]
+    }
+
+    /// Format a note on message
+    /// Returns the bytes to send: [status, note, velocity]
+    pub fn note_on(channel: u8, note: u8, velocity: u8) -> Vec<u8> {
+        let status = 0x90 | (channel & 0x0F);
+        vec![status, note & 0x7F, velocity & 0x7F]
+    }
+
+    /// Format a note off message
+    /// Returns the bytes to send: [status, note, velocity]
+    pub fn note_off(channel: u8, note: u8, velocity: u8) -> Vec<u8> {
+        let status = 0x80 | (channel & 0x0F);
+        vec![status, note & 0x7F, velocity & 0x7F]
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -265,5 +299,32 @@ mod tests {
             value: 50,
         };
         assert_eq!(msg.to_command(&config), None);
+    }
+
+    #[test]
+    fn midi_output_helper_formatting() {
+        // Test program change formatting
+        let pc = MidiOutputHelper::program_change(0, 42);
+        assert_eq!(pc, vec![0xC0, 42]);
+
+        // Test control change formatting
+        let cc = MidiOutputHelper::control_change(0, 7, 100);
+        assert_eq!(cc, vec![0xB0, 7, 100]);
+
+        // Test note on formatting
+        let no = MidiOutputHelper::note_on(0, 60, 127);
+        assert_eq!(no, vec![0x90, 60, 127]);
+
+        // Test note off formatting
+        let nf = MidiOutputHelper::note_off(0, 60, 64);
+        assert_eq!(nf, vec![0x80, 60, 64]);
+
+        // Test channel offset
+        let pc_ch2 = MidiOutputHelper::program_change(1, 10);
+        assert_eq!(pc_ch2, vec![0xC1, 10]);
+
+        // Test value masking
+        let cc_masked = MidiOutputHelper::control_change(0, 200, 300);
+        assert_eq!(cc_masked, vec![0xB0, 72, 44]); // 200 & 0x7F = 72, 300 & 0x7F = 44
     }
 }
