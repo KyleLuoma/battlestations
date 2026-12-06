@@ -1,6 +1,6 @@
 use anyhow::{anyhow, Result};
 use midir::MidiInput;
-use std::sync::mpsc::{channel, Receiver, Sender};
+use std::sync::mpsc::{channel, Receiver};
 use std::thread;
 
 use crate::session::Command;
@@ -139,17 +139,14 @@ impl MidiHandler {
         let in_ports = midi_in.ports();
         let in_port = in_ports
             .first()
-            .ok_or_else(|| anyhow!("No MIDI input devices found"))?;
-
-        let port_name = midi_in
-            .port_name(in_port)
-            .unwrap_or_else(|_| "Unknown".to_string());
+            .ok_or_else(|| anyhow!("No MIDI input devices found"))?
+            .clone();
 
         let (tx, rx) = channel();
 
         let _thread_handle = thread::spawn(move || {
             let _connection = match midi_in.connect(
-                in_port,
+                &in_port,
                 "battlestations-input",
                 move |_stamp, bytes, _| {
                     if let Some(msg) = MidiMessage::from_bytes(bytes) {
@@ -171,7 +168,7 @@ impl MidiHandler {
             }
         });
 
-        eprintln!("MIDI input connected: {port_name}");
+        eprintln!("MIDI input connected");
 
         Ok(Self {
             receiver: rx,
@@ -182,11 +179,6 @@ impl MidiHandler {
     /// Try to receive a MIDI message without blocking
     pub fn try_recv(&self) -> Option<MidiMessage> {
         self.receiver.try_recv().ok()
-    }
-
-    /// Non-blocking check - returns true if messages are waiting
-    pub fn is_message_waiting(&self) -> bool {
-        !self.receiver.is_empty()
     }
 }
 
