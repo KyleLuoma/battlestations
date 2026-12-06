@@ -1,82 +1,171 @@
 #!/bin/bash
 # Deploy script for Battlestations to Raspberry Pi
-# Usage: ./deploy.sh [host] [binary_path]
-# Example: ./deploy.sh mind@10.0.0.56 ~/battlestations/bin/
+#
+# CONSOLIDATED BUILD ENVIRONMENT (December 2024)
+# This script deploys to the standard Pi location: /home/mind/
+#
+# Usage: ./deploy.sh [host]
+# Example: ./deploy.sh mind@10.0.0.56
+#
+# Options:
+#   --rebuild-only    Build on Pi without transferring
+#   --transfer-only   Transfer existing binary (don't rebuild)
+#   --help           Show this message
 
 set -e
 
 HOST="${1:-mind@10.0.0.56}"
-DEPLOY_DIR="${2:-~/battlestations/bin/}"
+REBUILD_ONLY=false
+TRANSFER_ONLY=false
+
+# Parse options
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        --rebuild-only) REBUILD_ONLY=true; shift ;;
+        --transfer-only) TRANSFER_ONLY=true; shift ;;
+        --help) 
+            head -n 15 "$0"
+            exit 0
+            ;;
+        *) HOST="$1"; shift ;;
+    esac
+done
 
 # Color output
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
+BLUE='\033[0;34m'
 NC='\033[0m' # No Color
 
-echo -e "${YELLOW}=== Battlestations Deploy Script ===${NC}"
-echo "Target Host: $HOST"
-echo "Deploy Directory: $DEPLOY_DIR"
+echo -e "${BLUE}╔════════════════════════════════════════════════╗${NC}"
+echo -e "${BLUE}║  Battlestations Deploy Script (Consolidated)   ║${NC}"
+echo -e "${BLUE}╚════════════════════════════════════════════════╝${NC}"
+echo ""
+echo -e "Target Host:     ${YELLOW}$HOST${NC}"
+echo -e "Project Root:    ${YELLOW}/home/mind/${NC}"
+echo -e "Build Location:  ${YELLOW}/home/mind/target/release/${NC}"
+echo -e "Rust Tools:      ${YELLOW}/udata/battlestations-build/${NC}"
 echo ""
 
 # Check if we're building locally or transferring
-if [ -d "target/release" ] || [ -d "target/aarch64-unknown-linux-gnu/release" ]; then
-    echo -e "${GREEN}[1/3] Found local build artifacts${NC}"
+if [ "$REBUILD_ONLY" = true ]; then
+    echo -e "${YELLOW}[MODE] Rebuild-only (no transfer)${NC}"
+    TRANSFER_ONLY=false
+elif [ "$TRANSFER_ONLY" = true ]; then
+    echo -e "${YELLOW}[MODE] Transfer-only (no rebuild)${NC}"
+    REBUILD_ONLY=false
+elif [ -d "target/release" ] || [ -d "target/aarch64-unknown-linux-gnu/release" ]; then
+    echo -e "${YELLOW}[MODE] Transfer existing binary${NC}"
+    TRANSFER_ONLY=true
+else
+    echo -e "${YELLOW}[MODE] Rebuild on Pi${NC}"
+    REBUILD_ONLY=true
+fi
+
+echo ""
+
+# PHASE 1: Transfer existing binary (if applicable)
+if [ "$TRANSFER_ONLY" = true ]; then
+    echo -e "${GREEN}[1/2] Locating binary...${NC}"
     
-    # Look for the binary
     if [ -f "target/aarch64-unknown-linux-gnu/release/battlestations" ]; then
         BINARY="target/aarch64-unknown-linux-gnu/release/battlestations"
-        echo -e "${GREEN}[2/3] Using ARM64 build: $BINARY${NC}"
+        echo -e "      ${GREEN}✓ Found ARM64 build: $BINARY${NC}"
     elif [ -f "target/release/battlestations" ]; then
         BINARY="target/release/battlestations"
-        echo -e "${YELLOW}[2/3] Using x86_64 build (may not work on Pi): $BINARY${NC}"
+        echo -e "      ${YELLOW}⚠ Found x86_64 build (may not work on Pi)${NC}"
     else
-        echo -e "${RED}[ERROR] No binary found in target/release or target/aarch64-unknown-linux-gnu/release${NC}"
+        echo -e "${RED}[ERROR] No binary found!${NC}"
         echo ""
-        echo "You can build locally with:"
-        echo "  cargo build --release --target aarch64-unknown-linux-gnu"
-        echo ""
-        echo "Or rebuild on the Pi:"
-        echo "  ssh $HOST 'cd battlestations && cargo build --release'"
+        echo "Options:"
+        echo "  1. Build locally: cargo build --release --target aarch64-unknown-linux-gnu"
+        echo "  2. Build on Pi:   ./deploy.sh $HOST --rebuild-only"
+        echo "  3. Manual build:"
+        echo "     ssh $HOST"
+        echo "     source /udata/battlestations-build/env.sh"
+        echo "     cd /home/mind"
+        echo "     cargo build --release"
         exit 1
     fi
     
-    # Verify the binary exists
-    if [ ! -f "$BINARY" ]; then
-        echo -e "${RED}[ERROR] Binary file not found: $BINARY${NC}"
-        exit 1
-    fi
+    echo -e "${GREEN}[2/2] Transferring to $HOST...${NC}"
     
-    echo -e "${GREEN}[3/3] Deploying $BINARY to $HOST:$DEPLOY_DIR${NC}"
+    # Transfer binary to Pi
+    scp "$BINARY" "$HOST:/home/mind/target/release/battlestations"
     
-    # Create destination directory if it doesn't exist
-    ssh "$HOST" "mkdir -p $DEPLOY_DIR" 2>/dev/null || true
+    echo -e "      ${GREEN}✓ Binary transferred${NC}"
     
-    scp "$BINARY" "$HOST:$DEPLOY_DIR"
-    
-else
-    echo -e "${YELLOW}[1/3] No local build found${NC}"
-    echo -e "${YELLOW}[2/3] Rebuilding on Raspberry Pi...${NC}"
-    
-    # Build on the Pi directly
-    ssh "$HOST" "
-        cd battlestations || { echo 'Directory battlestations not found'; exit 1; }
-        
-        # Ensure Rust is available
-        . ~/.cargo/env 2>/dev/null || true
-        
-        # Build release binary
-        cargo build --release
-        
-        echo 'Build complete'
-    "
-    
-    echo -e "${GREEN}[3/3] Build complete on $HOST${NC}"
+    echo ""
+    echo -e "${GREEN}✅ Deploy complete!${NC}"
+    echo ""
+    echo "To run:"
+    echo -e "  ${YELLOW}ssh $HOST${NC}"
+    echo -e "  ${YELLOW}./target/release/battlestations examples/set.yaml${NC}"
+    exit 0
 fi
+
+# PHASE 2: Rebuild on Pi
+echo -e "${GREEN}[1/2] Building on Raspberry Pi...${NC}"
+echo ""
+
+ssh "$HOST" << EOSSH
+set -e
+
+# Verify we're in the right place
+if [ ! -f /home/mind/Cargo.toml ]; then
+    echo "Error: Cargo.toml not found in /home/mind/"
+    exit 1
+fi
+
+# Activate Rust environment
+echo "  Activating Rust environment..."
+source /udata/battlestations-build/env.sh
+
+# Verify Rust is available
+echo "  Verifying Rust toolchain..."
+rustc --version | head -1 | sed 's/^/    /'
+cargo --version | head -1 | sed 's/^/    /'
+
+# Navigate to project
+cd /home/mind
+
+# Show build start
+echo ""
+echo "  Starting build..."
+BUILD_START=\$(date +%s)
+
+# Build release binary
+cargo build --release 2>&1 | tail -5
+
+# Calculate build time
+BUILD_END=\$(date +%s)
+BUILD_TIME=\$((BUILD_END - BUILD_START))
+BUILD_MINS=\$((BUILD_TIME / 60))
+
+# Verify binary exists
+if [ ! -f target/release/battlestations ]; then
+    echo "Error: Binary not found after build!"
+    exit 1
+fi
+
+# Show completion
+BINARY_SIZE=\$(du -h target/release/battlestations | cut -f1)
+echo ""
+echo "  ✓ Build complete in \${BUILD_MINS}m (Binary: \$BINARY_SIZE)"
+EOSSH
+
+echo -e "${GREEN}[2/2] Verification...${NC}"
+
+# Verify binary exists on Pi
+ssh "$HOST" "ls -lh /home/mind/target/release/battlestations" | sed 's/^/  /'
 
 echo ""
 echo -e "${GREEN}✅ Deploy complete!${NC}"
 echo ""
 echo "To run:"
-echo "  ssh $HOST"
-echo "  $DEPLOY_DIR/battlestations examples/set.yaml"
+echo -e "  ${YELLOW}ssh $HOST${NC}"
+echo -e "  ${YELLOW}./target/release/battlestations examples/set.yaml${NC}"
+echo ""
+echo "Or directly:"
+echo -e "  ${YELLOW}ssh $HOST /home/mind/target/release/battlestations examples/set.yaml${NC}"
