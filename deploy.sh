@@ -55,10 +55,9 @@ if [ "$REBUILD_ONLY" = true ]; then
 elif [ "$TRANSFER_ONLY" = true ]; then
     echo -e "${YELLOW}[MODE] Transfer-only (no rebuild)${NC}"
     REBUILD_ONLY=false
-elif [ -d "target/release" ] || [ -d "target/aarch64-unknown-linux-gnu/release" ]; then
-    echo -e "${YELLOW}[MODE] Transfer existing binary${NC}"
-    TRANSFER_ONLY=true
 else
+    # Default: rebuild on Pi (safest option)
+    # Only transfer if explicitly requested with --transfer-only
     echo -e "${YELLOW}[MODE] Rebuild on Pi${NC}"
     REBUILD_ONLY=true
 fi
