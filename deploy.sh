@@ -107,14 +107,21 @@ fi
 # PHASE 2: Rebuild on Pi
 echo -e "${GREEN}[1/3] Syncing source code to Raspberry Pi...${NC}"
 
-# Sync source code (exclude build artifacts and git metadata)
-rsync -av \
+# Create a temporary tarball of source code (faster than scp'ing individual files)
+# Exclude: build artifacts, git metadata, and lock files
+TEMP_TAR="/tmp/battlestations-src-$$.tar.gz"
+tar czf "$TEMP_TAR" \
   --exclude='target' \
   --exclude='.git' \
-  --exclude='.local' \
-  --exclude='*.lock' \
-  --delete \
-  . "$HOST:/home/mind/"
+  --exclude='Cargo.lock' \
+  .
+
+# Transfer and extract on Pi
+scp "$TEMP_TAR" "$HOST:/tmp/"
+ssh "$HOST" "cd /home/mind && rm -rf * && tar xzf /tmp/$(basename $TEMP_TAR) && rm /tmp/$(basename $TEMP_TAR)"
+
+# Clean up local temp file
+rm "$TEMP_TAR"
 
 echo -e "      ${GREEN}✓ Source code synced${NC}"
 echo ""
