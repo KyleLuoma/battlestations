@@ -94,36 +94,52 @@ cargo build --release  # ~7-8 minutes on Pi
 
 **Location:** `/home/kyle/battlestations/`
 **Rust Installation:** System default or WSL toolchain
-**Binary Output:** `/home/kyle/battlestations/target/release/battlestations` (x86_64)
-**Cross-Compile Output:** `/home/kyle/battlestations/target/aarch64-unknown-linux-gnu/release/battlestations` (ARM64)
+**Note:** Full builds are NOT supported on WSL/x86 due to ALSA/MIDI library dependencies
+**Cross-Compile:** Use `cross` tool or build on Pi directly
 
-**To Build Locally:**
+**Development Workflow:**
+1. Edit source code on development machine
+2. Push changes to git
+3. SSH to Pi and build there (see Raspberry Pi section)
+4. Test on Pi with hardware
+
+**Why No x86 Builds?**
+- Battlestations uses MIDI input (requires ALSA on Linux)
+- ALSA development libraries require native system packages
+- WSL does not provide ALSA support
+- Target platform is ARM64 Raspberry Pi anyway
+- Cross-compile setup would add complexity without benefit
+
+**Local Testing (WSL - Known Issue):**
+Building on WSL/x86 fails due to ALSA/MIDI dependencies:
 ```bash
 cd /home/kyle/battlestations
-
-# Ensure Rust is available
-rustc --version
-
-# Build for local testing (x86_64)
+export PATH="/home/kyle/.cargo/bin:$PATH"
 cargo build --release
-./target/release/battlestations examples/set.yaml
 
-# Build for Pi deployment (requires aarch64 target)
-# Note: May not work on all systems; prefer building on Pi
-# rustup target add aarch64-unknown-linux-gnu
-# cargo build --release --target aarch64-unknown-linux-gnu
+# FAILS: alsa-sys requires ALSA development libraries
+# Error: thread 'main' panicked at build.rs:13:18
 ```
 
-**Using Deploy Script:**
+**Workaround: Use Deploy Script**
 ```bash
 # From development machine
 cd /home/kyle/battlestations
 
-# Option 1: Deploy existing binary
+# This will:
+# 1. Copy source to Pi
+# 2. Build on Pi (ARM64, works fine)
+# 3. Return binary to development machine
 ./deploy.sh mind@10.0.0.56
+```
 
-# Option 2: Rebuild on Pi
-./deploy.sh mind@10.0.0.56  # (if no local build found)
+**Direct Testing on Pi**
+```bash
+ssh mind@10.0.0.56
+source /udata/battlestations-build/env.sh
+cd /home/mind
+cargo build --release
+./target/release/battlestations examples/set.yaml
 ```
 
 ---
