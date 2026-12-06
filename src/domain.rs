@@ -42,7 +42,7 @@ pub struct Section {
     pub content: Vec<String>,
 }
 
-#[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq)]
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, Eq, Hash, PartialEq)]
 #[serde(rename_all = "snake_case")]
 pub enum SectionKind {
     ChordChart,

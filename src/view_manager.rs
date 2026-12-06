@@ -1,6 +1,5 @@
 use crate::domain::SectionKind;
 use serde::{Deserialize, Serialize};
-use std::collections::HashSet;
 
 /// Manages which sections are visible and allows dynamic filtering for different views
 #[derive(Debug, Clone, Serialize, Deserialize)]

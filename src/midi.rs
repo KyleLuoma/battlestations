@@ -111,8 +111,7 @@ impl Default for MidiConfig {
         note_map.insert(50, Command::NextSong); // D3
         note_map.insert(52, Command::PreviousPage); // E3
         note_map.insert(53, Command::NextPage); // F3
-        note_map.insert(55, Command::ScrollUp); // G3
-        note_map.insert(57, Command::ScrollDown); // A3
+        // G3 (55) and A3 (57) reserved for future use
         note_map.insert(59, Command::ToggleCard); // B3
         note_map.insert(60, Command::NextSong); // C4 (duplicate for alternate access)
 
