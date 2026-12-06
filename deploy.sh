@@ -105,7 +105,21 @@ if [ "$TRANSFER_ONLY" = true ]; then
 fi
 
 # PHASE 2: Rebuild on Pi
-echo -e "${GREEN}[1/2] Building on Raspberry Pi...${NC}"
+echo -e "${GREEN}[1/3] Syncing source code to Raspberry Pi...${NC}"
+
+# Sync source code (exclude build artifacts and git metadata)
+rsync -av \
+  --exclude='target' \
+  --exclude='.git' \
+  --exclude='.local' \
+  --exclude='*.lock' \
+  --delete \
+  . "$HOST:/home/mind/"
+
+echo -e "      ${GREEN}✓ Source code synced${NC}"
+echo ""
+
+echo -e "${GREEN}[2/3] Building on Raspberry Pi...${NC}"
 echo ""
 
 ssh "$HOST" << EOSSH
@@ -154,7 +168,7 @@ echo ""
 echo "  ✓ Build complete in \${BUILD_MINS}m (Binary: \$BINARY_SIZE)"
 EOSSH
 
-echo -e "${GREEN}[2/2] Verification...${NC}"
+echo -e "${GREEN}[3/3] Verification...${NC}"
 
 # Verify binary exists on Pi
 ssh "$HOST" "ls -lh /home/mind/target/release/battlestations" | sed 's/^/  /'
