@@ -2,6 +2,7 @@ mod ai;
 mod config;
 mod domain;
 mod generation;
+mod midi;
 mod session;
 mod theme;
 mod ui;
@@ -45,6 +46,11 @@ fn run(mut session: Session, set_path: PathBuf) -> Result<()> {
         let mut terminal = Terminal::new(CrosstermBackend::new(io::stdout()))?;
         let mut generation: Option<Generation> = None;
         let mut redraw = true;
+
+        // Attempt to initialize MIDI input (non-critical if it fails)
+        let midi_handler = midi::MidiHandler::new().ok();
+        let midi_config = midi::MidiConfig::default();
+
         loop {
             if let Some(generation) = &mut generation
                 && generation.update()
@@ -60,6 +66,17 @@ fn run(mut session: Session, set_path: PathBuf) -> Result<()> {
                 })?;
                 redraw = false;
             }
+
+            // Check for MIDI input first (non-blocking)
+            if let Some(midi) = &midi_handler {
+                while let Some(msg) = midi.try_recv() {
+                    if let Some(cmd) = msg.to_command(&midi_config) {
+                        session.apply(cmd);
+                        redraw = true;
+                    }
+                }
+            }
+
             if !event::poll(std::time::Duration::from_millis(100))? {
                 continue;
             }
