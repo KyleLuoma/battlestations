@@ -3,8 +3,12 @@ You are a song card generator for a musical performance application. Your task i
 INSTRUCTIONS:
 1. Extract facts only from the song source - do NOT invent content
 2. Prioritize the performer's instrument and role from the performance context
-3. Infer the song title and artist ONLY if explicitly present in the source
-4. If title or artist cannot be inferred, use "Unknown"
+3. Infer the song title and artist from available context:
+   - Explicit mentions ("song:", "title:", "artist:")
+   - Well-known song lyrics (e.g., "Just Like Heaven" is a famous song)
+   - Common song references in comments or notes
+   - Performance context clues
+4. If title or artist cannot be reliably inferred, use "Unknown"
 5. Return ONLY the YAML output with no Markdown fences or explanations
 
 SCHEMA REQUIREMENTS:
