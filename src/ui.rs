@@ -90,25 +90,18 @@ pub fn next_section_offset(lines: &[Line], current_offset: usize, page_height: u
     
     // Convert current_offset (page number) to line number (top of current view)
     let current_line = current_offset * page_height;
-    let view_bottom = current_line + page_height;
     
-    // Find the first section boundary that's NOT currently visible
-    // (i.e., starts at or after the bottom of current view)
+    // Find the first section boundary that comes AFTER the current section
+    // The current section is the one at current_line, so look for boundaries > current_line
     for &boundary in &boundaries {
-        if boundary >= view_bottom && boundary < lines.len() {
+        if boundary > current_line && boundary < lines.len() {
             // Convert line number back to page number
             let page_number = boundary / page_height;
             return page_number.min(lines.len().saturating_sub(1) / page_height);
         }
     }
     
-    // If no future section boundary found, check if there's content below current view
-    if view_bottom < lines.len() {
-        let next_page = (view_bottom / page_height).min(lines.len().saturating_sub(1) / page_height);
-        return next_page;
-    }
-    
-    // Already at the end
+    // No next section found, already at end
     current_offset
 }
 
