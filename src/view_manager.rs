@@ -191,7 +191,7 @@ mod tests {
 
     #[test]
     fn view_visibility_filtering() {
-        let vm = ViewManager::new();
+        let mut vm = ViewManager::new();
         vm.switch_view_by_name("Chords Only");
         // Note: This would need to be tested after switching, but current() is immutable
         let chords_view = &vm.views[vm.find_view("Chords Only").unwrap()];

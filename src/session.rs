@@ -77,23 +77,6 @@ impl Session {
             _ => {}
         }
     }
-    
-    pub fn scroll_display(&mut self, direction: ScrollDirection) {
-        match direction {
-            ScrollDirection::Up => {
-                self.display_page_offset = self.display_page_offset.saturating_sub(1);
-            }
-            ScrollDirection::Down => {
-                self.display_page_offset = self.display_page_offset.saturating_add(1);
-            }
-        }
-    }
-}
-
-#[derive(Clone, Copy, Debug)]
-pub enum ScrollDirection {
-    Up,
-    Down,
 }
 
 #[cfg(test)]

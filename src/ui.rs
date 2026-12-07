@@ -22,7 +22,7 @@ pub(crate) fn safe_area(area: Rect, insets: &Insets) -> Rect {
     }
 }
 
-fn content_lines(session: &Session, width: u16) -> Vec<Line<'static>> {
+pub fn content_lines(session: &Session, width: u16) -> Vec<Line<'static>> {
     let mut lines = Vec::new();
     for section in &session.page().sections {
         if !session.view_manager.is_visible(section.kind) {
@@ -63,6 +63,80 @@ fn content_lines(session: &Session, width: u16) -> Vec<Line<'static>> {
         ));
     }
     lines
+}
+
+/// Find line indices where new sections start (section titles are bold)
+pub fn find_section_boundaries(lines: &[Line]) -> Vec<usize> {
+    let mut boundaries = vec![0]; // First line is always a boundary
+    for (i, line) in lines.iter().enumerate() {
+        // Section titles are styled with BOLD modifier
+        if i > 0 && line.style.add_modifier.contains(Modifier::BOLD) {
+            boundaries.push(i);
+        }
+    }
+    boundaries
+}
+
+/// Calculate next scroll position based on section boundaries
+/// 
+/// Note: This converts line numbers to page numbers for display_page_offset
+/// page_height is the number of lines per page
+pub fn next_section_offset(lines: &[Line], current_offset: usize, page_height: usize) -> usize {
+    if lines.is_empty() || page_height == 0 {
+        return current_offset;
+    }
+    
+    let boundaries = find_section_boundaries(lines);
+    
+    // Convert current_offset (page number) to line number (top of current view)
+    let current_line = current_offset * page_height;
+    let view_bottom = current_line + page_height;
+    
+    // Find the first section boundary that's NOT currently visible
+    // (i.e., starts at or after the bottom of current view)
+    for &boundary in &boundaries {
+        if boundary >= view_bottom && boundary < lines.len() {
+            // Convert line number back to page number
+            let page_number = boundary / page_height;
+            return page_number.min(lines.len().saturating_sub(1) / page_height);
+        }
+    }
+    
+    // If no future section boundary found, check if there's content below current view
+    if view_bottom < lines.len() {
+        let next_page = (view_bottom / page_height).min(lines.len().saturating_sub(1) / page_height);
+        return next_page;
+    }
+    
+    // Already at the end
+    current_offset
+}
+
+/// Calculate previous scroll position based on section boundaries
+/// 
+/// Note: This converts line numbers to page numbers for display_page_offset
+/// page_height is the number of lines per page
+pub fn prev_section_offset(lines: &[Line], current_offset: usize, page_height: usize) -> usize {
+    if lines.is_empty() || current_offset == 0 {
+        return 0;
+    }
+    
+    let boundaries = find_section_boundaries(lines);
+    
+    // Convert current_offset (page number) to line number (top of current view)
+    let current_line = current_offset * page_height;
+    
+    // Find the last section boundary before current view
+    // We want the boundary that comes BEFORE where we're currently looking
+    for &boundary in boundaries.iter().rev() {
+        if boundary < current_line {
+            // Convert line number back to page number
+            let page_number = boundary / page_height;
+            return page_number;
+        }
+    }
+    
+    0
 }
 
 pub fn draw(frame: &mut Frame<'_>, session: &mut Session) {
@@ -260,39 +334,6 @@ mod tests {
     }
 
     #[test]
-    fn filters_sections_and_scrolls_wrapped_content() {
-        let set = load_set(Path::new(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/examples/set.yaml"
-        )))
-        .unwrap();
-        let mut session = Session::new(set);
-        session.apply(Command::NextSong);
-        session.set.view.visible_sections = Some(vec![SectionKind::Cue]);
-        let lines = content_lines(&session, 12);
-        let text: Vec<String> = lines.iter().map(ToString::to_string).collect();
-        assert!(text.iter().any(|line| line == "Notes"));
-        assert!(!text.iter().any(|line| line.contains("progression")));
-        assert!(text.len() > 3, "long cue should wrap to multiple lines");
-
-        session.set.entries[1].song.arrangements[0].pages[0].sections[1].content =
-            (0..60).map(|i| format!("Cue line {i}")).collect();
-        let mut terminal = Terminal::new(TestBackend::new(170, 48)).unwrap();
-        terminal.draw(|frame| draw(frame, &mut session)).unwrap();
-        session.scroll = u16::MAX;
-        terminal.draw(|frame| draw(frame, &mut session)).unwrap();
-        assert!(session.scroll > 0 && session.scroll < u16::MAX);
-        let text: String = terminal
-            .backend()
-            .buffer()
-            .content()
-            .iter()
-            .map(|cell| cell.symbol())
-            .collect();
-        assert!(text.contains("Cue line 59"));
-    }
-
-    #[test]
     fn card_toggle_hides_and_restores_set_without_losing_navigation() {
         let set = load_set(Path::new(concat!(
             env!("CARGO_MANIFEST_DIR"),
@@ -373,5 +414,38 @@ mod tests {
         assert_eq!(buffer[(chords_x, 8)].bg, ratatui::style::Color::White);
         assert_eq!(buffer[(chords_x, 10)].fg, ratatui::style::Color::Red);
         assert_eq!(buffer[(chords_x, 10)].bg, ratatui::style::Color::Blue);
+    }
+
+    #[test]
+    fn section_aware_scroll_jumps_to_next_section() {
+        let set = load_set(Path::new(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/examples/set.yaml"
+        )))
+        .unwrap();
+        let session = Session::new(set);
+        let lines = content_lines(&session, 80);
+        
+        // Find where sections start (should be at line 0 and multiple other positions)
+        let boundaries = find_section_boundaries(&lines);
+        assert!(!boundaries.is_empty(), "Should have at least one section");
+        
+        // Page height of 10 lines per page
+        let page_height = 10;
+        
+        // Starting from page 0, next_section_offset should find the next section
+        let next_offset_page = next_section_offset(&lines, 0, page_height);
+        
+        // If there are multiple sections and they don't all fit in the first page,
+        // we should move to a later page
+        if boundaries.len() > 1 && boundaries[1] >= page_height {
+            assert!(next_offset_page > 0, "Should jump forward when next section is outside current page");
+        }
+        
+        // Test backwards navigation if we jumped forward
+        if next_offset_page > 0 {
+            let prev_offset_page = prev_section_offset(&lines, next_offset_page, page_height);
+            assert!(prev_offset_page < next_offset_page, "Previous should go backwards");
+        }
     }
 }

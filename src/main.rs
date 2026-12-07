@@ -2,6 +2,7 @@ mod ai;
 mod config;
 mod domain;
 mod generation;
+#[cfg(feature = "midi")]
 mod midi;
 mod session;
 mod theme;
@@ -21,7 +22,7 @@ use ratatui::{Terminal, backend::CrosstermBackend};
 
 use crate::{
     generation::Generation,
-    session::{Command, Session, ScrollDirection},
+    session::{Command, Session},
 };
 
 fn main() -> Result<()> {
@@ -49,8 +50,12 @@ fn run(mut session: Session, set_path: PathBuf) -> Result<()> {
         let mut redraw = true;
 
         // Attempt to initialize MIDI input (non-critical if it fails)
+        #[cfg(feature = "midi")]
         let midi_handler = midi::MidiHandler::new().ok();
+        #[cfg(feature = "midi")]
         let midi_config = midi::MidiConfig::default();
+        #[cfg(not(feature = "midi"))]
+        let _midi_handler: Option<()> = None;
 
         loop {
             if let Some(generation) = &mut generation
@@ -69,6 +74,7 @@ fn run(mut session: Session, set_path: PathBuf) -> Result<()> {
             }
 
             // Check for MIDI input first (non-blocking)
+            #[cfg(feature = "midi")]
             if let Some(midi) = &midi_handler {
                 while let Some(msg) = midi.try_recv() {
                     if let Some(cmd) = msg.to_command(&midi_config) {
@@ -109,13 +115,37 @@ fn run(mut session: Session, set_path: PathBuf) -> Result<()> {
                     KeyCode::Char('j') | KeyCode::Down => Some(Command::NextSong),
                     KeyCode::Char('k') | KeyCode::Up => Some(Command::PreviousSong),
                     KeyCode::Char('h') | KeyCode::Left => {
-                        // Left/Right scroll within page content
-                        session.scroll_display(ScrollDirection::Up);
+                        // Left/Right scroll within page content - section-aware
+                        if session.card_expanded {
+                            let size = terminal.size()?;
+                            let safe_area = ui::safe_area(
+                                ratatui::layout::Rect::new(0, 0, size.width, size.height),
+                                &session.set.view.insets
+                            );
+                            // Account for header (3) and footer (2), and borders
+                            let content_height = safe_area.height.saturating_sub(5).saturating_sub(2) as usize;
+                            let content_width = safe_area.width.saturating_sub(2) as u16;
+                            let lines = ui::content_lines(&session, content_width);
+                            let new_offset = ui::prev_section_offset(&lines, session.display_page_offset as usize, content_height);
+                            session.display_page_offset = new_offset as u16;
+                        }
                         None
                     }
                     KeyCode::Char('l') | KeyCode::Right => {
-                        // Left/Right scroll within page content
-                        session.scroll_display(ScrollDirection::Down);
+                        // Left/Right scroll within page content - section-aware
+                        if session.card_expanded {
+                            let size = terminal.size()?;
+                            let safe_area = ui::safe_area(
+                                ratatui::layout::Rect::new(0, 0, size.width, size.height),
+                                &session.set.view.insets
+                            );
+                            // Account for header (3) and footer (2), and borders
+                            let content_height = safe_area.height.saturating_sub(5).saturating_sub(2) as usize;
+                            let content_width = safe_area.width.saturating_sub(2) as u16;
+                            let lines = ui::content_lines(&session, content_width);
+                            let new_offset = ui::next_section_offset(&lines, session.display_page_offset as usize, content_height);
+                            session.display_page_offset = new_offset as u16;
+                        }
                         None
                     }
                     KeyCode::Enter if key.kind == KeyEventKind::Press => Some(Command::ToggleCard),
