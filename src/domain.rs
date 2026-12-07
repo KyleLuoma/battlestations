@@ -3,6 +3,23 @@ use serde::{Deserialize, Serialize};
 use crate::theme::Theme;
 use crate::midi_domain::MidiRouting;
 
+/// Instrument definition for multi-instrument arrangements
+/// Represents a playable instrument within an arrangement, with optional MIDI routing
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Instrument {
+    /// Unique identifier for this instrument (e.g., "guitar", "microkorg", "rd700")
+    pub id: String,
+    /// Human-readable instrument name (e.g., "Guitar", "microKorg Synth", "Roland RD-700")
+    pub name: String,
+    /// Optional hex color for visual identification (#RRGGBB format)
+    /// Used to color-code sections when this instrument is active
+    pub color: Option<String>,
+    /// Optional MIDI device ID from midi-devices.yaml
+    /// If present, enables MIDI control and automatic program changes
+    pub midi_device: Option<String>,
+}
+
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Song {
@@ -21,6 +38,10 @@ pub struct Arrangement {
     pub pages: Vec<Page>,
     #[serde(default)]
     pub actions: Vec<NeverAction>,
+    /// All instruments played in this arrangement
+    /// If empty, arrangement uses legacy single-device MIDI routing only
+    #[serde(default)]
+    pub instruments: Vec<Instrument>,
     /// MIDI routing and device configuration for this arrangement
     #[serde(default)]
     pub midi: MidiRouting,
@@ -44,6 +65,12 @@ pub struct Section {
     pub kind: SectionKind,
     pub title: String,
     pub content: Vec<String>,
+    /// Instrument IDs active in this section
+    /// References Instrument.id from the containing Arrangement
+    /// If empty, inherits active instruments from previous section
+    /// If specified, overrides for this section onward
+    #[serde(default)]
+    pub instruments: Vec<String>,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, Eq, Hash, PartialEq)]

@@ -25,7 +25,20 @@ entries:
 - song: Hangingaround.yaml
   arrangement: keyboard
 
-# To add MIDI song arrangements to your set, add entries like:
+# Multi-instrument arrangements (single entry with multiple instruments per song):
+# To add a multi-instrument song, create a song YAML with instruments defined in the arrangement:
+#
+# - song: when-you-were-young-multi.yaml
+#   arrangement: lead-full
+#
+# This shows as ONE entry in the song list (Up/Down navigation)
+# Navigate through it with Left/Right arrows for scrolling through sections
+# Instrument changes within the song are indicated by color and section markers
+#
+# See MULTI_INSTRUMENT_DESIGN.md for detailed examples and design
+
+# Single-arrangement MIDI songs (each arrangement is a separate entry):
+# To add multiple arrangements of the same song as separate entries:
 #
 # - song: song-with-midi.yaml
 #   arrangement: keyboard-arrangement
@@ -36,3 +49,4 @@ entries:
 #
 # Each arrangement appears as its own entry in the song list (Up/Down arrows)
 # See ARRANGEMENT_ARCHITECTURE.md for design explanation
+

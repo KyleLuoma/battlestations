@@ -1,0 +1,145 @@
+schema_version: 1
+id: when-you-were-young
+title: When You Were Young
+artist: The Killers
+
+arrangements:
+  - id: lead-full
+    role: Lead (Full Performance - Multi-Instrument)
+    
+    # Define all instruments played in this arrangement
+    instruments:
+      - id: guitar
+        name: "Guitar"
+        color: "#FF8C00"           # Orange
+        # No MIDI device - acoustic guitar
+      
+      - id: microkorg
+        name: "microKorg Synth"
+        color: "#00BFFF"           # Deep sky blue
+        midi_device: korg-microkorg
+      
+      - id: rd700
+        name: "Roland RD-700"
+        color: "#FF1493"           # Deep pink
+        midi_device: roland-rd700
+    
+    pages:
+      - id: intro-verse
+        sections:
+          - type: chord_chart
+            title: "Intro"
+            instruments: ["guitar"]
+            content:
+              - "Em      Am"
+              - "Em      Am"
+          
+          - type: lyrics
+            title: "Verse 1"
+            instruments: ["guitar", "microkorg"]
+            content:
+              - "You sit there in your heartache"
+              - "Waiting on some beautiful boy to"
+              - "To save you from your ways"
+              - "You play forgiveness"
+              - "Watch it now, here he comes"
+          
+          - type: chord_chart
+            title: "Verse Chords"
+            instruments: ["guitar", "microkorg"]
+            content:
+              - "Em                Am"
+              - "Em                Am"
+              - "Em                Am"
+              - "Em                Am"
+      
+      - id: pre-chorus-chorus
+        sections:
+          - type: lyrics
+            title: "Pre-Chorus"
+            instruments: ["guitar", "microkorg"]
+            content:
+              - "And now he's here to stay"
+              - "Oh, what a shame"
+              - "What a shame, what a shame"
+          
+          - type: lyrics
+            title: "Chorus"
+            instruments: ["rd700"]
+            content:
+              - "If you ever were alone"
+              - "Forget about it now"
+              - "'Cause everybody knows"
+              - "What you wanted"
+              - "I know what you wanted"
+          
+          - type: chord_chart
+            title: "Chorus Chords"
+            instruments: ["rd700"]
+            content:
+              - "F        Bb  F  C  Bb  F  C"
+              - "F        Bb  F  C  Bb  F  C"
+      
+      - id: verse2-bridge
+        sections:
+          - type: lyrics
+            title: "Verse 2"
+            instruments: ["guitar"]
+            content:
+              - "And God rest your soul"
+              - "I loved you so much"
+              - "I told you to be patient"
+              - "I told you to be fine"
+              - "I told you to be balanced"
+              - "You waited for a sign"
+          
+          - type: chord_chart
+            title: "Verse 2 Chords"
+            instruments: ["guitar"]
+            content:
+              - "Em                Am"
+              - "Em                Am"
+          
+          - type: lyrics
+            title: "Bridge"
+            instruments: ["rd700"]
+            content:
+              - "Oh, and what did you think"
+              - "I would say to that?"
+              - "Does a scorpion sting"
+              - "When it's backed in a corner?"
+          
+          - type: chord_chart
+            title: "Bridge Chords"
+            instruments: ["rd700"]
+            content:
+              - "Dm  Bb  F"
+              - "Dm  Bb  F"
+      
+      - id: final-chorus-outro
+        sections:
+          - type: lyrics
+            title: "Final Chorus"
+            instruments: ["rd700"]
+            content:
+              - "If you ever were alone"
+              - "Forget about it now"
+              - "'Cause everybody knows"
+              - "What you wanted"
+              - "I know what you wanted"
+          
+          - type: lyrics
+            title: "Outro"
+            instruments: ["guitar"]
+            content:
+              - "Oh, what a shame"
+              - "What a shame"
+              - "What a shame"
+          
+          - type: chord_chart
+            title: "Outro Chords"
+            instruments: ["guitar"]
+            content:
+              - "Em      Am"
+              - "Em      Am"
+              - "Em      Am"
