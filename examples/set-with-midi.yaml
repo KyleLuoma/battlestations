@@ -1,0 +1,49 @@
+schema_version: 1
+id: example-with-midi
+title: Example Set with MIDI Configuration
+view:
+  theme: null
+  insets:
+    top: 3
+    right: 6
+    bottom: 3
+    left: 6
+  ascii_borders: true
+entries:
+# Multiple arrangements from the same song file
+# Each arrangement is a separate entry in the navigation list
+# Use Up/Down arrows to switch between arrangements
+#
+# This setup allows:
+# - Band members to easily navigate to their part
+# - Different MIDI device routing per arrangement
+# - Automatic patch loading when switching arrangements
+
+- song: song-with-midi.yaml
+  arrangement: keyboard-arrangement
+  # Shows: "Example Song with MIDI - Keyboard"
+  # MIDI Config: Roland RD-700, auto-patch "piano"
+
+- song: song-with-midi.yaml
+  arrangement: synth-arrangement
+  # Shows: "Example Song with MIDI - Synth Player"
+  # MIDI Config: Korg microKorg, auto-patch "lead", arpeggiator enabled
+
+- song: song-with-midi.yaml
+  arrangement: bass-arrangement
+  # Shows: "Example Song with MIDI - Bass"
+  # MIDI Config: FM-7 (Baudgirl), auto-patch "bass"
+
+# Note: All three entries reference the same song-with-midi.yaml file
+# but specify different arrangements from that file.
+#
+# When you navigate with Up/Down arrows:
+#   Current: Keyboard → Press Down
+#   New: Synth Player (same song, different arrangement)
+#
+# In Phase 2 (Program Changes), switching arrangements will:
+#   - Load the patch specified in auto_patch
+#   - Configure MIDI routing for that device
+#   - Send any program change messages needed
+#
+# See ARRANGEMENT_ARCHITECTURE.md for detailed explanation of this design

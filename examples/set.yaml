@@ -24,3 +24,15 @@ entries:
   arrangement: keys
 - song: Hangingaround.yaml
   arrangement: keyboard
+
+# To add MIDI song arrangements to your set, add entries like:
+#
+# - song: song-with-midi.yaml
+#   arrangement: keyboard-arrangement
+# - song: song-with-midi.yaml
+#   arrangement: synth-arrangement
+# - song: song-with-midi.yaml
+#   arrangement: bass-arrangement
+#
+# Each arrangement appears as its own entry in the song list (Up/Down arrows)
+# See ARRANGEMENT_ARCHITECTURE.md for design explanation
