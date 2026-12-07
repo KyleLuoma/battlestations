@@ -79,8 +79,8 @@ pub fn find_section_boundaries(lines: &[Line]) -> Vec<usize> {
 
 /// Calculate next scroll position based on section boundaries
 /// 
-/// Note: This converts line numbers to page numbers for display_page_offset
-/// page_height is the number of lines per page
+/// display_page_offset is a LINE OFFSET (which line to show at the top),
+/// not a page number. This allows smooth scrolling within pages.
 pub fn next_section_offset(lines: &[Line], current_offset: usize, page_height: usize) -> usize {
     if lines.is_empty() || page_height == 0 {
         return current_offset;
@@ -88,16 +88,11 @@ pub fn next_section_offset(lines: &[Line], current_offset: usize, page_height: u
     
     let boundaries = find_section_boundaries(lines);
     
-    // Convert current_offset (page number) to line number (top of current view)
-    let current_line = current_offset * page_height;
-    
-    // Find the first section boundary that comes AFTER the current section
-    // The current section is the one at current_line, so look for boundaries > current_line
+    // current_offset is already a line number, find the first section boundary after current
     for &boundary in &boundaries {
-        if boundary > current_line && boundary < lines.len() {
-            // Convert line number back to page number
-            let page_number = boundary / page_height;
-            return page_number.min(lines.len().saturating_sub(1) / page_height);
+        if boundary > current_offset && boundary < lines.len() {
+            // Clamp so we don't scroll past the end
+            return boundary.min(lines.len().saturating_sub(page_height));
         }
     }
     
@@ -107,25 +102,20 @@ pub fn next_section_offset(lines: &[Line], current_offset: usize, page_height: u
 
 /// Calculate previous scroll position based on section boundaries
 /// 
-/// Note: This converts line numbers to page numbers for display_page_offset
-/// page_height is the number of lines per page
+/// display_page_offset is a LINE OFFSET (which line to show at the top),
+/// not a page number. This allows smooth scrolling within pages.
 pub fn prev_section_offset(lines: &[Line], current_offset: usize, page_height: usize) -> usize {
-    if lines.is_empty() || current_offset == 0 {
+    if lines.is_empty() {
         return 0;
     }
     
     let boundaries = find_section_boundaries(lines);
     
-    // Convert current_offset (page number) to line number (top of current view)
-    let current_line = current_offset * page_height;
-    
-    // Find the last section boundary before current view
-    // We want the boundary that comes BEFORE where we're currently looking
+    // current_offset is a line number, find the first section boundary before current
     for &boundary in boundaries.iter().rev() {
-        if boundary < current_line {
-            // Convert line number back to page number
-            let page_number = boundary / page_height;
-            return page_number;
+        if boundary < current_offset {
+            // Clamp to valid range
+            return boundary.min(lines.len().saturating_sub(page_height));
         }
     }
     
@@ -238,39 +228,90 @@ pub fn draw(frame: &mut Frame<'_>, session: &mut Session) {
     );
     let card = block(title, theme.ui.card_title.style());
     let inner = card.inner(card_area);
-    let lines = content_lines(session, inner.width);
     
-    // If card is expanded and content is long, paginate it
-    let display_lines = if session.card_expanded && lines.len() > inner.height as usize {
+    // For expanded card view, use two-column layout if wide enough
+    if session.card_expanded && inner.width > 100 {
+        // Split into two columns
+        let col_width = (inner.width.saturating_sub(1)) / 2;
+        let cols = Layout::default()
+            .direction(Direction::Horizontal)
+            .constraints([Constraint::Length(col_width), Constraint::Min(1)])
+            .split(inner);
+        
+        let lines = content_lines(session, col_width);
         let page_height = inner.height as usize;
-        let total_pages = (lines.len() + page_height - 1) / page_height;
         
-        // Clamp display_page_offset to valid range
-        let clamped_offset = (session.display_page_offset as usize).min(total_pages.saturating_sub(1));
-        let start = clamped_offset * page_height;
-        let end = (start + page_height).min(lines.len());
+        // Clamp scroll position
+        let max_offset = lines.len().saturating_sub(page_height);
+        let clamped_offset = (session.display_page_offset as usize).min(max_offset);
+        let start = clamped_offset;
         
-        let mut paged: Vec<Line> = lines[start..end].to_vec();
+        // Left column: lines [start, start + page_height)
+        let left_end = (start + page_height).min(lines.len());
+        let left_lines: Vec<Line> = lines[start..left_end].to_vec();
         
-        // Add page indicator if there are multiple pages
-        let current_page = clamped_offset + 1;
-        if total_pages > 1 {
-            paged.push(Line::styled(
-                format!("--- page {}/{} ---", current_page, total_pages),
-                session.set.theme.ui.section_content.style(),
-            ));
+        // Right column: lines [start + page_height, start + 2*page_height)
+        let right_start = left_end;
+        let right_end = (right_start + page_height).min(lines.len());
+        let right_lines: Vec<Line> = if right_start < lines.len() {
+            lines[right_start..right_end].to_vec()
+        } else {
+            vec![]
+        };
+        
+        // Render left column
+        frame.render_widget(
+            Paragraph::new(left_lines),
+            cols[0],
+        );
+        
+        // Render right column if there's content
+        if !right_lines.is_empty() {
+            frame.render_widget(
+                Paragraph::new(right_lines),
+                cols[1],
+            );
         }
         
-        paged
+        // Render border around entire card area
+        frame.render_widget(card, card_area);
     } else {
-        lines
-    };
-    
-    frame.render_widget(
-        Paragraph::new(display_lines)
-            .block(card),
-        card_area,
-    );
+        // Single column layout (for narrow terminals or collapsed card)
+        let lines = content_lines(session, inner.width);
+        
+        let display_lines = if session.card_expanded && lines.len() > inner.height as usize {
+            let page_height = inner.height as usize;
+            
+            // display_page_offset is a LINE OFFSET
+            // Clamp it to valid range: can scroll up to (lines.len() - page_height)
+            let max_offset = lines.len().saturating_sub(page_height);
+            let clamped_offset = (session.display_page_offset as usize).min(max_offset);
+            let start = clamped_offset;
+            let end = (start + page_height).min(lines.len());
+            
+            let mut paged: Vec<Line> = lines[start..end].to_vec();
+            
+            // Add page indicator if there are multiple pages
+            let total_pages = (lines.len() + page_height - 1) / page_height;
+            let current_page = (start / page_height) + 1;
+            if total_pages > 1 {
+                paged.push(Line::styled(
+                    format!("--- page {}/{} ---", current_page, total_pages),
+                    session.set.theme.ui.section_content.style(),
+                ));
+            }
+            
+            paged
+        } else {
+            lines
+        };
+        
+        frame.render_widget(
+            Paragraph::new(display_lines)
+                .block(card),
+            card_area,
+        );
+    }
     frame.render_widget(
         Paragraph::new(
             "Up/Down: song  PgUp/PgDn: page  Left/Right: scroll  Tab: view  g: generate  Enter: toggle set  q: quit",
