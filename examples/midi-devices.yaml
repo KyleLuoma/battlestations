@@ -1,0 +1,79 @@
+# MIDI Device Definitions
+# This file defines all MIDI devices available in your setup
+schema_version: 1
+
+devices:
+  - id: roland-rd700
+    name: "Roland RD-700"
+    channel: 0
+    banks:
+      main:
+        name: "Main Bank"
+        msb: 0
+        lsb: 0
+      expansion:
+        name: "Expansion Bank"
+        msb: 1
+        lsb: 0
+    patches:
+      piano:
+        name: "Grand Piano"
+        program: 0
+        bank_msb: 0
+        bank_lsb: 0
+        description: "Classic grand piano sound"
+      ep:
+        name: "Electric Piano"
+        program: 4
+        bank_msb: 0
+        bank_lsb: 0
+        description: "Warm electric piano"
+      organ:
+        name: "Organ"
+        program: 16
+        bank_msb: 0
+        bank_lsb: 0
+        description: "Classic organ"
+
+  - id: korg-microkorg
+    name: "Korg microKorg"
+    channel: 1
+    patches:
+      analog-bass:
+        name: "Analog Bass"
+        program: 0
+        description: "Deep analog bass synthesizer"
+      arp-pad:
+        name: "Arp Pad"
+        program: 10
+        description: "Arpeggiated pad sound"
+      lead:
+        name: "Lead"
+        program: 20
+        description: "Bright lead synthesizer"
+
+  - id: fm7-baudgirl
+    name: "FM-7 (Baudgirl Firmware)"
+    channel: 2
+    patches:
+      bell:
+        name: "Bell"
+        program: 0
+        description: "Metallic bell FM sound"
+      pad:
+        name: "FM Pad"
+        program: 5
+        description: "Warm FM pad"
+
+  - id: fm7-felluca
+    name: "FM-7 (Fellucca Firmware)"
+    channel: 4
+    patches:
+      bass:
+        name: "FM Bass"
+        program: 0
+        description: "Deep FM bass"
+      strings:
+        name: "FM Strings"
+        program: 10
+        description: "String ensemble from FM"

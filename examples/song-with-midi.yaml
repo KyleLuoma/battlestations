@@ -1,0 +1,85 @@
+# Example Song with MIDI Configuration
+schema_version: 1
+id: example-song-with-midi
+title: Example Song with MIDI
+artist: Example Artist
+arrangements:
+  - id: keyboard-arrangement
+    role: Keyboard
+    pages:
+      - id: page-1
+        sections:
+          - type: chord_chart
+            title: Main Riff
+            content:
+              - "C   F   G"
+              - "C   F   G"
+              - "C   F   G"
+          - type: chord_chart
+            title: Verse
+            content:
+              - "C  Em  F  G"
+              - "She walks in beauty like the night"
+          - type: chord_chart
+            title: Chorus
+            content:
+              - "C   F   G   C"
+              - "And all that's best of dark and bright"
+    # MIDI configuration for this arrangement
+    midi:
+      # Primary device for this arrangement
+      device: roland-rd700
+      # Secondary devices (synchronized program changes, effects, etc)
+      secondary_devices:
+        - korg-microkorg
+      # Enable MIDI through - pass through input notes to selected device
+      through_enabled: true
+      # Auto-load patch when entering this arrangement
+      auto_patch: piano
+      # Arpeggiator settings
+      arpeggiator_enabled: false
+      arpeggiator:
+        pattern: up
+        bpm: 120
+        duration_divisor: 2
+        octaves: 2
+
+  - id: synth-arrangement
+    role: Synth Player
+    pages:
+      - id: page-1
+        sections:
+          - type: chord_chart
+            title: Synth Lead
+            content:
+              - "F   Bb  C"
+              - "F   Bb  C"
+          - type: chord_chart
+            title: Break
+            content:
+              - "Dm  Gm  Dm"
+    midi:
+      device: korg-microkorg
+      auto_patch: lead
+      through_enabled: true
+      arpeggiator_enabled: true
+      arpeggiator:
+        pattern: updown
+        bpm: 140
+        duration_divisor: 2
+        octaves: 2
+
+  - id: bass-arrangement
+    role: Bass
+    pages:
+      - id: page-1
+        sections:
+          - type: chord_chart
+            title: Bass Pattern
+            content:
+              - "F  -  -  -  C  -  -  -"
+              - "F  -  -  -  C  -  -  -"
+    midi:
+      device: fm7-baudgirl
+      auto_patch: bass
+      through_enabled: false

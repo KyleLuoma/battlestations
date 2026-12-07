@@ -4,6 +4,8 @@ mod domain;
 mod generation;
 #[cfg(feature = "midi")]
 mod midi;
+mod midi_domain;
+mod midi_service;
 mod session;
 mod theme;
 mod ui;

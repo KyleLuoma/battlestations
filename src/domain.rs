@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::theme::Theme;
+use crate::midi_domain::MidiRouting;
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -20,6 +21,9 @@ pub struct Arrangement {
     pub pages: Vec<Page>,
     #[serde(default)]
     pub actions: Vec<NeverAction>,
+    /// MIDI routing and device configuration for this arrangement
+    #[serde(default)]
+    pub midi: MidiRouting,
 }
 
 // Until device actions have a validated contract, nonempty actions must fail to load.
