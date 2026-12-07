@@ -21,7 +21,7 @@ use ratatui::{Terminal, backend::CrosstermBackend};
 
 use crate::{
     generation::Generation,
-    session::{Command, Session},
+    session::{Command, Session, ScrollDirection},
 };
 
 fn main() -> Result<()> {
@@ -108,8 +108,16 @@ fn run(mut session: Session, set_path: PathBuf) -> Result<()> {
                     }
                     KeyCode::Char('j') | KeyCode::Down => Some(Command::NextSong),
                     KeyCode::Char('k') | KeyCode::Up => Some(Command::PreviousSong),
-                    KeyCode::Char('h') | KeyCode::Left => Some(Command::PreviousPage),
-                    KeyCode::Char('l') | KeyCode::Right => Some(Command::NextPage),
+                    KeyCode::Char('h') | KeyCode::Left => {
+                        // Left/Right scroll within page content
+                        session.scroll_display(ScrollDirection::Up);
+                        None
+                    }
+                    KeyCode::Char('l') | KeyCode::Right => {
+                        // Left/Right scroll within page content
+                        session.scroll_display(ScrollDirection::Down);
+                        None
+                    }
                     KeyCode::Enter if key.kind == KeyEventKind::Press => Some(Command::ToggleCard),
                     KeyCode::PageUp => Some(Command::PreviousPage),
                     KeyCode::PageDown => Some(Command::NextPage),

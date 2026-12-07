@@ -55,21 +55,15 @@ impl Session {
                 self.display_page_offset = 0;
             }
             Command::PreviousPage => {
-                if self.card_expanded && self.display_page_offset > 0 {
-                    // When expanded, navigate through display pages (content of one page)
-                    self.display_page_offset = self.display_page_offset.saturating_sub(1);
-                } else if !self.card_expanded && self.page > 0 {
-                    // When not expanded, navigate through arrangement pages
+                // PreviousPage always navigates arrangement pages (defined in YAML)
+                if self.page > 0 {
                     self.page -= 1;
                     self.display_page_offset = 0;
                 }
             }
             Command::NextPage => {
-                if self.card_expanded {
-                    // When expanded, navigate through display pages
-                    self.display_page_offset = self.display_page_offset.saturating_add(1);
-                } else if self.page + 1 < self.arrangement().pages.len() {
-                    // When not expanded, navigate through arrangement pages
+                // NextPage always navigates arrangement pages (defined in YAML)
+                if self.page + 1 < self.arrangement().pages.len() {
                     self.page += 1;
                     self.display_page_offset = 0;
                 }
@@ -83,6 +77,24 @@ impl Session {
             _ => {}
         }
     }
+    
+    pub fn scroll_display(&mut self, direction: ScrollDirection) {
+        match direction {
+            ScrollDirection::Up => {
+                self.display_page_offset = self.display_page_offset.saturating_sub(1);
+            }
+            ScrollDirection::Down => {
+                self.display_page_offset = self.display_page_offset.saturating_add(1);
+            }
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+pub enum ScrollDirection {
+    Up,
+    Down,
+}
 }
 
 #[cfg(test)]

@@ -176,14 +176,17 @@ pub fn draw(frame: &mut Frame<'_>, session: &mut Session) {
     // If card is expanded and content is long, paginate it
     let display_lines = if session.card_expanded && lines.len() > inner.height as usize {
         let page_height = inner.height as usize;
-        let start = (session.display_page_offset as usize) * page_height;
+        let total_pages = (lines.len() + page_height - 1) / page_height;
+        
+        // Clamp display_page_offset to valid range
+        let clamped_offset = (session.display_page_offset as usize).min(total_pages.saturating_sub(1));
+        let start = clamped_offset * page_height;
         let end = (start + page_height).min(lines.len());
         
         let mut paged: Vec<Line> = lines[start..end].to_vec();
         
         // Add page indicator if there are multiple pages
-        let total_pages = (lines.len() + page_height - 1) / page_height;
-        let current_page = session.display_page_offset as usize + 1;
+        let current_page = clamped_offset + 1;
         if total_pages > 1 {
             paged.push(Line::styled(
                 format!("--- page {}/{} ---", current_page, total_pages),
@@ -203,7 +206,7 @@ pub fn draw(frame: &mut Frame<'_>, session: &mut Session) {
     );
     frame.render_widget(
         Paragraph::new(
-            "Up/Down: song  Left/Right/PgUp/PgDn: page  Tab: view  g: generate  Enter: toggle set  q: quit",
+            "Up/Down: song  PgUp/PgDn: page  Left/Right: scroll  Tab: view  g: generate  Enter: toggle set  q: quit",
         )
         .style(theme.ui.footer.style()),
         vertical[2],
