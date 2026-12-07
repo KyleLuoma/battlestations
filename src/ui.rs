@@ -172,8 +172,32 @@ pub fn draw(frame: &mut Frame<'_>, session: &mut Session) {
     let card = block(title, theme.ui.card_title.style());
     let inner = card.inner(card_area);
     let lines = content_lines(session, inner.width);
+    
+    // If card is expanded and content is long, paginate it
+    let display_lines = if session.card_expanded && lines.len() > inner.height as usize {
+        let page_height = inner.height as usize;
+        let start = (session.display_page_offset as usize) * page_height;
+        let end = (start + page_height).min(lines.len());
+        
+        let mut paged: Vec<Line> = lines[start..end].to_vec();
+        
+        // Add page indicator if there are multiple pages
+        let total_pages = (lines.len() + page_height - 1) / page_height;
+        let current_page = session.display_page_offset as usize + 1;
+        if total_pages > 1 {
+            paged.push(Line::styled(
+                format!("--- page {}/{} ---", current_page, total_pages),
+                session.set.theme.ui.section_content.style(),
+            ));
+        }
+        
+        paged
+    } else {
+        lines
+    };
+    
     frame.render_widget(
-        Paragraph::new(lines)
+        Paragraph::new(display_lines)
             .block(card),
         card_area,
     );

@@ -16,6 +16,7 @@ pub struct Session {
     pub set: Set,
     pub song: usize,
     pub page: usize,
+    pub display_page_offset: u16,  // For scrolling within long pages when card is expanded
     pub card_expanded: bool,
     pub view_manager: ViewManager,
 }
@@ -26,6 +27,7 @@ impl Session {
             set,
             song: 0,
             page: 0,
+            display_page_offset: 0,
             card_expanded: false,
             view_manager: ViewManager::new(),
         }
@@ -45,18 +47,37 @@ impl Session {
             Command::PreviousSong if self.song > 0 => {
                 self.song -= 1;
                 self.page = 0;
+                self.display_page_offset = 0;
             }
             Command::NextSong if self.song + 1 < self.set.entries.len() => {
                 self.song += 1;
                 self.page = 0;
+                self.display_page_offset = 0;
             }
-            Command::PreviousPage if self.page > 0 => {
-                self.page -= 1;
+            Command::PreviousPage => {
+                if self.card_expanded && self.display_page_offset > 0 {
+                    // When expanded, navigate through display pages (content of one page)
+                    self.display_page_offset = self.display_page_offset.saturating_sub(1);
+                } else if !self.card_expanded && self.page > 0 {
+                    // When not expanded, navigate through arrangement pages
+                    self.page -= 1;
+                    self.display_page_offset = 0;
+                }
             }
-            Command::NextPage if self.page + 1 < self.arrangement().pages.len() => {
-                self.page += 1;
+            Command::NextPage => {
+                if self.card_expanded {
+                    // When expanded, navigate through display pages
+                    self.display_page_offset = self.display_page_offset.saturating_add(1);
+                } else if self.page + 1 < self.arrangement().pages.len() {
+                    // When not expanded, navigate through arrangement pages
+                    self.page += 1;
+                    self.display_page_offset = 0;
+                }
             }
-            Command::ToggleCard => self.card_expanded = !self.card_expanded,
+            Command::ToggleCard => {
+                self.card_expanded = !self.card_expanded;
+                self.display_page_offset = 0;
+            }
             Command::PreviousView => self.view_manager.previous_view(),
             Command::NextView => self.view_manager.next_view(),
             _ => {}
