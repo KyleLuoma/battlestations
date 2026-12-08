@@ -29,8 +29,12 @@ echo ""
 # Build on remote
 ssh "$REMOTE" << 'EOF'
 set -e
+echo "Pulling latest code from git..."
+cd ~
+git pull origin main 2>&1 | head -15
+
+echo ""
 echo "Building midi_test on Pi..."
-cd /home/mind/battlestations
 source /udata/battlestations-build/env.sh
 cargo build --release --bin midi_test 2>&1 | tail -10
 BINARY_PATH="target/aarch64-unknown-linux-gnu/release/midi_test"
