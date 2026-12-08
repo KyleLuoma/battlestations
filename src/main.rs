@@ -138,17 +138,20 @@ fn handle_program_change_for_song(session: &mut Session, device_service: &MidiDe
                     // Generate and send program change with bank select if available
                     #[cfg(feature = "midi")]
                     {
-                        let pc_msg = if let (Some(msb), Some(lsb)) = (patch.bank_msb, patch.bank_lsb) {
-                            // Use bank select + program change for devices that need it (e.g., Roland)
-                            midi::MidiOutputHelper::program_change_with_bank(device.channel, msb, lsb, patch.program)
-                        } else {
-                            // Use simple program change for devices that don't need bank select (e.g., Korg)
-                            midi::MidiOutputHelper::program_change(device.channel, patch.program)
-                        };
                         debug_log("[DEBUG]   Logging program change...");
                         let _ = midi_logger::log_program_change(device.channel, patch.program, patch_name, &device.name);
-                        debug_log(&format!("[DEBUG]   Sending MIDI message: {:?}", pc_msg));
-                        if let Err(e) = session.midi_output.send(&pc_msg) {
+                        debug_log(&format!("[DEBUG]   Sending MIDI message for patch: {}", patch_name));
+                        
+                        let send_result = if let (Some(msb), Some(lsb)) = (patch.bank_msb, patch.bank_lsb) {
+                            // Use bank select + program change for devices that need it (e.g., Roland)
+                            session.midi_output.send_program_change_with_bank(device.channel, msb, lsb, patch.program)
+                        } else {
+                            // Use simple program change for devices that don't need bank select (e.g., Korg)
+                            let pc_msg = midi::MidiOutputHelper::program_change(device.channel, patch.program);
+                            session.midi_output.send(&pc_msg)
+                        };
+                        
+                        if let Err(e) = send_result {
                             debug_log(&format!("Error sending program change to {}: {}", device.name, e));
                             let _ = midi_logger::log_midi_event(&format!("SEND_FAILED: {} - {}", device.name, e), None);
                         } else {
@@ -183,21 +186,21 @@ fn handle_program_change_for_song(session: &mut Session, device_service: &MidiDe
             debug_log(&format!("[DEBUG]   Looking up patch: {}", instrument_patch.auto_patch));
             if let Some(patch) = device_service.get_patch(&instrument_patch.device, &instrument_patch.auto_patch) {
                 debug_log(&format!("[DEBUG]   Patch found: {} (program {})", patch.name, patch.program));
-                // Generate and send program change
-                #[cfg(feature = "midi")]
-                {
                 // Generate and send program change with bank select if available
                 #[cfg(feature = "midi")]
                 {
-                    let pc_msg = if let (Some(msb), Some(lsb)) = (patch.bank_msb, patch.bank_lsb) {
+                    let _ = midi_logger::log_program_change(device.channel, patch.program, &instrument_patch.auto_patch, &device.name);
+                    
+                    let send_result = if let (Some(msb), Some(lsb)) = (patch.bank_msb, patch.bank_lsb) {
                         // Use bank select + program change for devices that need it (e.g., Roland)
-                        midi::MidiOutputHelper::program_change_with_bank(device.channel, msb, lsb, patch.program)
+                        session.midi_output.send_program_change_with_bank(device.channel, msb, lsb, patch.program)
                     } else {
                         // Use simple program change for devices that don't need bank select (e.g., Korg)
-                        midi::MidiOutputHelper::program_change(device.channel, patch.program)
+                        let pc_msg = midi::MidiOutputHelper::program_change(device.channel, patch.program);
+                        session.midi_output.send(&pc_msg)
                     };
-                    let _ = midi_logger::log_program_change(device.channel, patch.program, &instrument_patch.auto_patch, &device.name);
-                    if let Err(e) = session.midi_output.send(&pc_msg) {
+                    
+                    if let Err(e) = send_result {
                         debug_log(&format!("Error sending program change to {} ({}): {}", device.name, instrument_patch.instrument_id, e));
                         let _ = midi_logger::log_midi_event(&format!("SEND_FAILED: {} ({}) - {}", device.name, instrument_patch.instrument_id, e), None);
                     } else {
@@ -208,7 +211,6 @@ fn handle_program_change_for_song(session: &mut Session, device_service: &MidiDe
                                  device.channel,
                                  patch.program));
                     }
-                }
                 }
                 #[cfg(not(feature = "midi"))]
                 {
@@ -419,12 +421,13 @@ fn run(mut session: Session, set_path: PathBuf, settings_path: PathBuf) -> Resul
                                         let device_id = session.patch_selection.current_device_id();
                                         debug_log(&format!("[DEBUG] Quick-select patch {} on device {}", patch_info.name, device_id));
                                         if let Some(device) = device_service.get_device(&device_id) {
-                                            let pc_msg = if let (Some(msb), Some(lsb)) = (patch_info.bank_msb, patch_info.bank_lsb) {
-                                                midi::MidiOutputHelper::program_change_with_bank(device.channel, msb, lsb, patch_info.program)
+                                            let send_result = if let (Some(msb), Some(lsb)) = (patch_info.bank_msb, patch_info.bank_lsb) {
+                                                session.midi_output.send_program_change_with_bank(device.channel, msb, lsb, patch_info.program)
                                             } else {
-                                                midi::MidiOutputHelper::program_change(device.channel, patch_info.program)
+                                                let pc_msg = midi::MidiOutputHelper::program_change(device.channel, patch_info.program);
+                                                session.midi_output.send(&pc_msg)
                                             };
-                                            let _ = session.midi_output.send(&pc_msg);
+                                            let _ = send_result;
                                         }
                                         session.active_patch = Some(patch_info.name.clone());
                                     }
@@ -445,12 +448,13 @@ fn run(mut session: Session, set_path: PathBuf, settings_path: PathBuf) -> Resul
                                     let device_id = session.patch_selection.current_device_id();
                                     debug_log(&format!("[DEBUG] Sending program change: {} via {}", patch_info.name, device_id));
                                     if let Some(device) = device_service.get_device(&device_id) {
-                                        let pc_msg = if let (Some(msb), Some(lsb)) = (patch_info.bank_msb, patch_info.bank_lsb) {
-                                            midi::MidiOutputHelper::program_change_with_bank(device.channel, msb, lsb, patch_info.program)
+                                        let send_result = if let (Some(msb), Some(lsb)) = (patch_info.bank_msb, patch_info.bank_lsb) {
+                                            session.midi_output.send_program_change_with_bank(device.channel, msb, lsb, patch_info.program)
                                         } else {
-                                            midi::MidiOutputHelper::program_change(device.channel, patch_info.program)
+                                            let pc_msg = midi::MidiOutputHelper::program_change(device.channel, patch_info.program);
+                                            session.midi_output.send(&pc_msg)
                                         };
-                                        if let Err(e) = session.midi_output.send(&pc_msg) {
+                                        if let Err(e) = send_result {
                                             debug_log(&format!("Error sending patch to {}: {}", device.name, e));
                                         } else {
                                             debug_log(&format!("Successfully switched {} to program {}", device.name, patch_info.program));

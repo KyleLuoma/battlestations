@@ -329,6 +329,31 @@ impl MidiOutputPort {
         }
     }
 
+    /// Send bank select (CC 0 and CC 32) followed by program change with delays
+    /// This sends three separate MIDI messages with 20ms delay between each
+    /// Returns Ok(()) on success or error if not connected
+    pub fn send_program_change_with_bank(&self, channel: u8, bank_msb: u8, bank_lsb: u8, program: u8) -> Result<()> {
+        // Send CC 0 (Bank Select MSB)
+        let cc0_msg = MidiOutputHelper::control_change(channel, 0x00, bank_msb);
+        self.send(&cc0_msg)?;
+        
+        // Wait 20ms before sending CC 32
+        thread::sleep(std::time::Duration::from_millis(20));
+        
+        // Send CC 32 (Bank Select LSB)
+        let cc32_msg = MidiOutputHelper::control_change(channel, 0x20, bank_lsb);
+        self.send(&cc32_msg)?;
+        
+        // Wait 20ms before sending Program Change
+        thread::sleep(std::time::Duration::from_millis(20));
+        
+        // Send Program Change
+        let pc_msg = MidiOutputHelper::program_change(channel, program);
+        self.send(&pc_msg)?;
+        
+        Ok(())
+    }
+
     /// Check if the port is connected
     pub fn is_connected(&self) -> bool {
         self.connection.is_some()
