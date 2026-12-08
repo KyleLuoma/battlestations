@@ -186,17 +186,13 @@ impl MidiHandler {
 pub struct MidiOutputHelper;
 
 impl MidiOutputHelper {
-    /// System Exclusive reset message to wake up MIDI devices
-    /// This initializes the MIDI interface and ensures power is available on MIDI Out
+    /// System Exclusive reset message - currently disabled to avoid GM mode
+    /// The previous implementation sent F0 7E 7F 09 01 F7 which is the GM1 System On
+    /// message per the RD-700 manual, switching the device to General MIDI mode.
+    /// Since we want to preserve the device's native mode, we skip initialization.
     pub fn device_initialization() -> Vec<u8> {
-        // SysEx Reset: F0 7E 7F 09 01 F7
-        // F0 = SysEx Start
-        // 7E = Non-realtime
-        // 7F = All devices
-        // 09 = General Information
-        // 01 = Identity Reply Request
-        // F7 = SysEx End
-        vec![0xF0, 0x7E, 0x7F, 0x09, 0x01, 0xF7]
+        // No initialization - devices work with direct program changes
+        vec![]
     }
 
     /// All notes off message to ensure clean state
@@ -441,8 +437,8 @@ mod tests {
     fn midi_device_initialization() {
         // Test device initialization message
         let init = MidiOutputHelper::device_initialization();
-        // SysEx Reset: F0 7E 7F 09 01 F7
-        assert_eq!(init, vec![0xF0, 0x7E, 0x7F, 0x09, 0x01, 0xF7]);
+        // Device initialization is now empty to avoid GM mode
+        assert_eq!(init, vec![]);
 
         // Test all notes off
         let anof = MidiOutputHelper::all_notes_off(0);

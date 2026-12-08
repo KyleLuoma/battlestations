@@ -1,0 +1,2769 @@
+GM/GM2 Compatible
+The RD-700 is compatible with both General MIDI and
+General MIDI 2 standards. When working with music files
+that conforms to General MIDI and/or General MIDI 2 (GM
+scores), you can combine the RD-700 with a sequencer, and
+use the RD-700 to play back the data.
+
+
+Playing the RD-700’s Internal
+Sound Generator from an
+External MIDI Device
+Try Playing the RD-700 from an External MIDI Device.
+Making connections
+fig.
+1. Before starting the connection procedure, make sure that
+the power to all devices has been turned off.
+2. After reading “Connecting the RD-700 to External
+Equipment” (p. 22), connect an audio device/system or
+headphones.
+3. Connect the external MIDI device with the MIDI cable as
+shown in the figure below.
+4. As described in “Turning On the Power” (p. 24), turn on
+the power of each device.
+Setting the Channels
+Set the RD-700’s receive channel to match the external MIDI
+device’s transmit channel.
+For instructions on setting the RD-700’s Receive channel,
+refer to “Setting the Receive Channel (Receive Channel)”
+(p. 90).
+When both channels are matched, playing the external MIDI
+device produces sounds from the RD-700’s sound generator.
+For instructions on how to set the transmit channel of the
+external MIDI device, refer to the owner’s manual for your
+external MIDI device.
+Selecting RD-700 Sounds from an
+External MIDI Device
+Transmitting Bank Select (Controller Number 0, 32) and
+Program Change messages from the external MIDI device to
+the RD-700 allows you to switch Setups and Tones.
+Switching Setups
+The MIDI messages transmitted by the external MIDI device
+will be received by the RD-700 to select Setups as shown in
+the following table.
+When switching setups, you must match the MIDI channel of
+the transmitting device with the RD-700’s Control channel.
+(p. 70)
+When switching the tones in each part, match the MIDI
+channel of the transmitting device with the RD-700’s Receive
+channel. However, when the Control channel and the
+Receive channel are both set to the same channel, the Control
+channel takes priority, and setups are switched.
+Switching Tones
+The MIDI messages transmitted by the external MIDI device
+will be received by the RD-700 to select Tones as shown in
+the following table.
+For details on the SRX Series, refer to the owner’s manual for
+the SRX Series Wave Expansion Board.
+MIDI IN
+MIDI OUT
+MIDI Sequencer
+RD-700
+Number
+Bank Select Program Change
+MSB LSB Number
+1–100 85 0 1–100
+Group Number
+Bank Select Program
+Change MSB Number LSB
+PIANO 001 – 019 087 064 001 – 019
+E.PIANO 020 – 039 087 065 001 – 020
+CALV/
+MALLET 040 – 059 087 066 001 – 020
+ORGAN 060 – 089 087 067 001 – 030
+STRINGS 090 – 109 087 068 001 – 020
+PAD 110 – 129 087 069 001 – 020
+GTR/
+BASS 130 – 159 087 070 001 – 030
+BRASS/
+WINDS 160 – 179 087 071 001 – 020
+VOICE/
+SYNTH 180 – 199 087 072 001 – 020
+Rhythm
+Set 200 – 203 086 064 001 – 004
+
+
+Using the RD-700 as a GM
+Sound Module (GM Mode)
+The RD-700 features a GM mode—a convenient way to play
+back or create GM score data (music files for GM sound
+module).
+Switching to GM mode not only enables proper playback of
+GM Scores, but also allows you to mute specific Parts, play
+the Parts using the RD-700’s keyboard, and change the Tones
+for specific Parts.
+Points to Note Regarding GM
+Mode
+• All buttons and knobs other than CURSOR buttons,
+[INC/YES], [DEC/NO], ONE TOUCH [PIANO], and
+[SETUP] are disabled in GM mode.
+• Be sure to play back from the beginning of the song.
+When playback of a song is started at any point other
+than the beginning, the sound generator settings are not
+reset to the GM and GM2 initial settings values, and the
+song is not played back correctly.
+• When the RD-700 receives a GS Reset message, the RD700 is enabled for the GS format (a shared set of
+specifications proposed by Roland for standardization of
+multi-timbral sound modules). This permits playback of
+music data bearing the GS logo (GS music data).
+However, Roland’s Sound Canvas Series (including the
+SC-8850 and SC-8820 models) feature a different sound
+module format and expanded tone map, so data created
+exclusively for the Sound Canvas Series may not play
+back properly on the RD-700.
+• You cannot enter GM mode using solely the RD-700 on
+its own. The RD-700 is switched to GM mode upon
+reception of a GM System On, GM2 System On, or GS
+Reset message, which has been supplied to it by being
+contained within the setup data placed at the beginning
+of a song that is to be played back.
+• You cannot switch to GM mode if the Edit screen’s
+System settings, or the Rx GM System ON, Rx GM2
+System ON, or GS Reset settings are set to “OFF.” For
+details, refer to “Switching Between Reception of GM/
+GM2 System On and GS Reset” (p. 70).
+Playing Back GM Scores
+1. Connect an external sequencer.
+See p. 97.
+2. Play back the GM Score with the external sequencer.
+Playback of the GM Score begins, and the following GM
+Mode screen is displayed on the RD-700.
+fig.LCD
+When you play the RD-700’s keyboard, you can then
+perform using the Tone for the currently selected Part.
+Changing the tone of a specific part
+1. In the GM Mode screen, press the CURSOR buttons to
+move the cursor to the Part number.
+2. Press [DEC/NO] or [INC/YES] to select the Part whose
+Tone is to be changed.
+3. Press CURSOR [ ] to move the cursor to the Tone
+number.
+4. Press [DEC/NO] or [INC/YES] to select the tone.
+The specified Part is played using the selected Tone.
+Muting a Specific Part
+1. In the GM Mode screen, use the CURSOR buttons to
+move the cursor to the marker for the Part to be muted.
+2. Press [DEC/NO] or [INC/YES] to select whether the
+mute is turned on or off.
+You can perform on the RD-700’s keyboard even when
+Parts are muted.
+Exiting GM Mode
+1. In the GM Mode screen, press [PIANO] or [SETUP].
+The RD-700 goes out of GM mode and the Tone screen
+appears in the display.
+When the above step is carried out while playback of a
+GM Score is in progress, the RD-700 switches out of GM
+mode and the Tone screen is displayed while playback of
+the song continues.
+Display Meaning
+❍
+MIDI messages are received. The performance is played back according to the MIDI
+messages.
+– MIDI messages are not received. This Part is 
+
+
+Tone List
+MSB: Bank Select MSB (Control Number: 0)
+LSB: Bank Select LSB (Control Number: 32)
+PC: Program Change
+[PIANO]
+No. Tone Name MSB LSB PC
+001 St.Concert 1 087 064 001
+002 St.Concert 2 087 064 002
+003 Dynamic Pno1 087 064 003
+004 Dynamic Pno2 087 064 004
+005 St.Concert 3 087 064 005
+006 BrightPiano1 087 064 006
+007 BrightPiano2 087 064 007
+008 MellowPiano1 087 064 008
+009 MellowPiano2 087 064 009
+010 Band Piano 1 087 064 010
+011 Band Piano 2 087 064 011
+012 Honky-Tonk 087 064 012
+013 Rock Piano 1 087 064 013
+014 Rock Piano 2 087 064 014
+015 Soft Piano 087 064 015
+016 Forte Grand1 087 064 016
+017 Forte Grand2 087 064 017
+018 Piano 1 087 064 018
+019 Piano 2 087 064 019
+[E.PIANO]
+No. Tone Name MSB LSB PC
+020 Rhodes 1 087 065 001
+021 Rhodes 2 087 065 002
+022 Stage Rhodes 087 065 003
+023 Suitcase 087 065 004
+024 NY Rhodes 087 065 005
+025 Tremolo Rhd 087 065 006
+026 Phaser Dyno 087 065 007
+027 Rholitzer 087 065 008
+028 Hit Rhodes 087 065 009
+029 Wurly 087 065 010
+030 Hard Wurly 087 065 011
+031 60s E.Piano 087 065 012
+032 S.A.E.P.1 087 065 013
+033 S.A.E.P.2 087 065 014
+034 D-50 E.Piano 087 065 015
+035 FM E.Piano 1 087 065 016
+036 FM E.Piano 2 087 065 017
+037 Vibra Rhodes 087 065 018
+038 E.Grand 1 087 065 019
+039 E.Grand 2 087 065 020
+[CLAV/MALLET]
+No. Tone Name MSB LSB PC
+040 Clav 1 087 066 001
+041 Clav 2 087 066 002
+042 Mute Clav 087 066 003
+043 Phase Clav 087 066 004
+044 WahWah Clav 087 066 005
+045 Digital Clav 087 066 006
+046 Analog Clav 087 066 007
+047 Harpsichord 087 066 008
+048 St.Harpsichd 087 066 009
+049 Vibes 087 066 010
+050 Warm Vibes 087 066 011
+051 AmbienceVibe 087 066 012
+052 Celesta 087 066 013
+053 Marimba 087 066 014
+054 Dyna Marimba 087 066 015
+055 Islands Mlt 087 066 016
+056 Morning Lite 087 066 017
+057 Digi Bell 087 066 018
+058 Air Bell 087 066 019
+059 Chime Bells 087 066 020
+[ORGAN]
+No. Tone Name MSB LSB PC
+060 Mellow Bars 087 067 001
+061 Click Organ 087 067 002
+062 Full Stops 087 067 003
+063 Ballad B 087 067 004
+064 Gospel Spin 087 067 005
+065 Full Jazz 087 067 006
+066 Perky B 087 067 007
+067 British B 087 067 008
+068 Rock Organ 1 087 067 009
+069 Rock Organ 2 087 067 010
+070 Rock Organ 3 087 067 011
+071 The Big Spin 087 067 012
+072 Rocker Spin 087 067 013
+073 Purple Spin 087 067 014
+074 96 Years 087 067 015
+075 Surf's Up! 087 067 016
+076 D-50 Organ 087 067 017
+077 Cathedral 087 067 018
+078 Nason Flute 087 067 019
+079 Theater Org 087 067 020
+080 Tone Wheel 1 087 067 021
+081 Tone Wheel 2 087 067 022
+082 Tone Wheel 3 087 067 023
+083 Tone Wheel 4 087 067 024
+084 Tone Wheel 5 087 067 025
+085 Tone Wheel 6 087 067 026
+086 Tone Wheel 7 087 067 027
+087 Tone Wheel 8 087 067 028
+088 Tone Wheel 9 087 067 029
+089 Tone Wheel 10 087 067 030
+[STRINGS]
+No. Tone Name MSB LSB PC
+090 RD Strings 1 087 068 001
+091 RD Strings 2 087 068 002
+092 Velo String 087 068 003
+093 St.Strings 087 068 004
+094 Fat Strings 087 068 005
+095 RD Orchestra 087 068 006
+096 ChmbrStrings 087 068 007
+097 ChamberSect. 087 068 008
+098 Str Quartet 087 068 009
+099 Prelude 087 068 010
+100 Marcato Str1 087 068 011
+101 Marcato Str2 087 068 012
+102 Film Strings 087 068 013
+103 Film Octaves 087 068 014
+104 Pizzicato 087 068 015
+105 JP-8 Str 1 087 068 016
+106 JP-8 Str 2 087 068 017
+107 JP-8 Str 3 087 068 018
+108 JP-8 Str 4 087 068 019
+109 JP-8 Str 5 087 068 020
+[PAD]
+No. Tone Name MSB LSB PC
+110 ClassicJPpad 087 069 001
+111 Soft Pad 1 087 069 002
+112 Soft Pad 2 087 069 003
+113 Lunar Strngs 087 069 004
+114 Morph Pad 087 069 005
+115 Saw Strings 087 069 006
+116 ORBit Pad 087 069 007
+117 Spin Pad 087 069 008
+118 Silky Way 087 069 009
+119 Velcropad 087 069 010
+120 Gluey Pad 087 069 011
+121 Soundtraque 087 069 012
+122 Combing 087 069 013
+123 Glassy Pad 087 069 014
+124 Glasswaves 087 069 015
+125 JP-8Haunting 087 069 016
+126 Earth Blow 087 069 017
+127 JX SqrCarpet 087 069 018
+128 Heirborne 087 069 019
+129 SteppingPhsr 087 069 020
+[GTR/BASS]
+No. Tone Name MSB LSB PC
+130 Nylon Gtr 1 087 070 001
+131 Nylon Gtr 2 087 070 002
+132 Steel Gtr 087 070 003
+133 Solo Steel 087 070 004
+134 Steel Away 087 070 005
+135 12str Gtr 087 070 006
+136 Jz Gtr Hall 087 070 007
+137 LetterFrmPat 087 070 008
+138 JC Strat 087 070 009
+139 Clear Guitar 087 070 010
+140 Searing Lead 087 070 011
+141 Dist Gtr 087 070 012
+142 Feed Me! 087 070 013
+143 Blusey OD 087 070 014
+144 RD Ac.Bass 087 070 015
+145 RD Upright 087 070 016
+146 Ac.Upright 087 070 017
+147 RD Fretless 087 070 018
+148 Fretless Dry 087 070 019
+149 Finger Bass 087 070 020
+150 Pick Bass 087 070 021
+151 Slap Bass 087 070 022
+152 MG Bs 087 070 023
+153 Rubber Bass 087 070 024
+154 Wonder Bass 087 070 025
+155 Creamy Bass 087 070 026
+156 Hefty Bass 087 070 027
+157 House Bass 087 070 028
+158 101 Bass 087 070 029
+159 8VCO MonoSyn 087 070 030
+[BRASS/WINDS]
+No. Tone Name MSB LSB PC
+160 R&R Brass 087 071 001
+161 FullSt Brass 087 071 002
+162 VoyagerBrass 087 071 003
+163 Simply Brass 087 071 004
+164 Bigband Sax 087 071 005
+165 Soprano Sax 087 071 006
+166 Alto Sax 087 071 007
+167 Tenor Sax 087 071 008
+168 Honker Bari 087 071 009
+169 Flute 087 071 010
+170 Oboe 087 071 011
+171 ChamberWinds 087 071 012
+172 Pan Pipes 087 071 013
+173 Poly Brass 087 071 014
+174 Rugby Horn 087 071 015
+175 Afro Horns 087 071 016
+176 Triumph Brs 087 071 017
+177 Saw Brass 1 087 071 018
+178 Saw Brass 2 087 071 019
+179 OB Brass 087 071 020
+[VOICE/SYNTH]
+No. Tone Name MSB LSB PC
+180 Jazz Scat 087 072 001
+181 St.Choir 087 072 002
+182 Aahs Vox 087 072 003
+183 GregorianChr 087 072 004
+184 Doo Bap Sw 087 072 005
+185 Doo Dat Sw 087 072 006
+186 Voice Oohs 087 072 007
+187 Angels Sing 087 072 008
+188 Beauty Vox 087 072 009
+189 Synth Vox 087 072 010
+190 Vox Bass 087 072 011
+191 Saw Mass 087 072 012
+192 Poly Rock 087 072 013
+193 D-50 Stack 087 072 014
+194 Galactic RD 087 072 015
+195 SquareLead 1 087 072 016
+196 SquareLead 2 087 072 017
+197 MG Lead 087 072 018
+198 SH-2000 087 072 019
+199 Soaring Sync 087 072 020
+[RHYTHM/GM2]
+No. Tone Name MSB LSB PC
+200 RD Pop Kit 086 064 001
+201 RD Rock Kit 086 064 002
+202 RD Jazz Kit 086 064 003
+203 RD House Kit 086 064 004
+<GM2 Rhythm Sets>
+No. Tone Name MSB LSB PC
+204 GM2 STANDARD 120 000 001
+205 GM2 ROOM 120 000 009
+206 GM2 POWER 120 000 017
+207 GM2 ELECTRIC 120 000 025
+208 GM2 ANALOG 120 000 026
+209 GM2 JAZZ 120 000 033
+210 GM2 BRUSH 120 000 041
+211 GM2 ORCHSTRA 120 000 049
+212 GM2 SFX 120 000 057
+<GM2 Tones>
+No. Tone Name MSB LSB PC
+213 Piano 1 121 000 001
+214 Piano 1w 121 001 001
+215 European Pf 121 002 001
+216 Piano 2 121 000 002
+217 Piano 2w 121 001 002
+218 Piano 3 121 000 003
+219 Piano 3w 121 001 003
+220 Honky-tonk 121 000 004
+221 Honky-tonk 2 121 001 004
+222 E.Piano 1 121 000 005
+223 St.Soft EP 121 001 005
+224 FM+SA EP 121 002 005
+225 Wurly 121 003 005
+226 E.Piano 2 121 000 006
+227 Detuned EP 2 121 001 006
+228 St.FM EP 121 002 006
+229 EP Legend 121 003 006
+230 EP Phase 121 004 006
+231 Harpsichord 121 000 007
+232 Coupled Hps. 121 001 007
+233 Harpsi.w 121 002 007
+234 Harpsi.o 121 003 007
+No. Tone Name MSB LSB PC
+235 Clav. 121 000 008
+236 Pulse Clav 121 001 008
+237 Celesta 121 000 009
+238 Glockenspiel 121 000 010
+239 Music Box 121 000 011
+240 Vibraphone 121 000 012
+241 Vibraphone w 121 001 012
+242 Marimba 121 000 013
+243 Marimba w 121 001 013
+244 Xylophone 121 000 014
+245 Tubular-bell 121 000 015
+246 Church Bell 121 001 015
+247 Carillon 121 002 015
+248 Santur 121 000 016
+249 Organ 1 121 000 017
+250 Trem. Organ 121 001 017
+251 60's Organ 1 121 002 017
+252 70's E.Organ 121 003 017
+253 Organ 2 121 000 018
+254 Chorus Or.2 121 001 018
+255 Perc. Organ 121 002 018
+256 Organ 3 121 000 019
+257 Church Org.1 121 000 020
+258 Church Org.2 121 001 020
+259 Church Org.3 121 002 020
+260 Reed Organ 121 000 021
+261 Puff Organ 121 001 021
+262 Accordion Fr 121 000 022
+263 Accordion It 121 001 022
+264 Harmonica 121 000 023
+265 Bandoneon 121 000 024
+266 Nylon-str.Gt 121 000 025
+267 Ukulele 121 001 025
+268 Nylon Gt.o 121 002 025
+269 Nylon Gt.2 121 003 025
+270 Steel-str.Gt 121 000 026
+271 12-str.Gt 121 001 026
+272 Mandolin 121 002 026
+273 Steel + Body 121 003 026
+274 Jazz Gt. 121 000 027
+275 Pedal Steel 121 001 027
+276 Clean Gt. 121 000 028
+277 Chorus Gt. 121 001 028
+278 Mid Tone GTR 121 002 028
+279 Muted Gt. 121 000 029
+280 Funk Pop 121 001 029
+281 Funk Gt.2 121 002 029
+282 Jazz Man 121 003 029
+283 Overdrive Gt 121 000 030
+284 Guitar Pinch 121 001 030
+285 DistortionGt 121 000 031
+286 Feedback Gt. 121 001 031
+287 Dist Rtm GTR 121 002 031
+288 Gt.Harmonics 121 000 032
+289 Gt. Feedback 121 001 032
+290 Acoustic Bs. 121 000 033
+291 Fingered Bs. 121 000 034
+292 Finger Slap 121 001 034
+293 Picked Bass 121 000 035
+294 Fretless Bs. 121 000 036
+295 Slap Bass 1 121 000 037
+296 Slap Bass 2 121 000 038
+297 Synth Bass 1 121 000 039
+298 SynthBass101 121 001 039
+299 Acid Bass 121 002 039
+300 Clavi Bass 121 003 039
+301 Hammer 121 004 039
+302 Synth Bass 2 121 000 040
+No. Tone Name MSB LSB PC
+303 Beef FM Bass 121 001 040
+304 RubberBass 2 121 002 040
+305 Attack Pulse 121 003 040
+306 Violin 121 000 041
+307 Slow Violin 121 001 041
+308 Viola 121 000 042
+309 Cello 121 000 043
+310 Contrabass 121 000 044
+311 Tremolo Str 121 000 045
+312 PizzicatoStr 121 000 046
+313 Harp 121 000 047
+314 Yang Qin 121 001 047
+315 Timpani 121 000 048
+316 Orche str 121 000 049
+317 Orchestra 121 001 049
+318 60s Strings 121 002 049
+319 Slow Strings 121 000 050
+320 Syn.Strings1 121 000 051
+321 Syn.Strings3 121 001 051
+322 Syn.Strings2 121 000 052
+323 Choir Aahs 121 000 053
+324 Chorus Aahs 121 001 053
+325 Voice Oohs 121 000 054
+326 Humming 121 001 054
+327 SynVox 121 000 055
+328 Analog Voice 121 001 055
+329 OrchestraHit 121 000 056
+330 Bass Hit 121 001 056
+331 6th Hit 121 002 056
+332 Euro Hit 121 003 056
+333 Trumpet 121 000 057
+334 Dark Trumpet 121 001 057
+335 Trombone 121 000 058
+336 Trombone 2 121 001 058
+337 Bright Tb 121 002 058
+338 Tuba 121 000 059
+339 MutedTrumpet 121 000 060
+340 MuteTrumpet2 121 001 060
+341 French Horns 121 000 061
+342 Fr.Horn 2 121 001 061
+343 Brass 1 121 000 062
+344 Brass 2 121 001 062
+345 Synth Brass1 121 000 063
+346 Pro Brass 121 001 063
+347 Oct SynBrass 121 002 063
+348 Jump Brass 121 003 063
+349 Synth Brass2 121 000 064
+350 SynBrass sfz 121 001 064
+351 Velo Brass 1 121 002 064
+352 Soprano Sax 121 000 065
+353 Alto Sax 121 000 066
+354 Tenor Sax 121 000 067
+355 Baritone Sax 121 000 068
+356 Oboe 121 000 069
+357 English Horn 121 000 070
+358 Bassoon 121 000 071
+359 Clarinet 121 000 072
+360 Piccolo 121 000 073
+361 Flute 121 000 074
+362 Recorder 121 000 075
+363 Pan Flute 121 000 076
+364 Bottle Blow 121 000 077
+365 Shakuhachi 121 000 078
+366 Whistle 121 000 079
+367 Ocarina 121 000 080
+368 Square Wave 121 000 081
+369 MG Square 121 001 081
+370 2600 Sine 121 002 081
+No. Tone Name MSB LSB PC
+371 Saw Wave 121 000 082
+372 OB2 Saw 121 001 082
+373 Doctor Solo 121 002 082
+374 Natural Lead 121 003 082
+375 SequencedSaw 121 004 082
+376 Syn.Calliope 121 000 083
+377 Chiffer Lead 121 000 084
+378 Charang 121 000 085
+379 Wire Lead 121 001 085
+380 Solo Vox 121 000 086
+381 5th Saw Wave 121 000 087
+382 Bass & Lead 121 000 088
+383 Delayed Lead 121 001 088
+384 Fantasia 121 000 089
+385 Warm Pad 121 000 090
+386 Sine Pad 121 001 090
+387 Polysynth 121 000 091
+388 Space Voice 121 000 092
+389 Itopia 121 001 092
+390 Bowed Glass 121 000 093
+391 Metal Pad 121 000 094
+392 Halo Pad 121 000 095
+393 Sweep Pad 121 000 096
+394 Ice Rain 121 000 097
+395 Soundtrack 121 000 098
+396 Crystal 121 000 099
+397 Syn Mallet 121 001 099
+398 Atmosphere 121 000 100
+399 Brightness 121 000 101
+400 Goblin 121 000 102
+401 Echo Drops 121 000 103
+402 Echo Bell 121 001 103
+403 Echo Pan 121 002 103
+404 Star Theme 121 000 104
+405 Sitar 121 000 105
+406 Sitar 2 121 001 105
+407 Banjo 121 000 106
+408 Shamisen 121 000 107
+409 Koto 121 000 108
+410 Taisho Koto 121 001 108
+411 Kalimba 121 000 109
+412 Bagpipe 121 000 110
+413 Fiddle 121 000 111
+414 Shanai 121 000 112
+415 Tinkle Bell 121 000 113
+416 Agogo 121 000 114
+417 Steel Drums 121 000 115
+418 Woodblock 121 000 116
+419 Castanets 121 001 116
+420 Taiko 121 000 117
+421 Concert BD 121 001 117
+422 Melo. Tom 1 121 000 118
+423 Melo. Tom 2 121 001 118
+424 Synth Drum 121 000 119
+425 808 Tom 121 001 119
+426 Elec Perc 121 002 119
+427 Reverse Cym. 121 000 120
+428 Gt.FretNoise 121 000 121
+429 Gt.Cut Noise 121 001 121
+430 String Slap 121 002 121
+431 Breath Noise 121 000 122
+432 Fl.Key Click 121 001 122
+433 Seashore 121 000 123
+434 Rain 121 001 123
+435 Thunder 121 002 123
+436 Wind 121 003 123
+437 Stream 121 004 123
+438 Bubble 121 005 123
+No. Tone Name MSB LSB PC
+439 Bird 121 000 124
+440 Dog 121 001 124
+441 Horse-Gallop 121 002 124
+442 Bird 2 121 003 124
+443 Telephone 1 121 000 125
+444 Telephone 2 121 001 125
+445 DoorCreaking 121 002 125
+446 Door 121 003 125
+447 Scratch 121 004 125
+448 Wind Chimes 121 005 125
+449 Helicopter 121 000 126
+450 Car-Engine 121 001 126
+451 Car-Stop 121 002 126
+452 Car-Pass 121 003 126
+453 Car-Crash 121 004 126
+454 Siren 121 005 126
+455 Train 121 006 126
+456 Jetplane 121 007 126
+457 Starship 121 008 126
+458 Burst Noise 121 009 126
+459 Applause 121 000 127
+460 Laughing 121 001 127
+461 Screaming 121 002 127
+462 Punch 121 003 127
+463 Heart Beat 121 004 127
+464 Footsteps 121 005 127
+465 Gun Shot 121 000 128
+466 Machine Gun 121 001 128
+467 Laser 121 002 128
+468 Explosion 121 003 128
+
+
+MIDI Implementation
+Model: RD-700 (Digital Piano)
+Date: Mar. 1, 2001
+Version: 1.00
+1. Receive data
+■Channel Voice Messages
+●Note off
+Status 2nd byte 3rd byte
+8nH kkH vvH
+9nH kkH 00H
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+kk = note number: 00H - 7FH (0 - 127)
+vv = note off velocity: 00H - 7FH (0 - 127)
+* Some instruments are not received in Rhythm set.
+* The velocity values of Note Off messages are ignored.
+●Note on
+Status 2nd byte 3rd byte
+9nH kkH vvH
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+kk = note number: 00H - 7FH (0 - 127)
+vv = note on velocity: 01H - 7FH (1 - 127)
+●Control Change
+* If the corresponding Controller number is selected for the Control Source parameter
+(EDIT:CONTROL/EQ:Src), the corresponding effect will occur.
+❍Bank Select (Controller number 0, 32)
+Status 2nd byte 3rd byte
+BnH 00H mmH
+BnH 20H llH
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+mm, ll = Bank number: 00 00H - 7F 7FH (bank.1 - bank.16384)
+* Not received when the Rx Bank Select (EDIT:Internal Part Parameter:Rx Bank Select) is
+OFF.
+* The SETUP, Rhythms, and Tones corresponding to each Bank Select are as follows.
+* The SRX series corresponding to each Bank Select are to see the SRX series owner’s
+manual.
+ BANK SELECT | PROGRAM | GROUP | NUMBER
+ MSB | LSB | NUMBER | |
+-----+-----------+-----------+----------------------+-----------
+ 000 | | 001 - 128 | GM Patch |
+ : | | | |
+ 032 | | 001 - 128 | GM Patch |
+ 085 | 000 | 001 - 100 | SETUP | 001 - 100
+ | 064 | 001 | One Touch Piano SETUP| 001
+ 086 | 064 | 001 - 004 | Rhythm Set | 200 - 203
+ 087 | 064 | 001 - 019 | Tone (PIANO) | 001 - 019
+ | 065 | 001 - 020 | Tone (E.PIANO) | 020 - 039
+ | 066 | 001 - 020 | Tone (CALV/MALLET) | 040 - 059
+ | 067 | 001 - 030 | Tone (ORGAN) | 060 - 089
+ | 068 | 001 - 020 | Tone (STRINGS) | 090 - 109
+ | 069 | 001 - 020 | Tone (PAD) | 110 - 129
+ | 070 | 001 - 030 | Tone (GTR/BASS) | 130 - 159
+ | 071 | 001 - 020 | Tone (BRASS/WINDS) | 160 - 179
+ | 072 | 001 - 020 | Tone (VOICE/SYNTH) | 180 - 199
+ | : | | : |
+ 092 | 000 - | 001 - | SRX Rhythm | 001 -
+ | : | | : |
+ 093 | 000 - | 001 - | SRX Patch | 001 -
+ | : | | : |
+ 120 | | 001 - 057 | GM Rhythm | 204 - 212
+ 121 | 000 - | 001 - 128 | GM Patch | 213 - 468
+❍Modulation (Controller number 1)
+Status 2nd byte 3rd byte
+BnH 01H vvH
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+vv = Modulation depth: 00H - 7FH (0 - 127)
+* Not received when the Rx Modulation (EDIT:Internal Part Parameter:Rx Modulation) is
+OFF.
+❍Portamento Time (Controller number 5)
+Status 2nd byte 3rd byte
+BnH 05H vvH
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+vv = Portamento Time: 00H - 7FH (0 - 127)
+* The Portament Time parameter (EDIT:Tone Parameter:Portament Time) will change.
+❍Data Entry (Controller number 6, 38)
+Status 2nd byte 3rd byte
+BnH 06H mmH
+BnH 26H llH
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+mm, ll = the value of the parameter specified by RPN/NRPN
+mm = MSB, ll = LSB
+❍Volume (Controller number 7)
+Status 2nd byte 3rd byte
+BnH 07H vvH
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+vv = Volume: 00H - 7FH (0 - 127)
+* Not received when the Rx Volume (EDIT:Internal Part Parameter:Rx Volume) is OFF.
+* The Part Level parameter will change.
+❍Panpot (Controller number 10)
+Status 2nd byte 3rd byte
+BnH 0AH vvH
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+vv = Panpot: 00H - 40H - 7FH (Left - Center - Right),
+* Not received when the Rx Pan (EDIT:Internal Part Parameter:Rx Pan) is OFF.
+* The pan parameter (EDIT:Internal Part Parameter:Pan) will change.
+❍Expression (Controller number 11)
+Status 2nd byte 3rd byte
+BnH 0BH vvH
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+vv = Expression: 00H - 7FH (0 - 127)
+❍ General Purpose Controller 1 (Controller number 16)
+Status 2nd byte 3rd byte
+BnH 10H vvH
+n = MIDI channel number:0H - FH (ch.1 - 16)
+vv = Control value: 00H - 7FH (0 - 127)
+* Initial function is MFX Control.
+❍Hold 1 (Controller number 64)
+Status 2nd byte 3rd byte
+BnH 40H vvH
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+vv = Control value: 00H - 7FH (0 - 127) 0-63 = OFF, 64-127 = ON
+* Not received when the Rx Hold-1 (EDIT:Internal Part Parameter:Rx Hold-1) is OFF.
+❍Portamento (Controller number 65)
+Status 2nd byte 3rd byte
+BnH 41H vvH
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+vv = Control value: 00H - 7FH (0 - 127) 0 - 63 = OFF, 64 - 127 = ON
+* The Portamento Sw parameter (EDIT:Tone Edit:Portament Sw) will change.
+❍Sostenuto (Controller number 66)
+Status 2nd byte 3rd byte
+BnH 42H vvH
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+vv = Control value: 00H - 7FH (0 - 127) 0 - 63 = OFF, 64 - 127 = ON
+❍Soft (Controller number 67)
+Status 2nd byte 3rd byte
+BnH 43H vvH
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+vv = Control value: 00H - 7FH (0 - 127) 0 - 63 = OFF, 64 - 127 = ON
+❍Resonance (Controller number 71)
+Status 2nd byte 3rd byte
+BnH 47H vvH
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+vv= Resonance value (relative change): 00H - 7FH (-64 - 0 - +63), 
+
+❍Release Time (Controller number 72)
+Status 2nd byte 3rd byte
+BnH 48H vvH
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+vv = Release Time value (relative change): 00H - 7FH (-64 - 0 - +63),
+* The Release Time parameter (EDIT:Tone Edit:Release Time) will change.
+❍Attack time (Controller number 73)
+Status 2nd byte 3rd byte
+BnH 49H vvH
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+vv = Attack time value (relative change): 00H - 7FH (-64 - 0 - +63),
+* The Attack Time parameter (EDIT:Tone Edit:Attack Time) will change.
+❍Cutoff (Controller number 74)
+Status 2nd byte 3rd byte
+BnH 4AH vvH
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+vv = Cutoff value (relative change): 00H - 7FH (-64 - 0 - +63)
+* The Cutoff parameter (EDIT:Tone Edit:Cutoff) will change.
+❍Decay Time (Controller number 75)
+Status 2nd byte 3rd byte
+BnH 4BH vvH
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+vv = Decay Time value (relative change): 00H - 7FH (-64 - 0 - +63)
+* The decay time will change in GM mode.
+❍Vibrato Rate (Controller number 76)
+Status 2nd byte 3rd byte
+BnH 4CH vvH
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+vv = Vibrato Rate value (relative change): 00H - 7FH (-64 - 0 - +63)
+* The vibrato rate will change in GM mode.
+❍Vibrato Depth (Controller number 77)
+Status 2nd byte 3rd byte
+BnH 4DH vvH
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+vv = Vibrato Depth Value (relative change):00H - 7FH (-64 - 0 - +63)
+* The vibrato depth will change in GM mode.
+❍Vibrato Delay (Controller number 78)
+Status 2nd byte 3rd byte
+BnH 4EH vvH
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+vv = Vibrato Delay value (relative change):00H - 7FH (-64 - 0 - +63)
+* The vibrato delay will change in GM mode.
+❍Portamento Control (Controller number 84)
+Status 2nd byte 3rd byte
+BnH 54H kkH
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+kk = source note number: 00H - 7FH (0 - 127)
+*A Note-on received immediately after a Portamento Control message will change
+continuously in pitch, starting from the pitch of the Source Note Number.
+* If a voice is already sounding for a note number identical to the Source Note Number,
+this voice will continue sounding (i.e., legato) and will, when the next Note-on is
+received, smoothly change to the pitch of that Note-on.
+* The rate of the pitch change caused by Portamento Control is determined by the
+Portamento Time value.
+❍Effect 1 (Reverb Send Level) (Controller number 91)
+Status 2nd byte 3rd byte
+BnH 5BH vvH
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+vv = Reverb Send Level: 00H - 7FH (0 - 127)
+* The Reverb Amount parameter (EDIT:Tone Edit:Reverb Amount) will change.
+❍Effect 3 (Chorus Send Level) (Controller number 93)
+Status 2nd byte 3rd byte
+BnH 5DH vvH
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+vv = Chorus Send Level: 00H - 7FH (0 - 127)
+* The Chorus Amount parameter (EDIT:Tone Edit:Chorus Amount) will change.
+❍RPN MSB/LSB (Controller number 100, 101)
+Status 2nd byte 3rd byte
+BnH 65H mmH
+BnH 64H llH
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+mm = upper byte (MSB) of parameter number specified by RPN
+ll = lower byte (LSB) of parameter number specified by RPN
+<<< RPN >>>
+Control Changes include RPN (Registered Parameter Numbers), which are extended.
+When using RPNs, first RPN (Controller numbers 100 and 101; they can be sent in any
+order) should be sent in order to select the parameter, then
+Data Entry (Controller numbers 6 and 38) should be sent to set the value. Once RPN
+messages are received, Data Entry messages that is received at the same MIDI channel after
+that are recognized as changing toward the value of the RPN messages. In order not to
+make any mistakes, transmitting RPN Null is recommended after setting parameters you
+need.
+This device receives the following RPNs.
+RPN Data entry
+MSB, LSB MSB, LSB Notes
+00H, 00H mmH, llH Pitch Bend Sensitivity
+mm: 00H - 18H (0 - 24 semitones)
+ll: ignored (processed as 00H)
+Up to 2 octave can be specified in semitone steps.
+* The Bend Range parameter (EDIT:Tone Edit:Bend
+Range) will change.
+00H, 01H mmH, llH Channel Fine Tuning
+mm, ll: 20 00H - 40 00H - 60 00H
+(-4096 x 100 / 8192 - 0 - +4096 x 100 / 8192 cent)
+* The Fine Tune parameter (EDIT:Tone Edit:Fine Tune)
+will change.
+00H, 02H mmH, llH Channel Coarse Tuning
+mm: 10H - 40H - 70H (-48 - 0 - +48 semitones)
+ll: ignored (processed as 00H)
+* The Coarse Tune parameter (EDIT:Tone Edit:Coarse
+Tune) will change.
+00H, 05H mmH, llH Modulation Depth Range
+mm, ll: 00 00H - 06 00H ( 0 - 16384 * 600 / 16384 cent)
+* The modulation depth range will change in GM mode.
+7FH, 7FH ---, --- RPN null
+RPN and NRPN will be set as “unspecified.” Once this
+setting has been made, subsequent Parameter values that
+were previously set will not change.
+mm, ll: ignored
+●Program Change
+Status 2nd byte
+CnH ppH
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+pp = Program number: 00H - 7FH (prog.1 - prog.128)
+* Not received when the Rx Program Change parameter (EDIT:Internal Part Parameter:Rx
+Program Chanage) is OFF.
+●Pitch Bend Change
+Status 2nd byte 3rd byte
+EnH llH mmH
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+mm, ll = Pitch Bend value: 00 00H - 40 00H - 7F 7FH (-8192 - 0 - +8191)
+* Not received when the Rx Bender parameter (EDIT:Internal Part Parameter:Rx Bender)
+is OFF.
+
+●All Sounds Off (Controller number 120)
+Status 2nd byte 3rd byte
+BnH 78H 00H
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+* When this message is received, all notes currently sounding on the corresponding
+channel will be turned off.
+●Reset All Controllers (Controller number 121)
+Status 2nd byte 3rd byte
+BnH 79H 00H
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+* When this message is received, the following controllers will be set to their reset values.
+Controller Reset value
+Pitch Bend Change ±0 (center)
+Channel Pressure 0 (off)
+Modulation 0 (off)
+Breath Type 0 (min)
+Expression 127 (max)
+Hold 1 0 (off)
+Sostenuto 0 (off)
+Soft 0 (off)
+Hold 2 0 (off)
+RPN unset; previously set data will not change
+NRPN unset; previously set data will not change
+●All Notes Off (Controller number 123)
+Status 2nd byte 3rd byte
+BnH 7BH 00H
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+* When All Notes Off is received, all notes on the corresponding channel will be turned
+off. However, if Hold 1 or Sostenuto is ON, the sound will be continued until these are
+turned off.
+●OMNI OFF (Controller number 124)
+Status 2nd byte 3rd byte
+BnH 7CH 00H
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+* The same processing will be carried out as when All Notes Off is received.
+●OMNI ON (Controller number 125)
+Status 2nd byte 3rd byte
+BnH 7DH 00H
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+* The same processing will be carried out as when All Notes Off is received. OMNI ON
+will not be turned on.
+●MONO (Controller number 126)
+Status 2nd byte 3rd byte
+BnH 7EH mmH
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+mm = mono number: 00H - 10H (0 - 16)
+* The same processing will be carried out as when All Notes Off is received.
+* The Mono/Poly parameter (EDIT:Tone Edit:Mono/Poly) will change.
+●POLY (Controller number 127)
+Status 2nd byte 3rd byte
+BnH 7FH 00H
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+* The same processing will be carried out as when All Notes Off is received.
+* The Mono/Poly parameter (EDIT:Tone Edit:Mono/Poly) will change.
+■System Realtime Message
+●Timing Clock
+Status
+F8H
+* This message will be received if the Clock Source parameter (EDIT:SYSTEM:Clock
+Source) is MIDI.
+●Active Sensing
+Status
+FEH
+* When Active Sensing is received, the unit will begin monitoring the intervals of all
+further messages. While monitoring, if the interval between messages exceeds 420 ms,
+the same processing will be carried out as when All Sounds Off, All Notes Off and Reset
+All Controllers are received, and message interval monitoring will be halted.
+■System Exclusive Message
+Status Data byte Status
+F0H iiH, ddH, ......,eeH F7H
+F0H: System Exclusive Message status
+ii = ID number: an ID number (manufacturer ID) to indicate the manufacturer whose
+Exclusive message this is. Roland’s manufacturer ID is 41H.
+ID numbers 7EH and 7FH are extensions of the MIDI standard;
+Universal Non-realtime Messages (7EH) and Universal Realtime
+Messages (7FH).
+dd,...,ee = data: 00H - 7FH (0 - 127)
+F7H: EOX (End Of Exclusive)
+Of the System Exclusive messages received by this device, the Universal Non-realtime
+messages and the Universal Realtime messages and the Data Request (RQ1) messages and
+the Data Set (DT1) messages will be set automatically.
+●Universal Non-realtime System Exclusive Messages
+❍Identity Request Message
+Status Data byte Status
+F0H 7EH, dev, 06H, 01H F7H
+Byte Explanation
+F0H Exclusive status
+7EH ID number (Universal Non-realtime Message)
+dev Device ID (dev: 00H - 1FH (1 - 32), the initial value is 10H (17).)
+06H Sub ID#1 (General Information)
+01H Sub ID#2 (Identity Request)
+F7H EOX (End Of Exclusive)
+* When this message is received, Identity Reply message (p. 153) will be transmitted.
+❍GM1 System On
+Status Data byte Status
+F0H 7EH, 7FH, 09H, 01H F7H
+Byte Explanation
+F0H Exclusive status
+7EH ID number (Universal Non-realtime Message)
+7FH Device ID (Broadcast)
+09H Sub ID#1 (General MIDI Message)
+01H Sub ID#2 (General MIDI 1 On)
+F7H EOX (End Of Exclusive)
+* When this messages are received, this instrument will turn to the GM mode.
+* Not received when the Rx GM1 System On parameter (EDIT:System:Rx GM1 System
+ON) is OFF.
+
+❍GM2 System On
+Status Data byte Status
+F0H 7EH 7FH 09H 03H F7H
+Byte Explanation
+F0H Exclusive status
+7EH ID number (Universal Non-realtime Message)
+7FH Device ID (Broadcast)
+09H Sub ID#1 (General MIDI Message)
+03H Sub ID#2 (General MIDI 2 On)
+F7H EOX (End Of Exclusive)
+* When this messages is received, this instrument will turn to the GM mode.
+* Not received when the Rx GM2 System On parameter (EDIT:System:Rx GM2 System
+ON) is OFF.
+❍GM System Off
+Status Data byte Status
+F0H 7EH, 7F, 09H, 02H F7H
+Byte Explanation
+F0H Exclusive status
+7EH ID number (Universal Non-realtime Message)
+7FH Device ID (Broadcast)
+09H Sub ID#1 (General MIDI Message)
+02H Sub ID#2 (General MIDI Off)
+F7H EOX (End Of Exclusive)
+* When this messages is received, this instrument will return to Normal mode.
+●Universal Realtime System Exclusive Messages
+❍Master Volume
+Status Data byte Status
+F0H 7FH, 7FH, 04H, 01H, llH, mmH F7H
+Byte Explanation
+F0H Exclusive status
+7FH ID number (universal realtime message)
+7FH Device ID (Broadcast)
+04H Sub ID#1 (Device Control messages)
+01H Sub ID#2 (Master Volume)
+llH Master Volume lower byte
+mmH Master Volume upper byte
+F7H EOX (End Of Exclusive)
+* The lower byte (llH) of Master Volume will be handled as 00H.
+* The Master Volume parameter (EDIT:System:Master Volume) will change.
+❍Master Fine Tuning
+Status Data byte Status
+F0H 7FH, 7FH, 04H, 03H, llH, mmH F7H
+Byte Explanation
+F0H Exclusive status
+7FH ID number (universal realtime message)
+7FH Device ID (Broadcast)
+04H Sub ID#1 (Device Control)
+03H Sub ID#2 (Master Fine Tuning)
+llH Master Fine Tuning LSB
+mmH Master Fine Tuning MSB
+F7H EOX (End Of Exclusive)
+mm, ll: 00 00H - 40 00H - 7F 7FH (-100 - 0 - +99.9 [cents])
+❍Master Coarse Tuning
+Status Data byte Status
+F0H 7FH, 7FH, 04H, 04H, llH, mmH F7H
+Byte Explanation
+F0H Exclusive status
+7FH ID number (universal realtime message)
+7FH Device ID (Broadcast)
+04H Sub ID#1 (Device Control)
+04H Sub ID#2 (Master Coarse Tuning)
+llH Master Coarse Tuning LSB
+mmH Master Coarse Tuning MSB
+F7H EOX (End Of Exclusive)
+llH: ignored (processed as 00H)
+mmH: 28H - 40H - 58H (-24 - 0 - +24 [semitones])
+●Global Parameter Control
+* Not Received when the GM Mode is OFF.
+❍Reverb Parameters
+Status Data byte Status
+F0H 7FH, 7FH, 04H, 05H, 01H, 01H, F7H
+01H, 01H, 01H, ppH, vvH
+Byte Explanation
+F0H Exclusive status
+7FH ID number (universal realtime message)
+7FH Device ID (Broadcast)
+04H Sub ID#1 (Device Control)
+05H Sub ID#2 (Global Parameter Control)
+01H Slot path length
+01H Parameter ID width
+01H Value width
+01H Slot path MSB
+01H Slot path LSB (Effect 0101: Reverb)
+ppH Parameter to be controlled.
+vvH Value for the parameter.
+pp=0 Reverb Type
+vv = 00H Small Room
+vv = 01H Medium Room
+vv = 02H Large Room
+vv = 03H Medium Hall
+vv = 04H Large Hall
+vv = 08H Plate
+pp=1 Reverb Time
+vv = 00H - 7FH 0 - 127
+F7H EOX (End Of Exclusive)
+❍Chorus Parameters
+Status Data byte Status
+F0H 7FH, 7FH, 04H, 05H, 01H, 01H, F7H
+01H, 01H, 02H, ppH, vvH
+Byte Explanation
+F0H Exclusive status
+7FH ID number (universal realtime message)
+7FH Device ID (Broadcast)
+04H Sub ID#1 (Device Control)
+05H Sub ID#2 (Global Parameter Control)
+01H Slot path length
+01H Parameter width
+01H Value width
+01H Slot path MSB
+02H Slot path LSB (Effect 0102: Chorus)
+ppH Parameter to be controlled.
+vvH Value for the parameter.
+pp=0 Chorus Type
+vv=0 Chorus1
+vv=1 Chorus2
+vv=2 Chorus3
+vv=3 Chorus4
+vv=4 FB Chorus
+vv=5 Flanger
+pp=1 Mod Rate
+vv= 00H - 7FH 0 - 127
+pp=2 Mod Depth
+vv = 00H - 7FH 0 - 127
+
+pp=3 Feedback
+vv = 00H - 7FH 0 - 127
+pp=4 Send To Reverb
+vv = 00H - 7FH 0 - 127
+F7H EOX (End Of Exclusive)
+❍Channel Pressure
+Status Data byte Status
+F0H 7FH, 7FH, 09H, 01H, 0nH, ppH, rrH F7H
+Byte Explanation
+F0H Exclusive status
+7FH ID number (universal realtime message)
+7FH Device ID (Broadcast)
+09H Sub ID#1 (Controller Destination Setting)
+01H Sub ID#2 (Channel Pressure)
+0nH MIDI Channel (00 - 0F)
+ppH Controlled parameter
+rrH Controlled range
+pp=0 Pitch Control
+rr = 28H - 58H -24 - +24 [semitones]
+pp=1 Filter Cutoff Control
+rr = 00H - 7FH -9600 - +9450 [cents]
+pp=2 Amplitude Control
+rr = 00H - 7FH 0 - 200%
+pp=3 LFO Pitch Depth
+rr = 00H - 7FH 0 - 600 [cents]
+pp=4 LFO Filter Depth
+rr = 00H - 7FH 0 - 2400 [cents]
+pp=5 LFO Amplitude Depth
+rr = 00H - 7FH 0 - 100%
+F7H EOX (End Of Exclusive)
+❍Controller
+Status Data byte Status
+F0H 7FH, 7FH, 09H, 03H, 0nH, ccH, ppH, rrH F7H
+Byte Explanation
+F0H Exclusive status
+7FH ID number (universal realtime message)
+7FH Device ID (Broadcast)
+09H Sub ID#1 (Controller Destination Setting)
+03H Sub ID#2 (Control Change)
+0nH MIDI Channel (00 - 0F)
+ccH Controller number (01 - 1F, 40 - 5F)
+ppH Controlled parameter
+rrH Controlled range
+pp=0 Pitch Control
+rr = 28H - 58H -24 - +24 [semitones]
+pp=1 Filter Cutoff Control
+rr = 00H - 7FH -9600 - +9450 [cents]
+pp=2 Amplitude Control
+rr = 00H - 7FH 0 - 200%
+pp=3 LFO Pitch Depth
+rr = 00H - 7FH 0 - 600 [cents]
+pp=4 LFO Filter Depth
+rr = 00H - 7FH 0 - 2400 [cents]
+pp=5 LFO Amplitude Depth
+rr = 00H - 7FH 0 - 100%
+F7H EOX (End Of Exclusive)
+❍Scale/Octave Tuning Adjust
+Status Data byte Status
+F0H 7EH, 7FH, 08H, 08H, ffH, ggH, hhH, ssH... F7H
+Byte Explanation
+F0H Exclusive status
+7EH ID number (Universal Non-realtime Message)
+7FH Device ID (Broadcast)
+08H Sub ID#1 (MIDI Tuning Standard)
+08H Sub ID#2 (scale/octave tuning 1-byte form)
+ffH Channel/Option byte 1
+bits 0 to 1 = channel 15 to 16
+bit 2 to 6 = Undefined
+ggH Channel byte 2
+bits 0 to 6 = channel 8 to 14
+hhH Channel byte 3
+bits 0 to 6 = channel 1 to 7
+ssH 12 byte tuning offset of 12 semitones from C to B
+00H = -64 [cents]
+40H = 0 [cents] (equal temperament)
+7FH = +63 [cents]
+F7H EOX (End Of Exclusive)
+❍Key-based Instrument Controllers
+Status Data byte Status
+F0H 7FH, 7FH, 0AH, 01H, 0nH, kkH, nnH, vvH F7H
+Byte Explanation
+F0H Exclusive status
+7FH ID number (universal realtime message)
+7FH Device ID (Broadcast)
+0AH Sub ID#1 (Key-Based Instrument Control)
+01H Sub ID#2 (Controller)
+0nH MIDI Channel (00 - 0F)
+kkH Key Number
+nnH Control Number
+vvH Value
+nn=07H Level
+vv = 00H - 7FH 0 - 200% (Relative)
+nn=0AH Pan
+vv = 00H - 7FH Left - Right (Absolute)
+nn=5BH Reverb Send
+vv = 00H - 7FH 0 - 127 (Absolute)
+nn=5D Chorus Send
+vv = 00H - 7FH 0 - 127 (Absolute)
+::
+F7 EOX (End Of Exclusive)
+* This parameter affects drum instruments only.
+●Data Transmission
+This instrument can use exclusive messages to exchange many varieties of internal settings
+with other devices.
+The model ID of the exclusive messages used by this instrument is 00H 43H.
+❍Data Request 1RQ1 (11H)
+This message requests the other device to transmit data. The address and size indicate the
+type and amount of data that is requested.
+When a Data Request message is received, if the device is in a state in which it is able to
+transmit data, and if the address and size are appropriate, the requested data is transmitted
+as a Data Set 1 (DT1) message. If the conditions are not met, nothing is transmitted.
+Status data byte status
+F0H 41H, dev, 00H, 43H, 11H, aaH, bbH, ccH, F7H
+ddH, ssH, ttH, uuH, vvH, sum
+Byte Remarks
+F0H Exclusive status
+41H ID number (Roland)
+dev devdevice ID (dev: 10H - 1FH, 7FH)
+00H model ID #1 (RD-700)
+43H model ID #2 (RD-700)
+11H command ID (RQ1)
+aaH address MSB
+bbH address
+ccH address
+ddH address LSB
+ssH size MSB
+ttH size
+uuH size
+vvH size LSB
+sum checksum
+F7H EOX (End Of Exclusive)
+* The size of data that can be transmitted at one time is fixed for each type of data. And
+data requests must be made with a fixed starting address and size. Refer to the address
+and size given in “Parameter Address Map” (p. 153).
+* For the checksum, refer to (p. 160).
+* Not Received when the GM Mode is ON.
+
+Data set 1DT1
+This is the message that actually performs data transmission, and is used when you wish to
+transmit the data.
+Status Data byte Status
+F0H 41H, dev, 00H, 43H, 12H, aaH, bbH, F7H
+ccH, ddH, eeH, ... ffH, sum
+Byte Explanation
+F0H Exclusive status
+41H ID number (Roland)
+dev Device ID (dev: 00H - 1FH, 7FH, Initial value is 10H)
+00H Model ID #1 (RD-700)
+43H Model ID #2 (RD-700)
+12H Command ID (DT1)
+aaH Address MSB: upper byte of the starting address of the data to be sent
+bbH Address: upper middle byte of the starting address of the data to be
+sent
+ccH Address: lower middle byte of the starting address of the data to be
+sent
+ddH Address LSB: lower byte of the starting address of the data to be sent.
+eeH Data: the actual data to be sent. Multiple bytes of data are transmitted
+in order starting from the address.
+: :
+ffH Data
+sum Checksum
+F7H EOX (End Of Exclusive)
+* The amount of data that can be transmitted at one time depends on the type of data, and
+data will be transmitted from the specified starting address and size. Refer to the address
+and size given in “Parameter Address Map” (p. 153).
+* Data larger than 256 bytes will be divided into packets of 256 bytes or less, and each
+packet will be sent at an interval of about 20 ms.
+* Regarding the checksum, please refer to (p. 160)
+* Not Received when the GM Mode is ON.
+❍Data set 1DT1 (GM Mode)
+Status Data byte Status
+F0H 41H, dev, 42H, 12H, aaH, bbH, ccH, F7H
+ddH, ... eeH, sum
+Byte Explanation
+F0H Exclusive status
+41H ID number (Roland)
+dev Device ID (dev: 10H)
+42H Model ID (GS)
+12H Command ID (DT1)
+aaH Address MSB: upper byte of the starting address of the transmitted
+data
+bbH Address: middle byte of the starting address of the transmitted data
+ccH Address LSB: lower byte of the starting address of the transmitted
+data
+ddH Data: the actual data to be transmitted. Multiple bytes of data are
+transmitted starting from the address.
+: :
+eeH Data
+sum Checksum
+F7H EOX (End Of Exclusive)
+* The amount of data that can be transmitted at one time depends on the type of data, and
+data will be transmitted from the specified starting address and size. Refer to the address
+and size given in “Parameter Address Map” (p. 153).
+* Data larger than 256 bytes will be divided into packets of 256 bytes or less, and each
+packet will be sent at an interval of about 20 ms.
+* Regarding the checksum, please refer to (p. 160)
+* Not Received when the GM Mode is OFF.
+2. Data Transmission
+■Channel Voice Messages
+●Note off
+Status 2nd byte 3rd byte
+8nH kkH 40H
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+kk = note number: 00H - 7FH (0 - 127)
+* Note off message is sent out with the velocity of 40H.
+●Note on
+Status 2nd byte 3rd byte
+9nH kkH vvH
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+kk = note number: 00H - 7FH (0 - 127)
+vv = note on velocity: 01H - 7FH (1 - 127)
+●Control Change
+* By selecting a controller number that corresponds to the setting of parameters of
+controllers (Control Src, Foot Controller Assign), the RD-700 can transmit any control
+change message.
+* These messages are not transmitted when MIDI Tx Parameter is OFF.
+❍Bank Select (Controller number 0, 32)
+Status 2nd byte 3rd byte
+BnH 00H mmH
+BnH 20H llH
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+mm, ll = Bank number: 00 00H - 7F 7FH (bank.1 - bank.16384)
+* When Rec Mode is ON (EDIT:Utility:Rec Setting:Rec Mode), these messages are
+transmitted when Tone is selected.
+* These messages are transmitted when Bank Select parameter is Set on MIDI Tx Part.
+* The Bank Select Numbers corresponding to SRX series should be referred to the SRX
+series owner’s manual.
+❍Modulation (Controller number 1)
+Status 2nd byte 3rd byte
+BnH 01H vvH
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+vv = Modulation depth: 00H - 7FH (0 - 127)
+* These messages are transmitted when Modulation lever is operated.
+❍Portamento Time (Controller number 5)
+Status 2nd byte 3rd byte
+BnH 05H vvH
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+vv = Portamento Time: 00H - 7FH (0 - 127)
+* These messages are transmitted when Portament Time is set in MIDI Tx Mode.
+❍Data Entry (Controller number 6, 38)
+Status 2nd byte 3rd byte
+BnH 06H mmH
+BnH 26H llH
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+mm, ll = the value of the parameter specified by RPN/NRPN
+mm = MSB, ll = LSB
+* These messages are transmitted when Bend Range value is set in MIDI Tx Mode.
+❍Volume (Controller number 7)
+Status 2nd byte 3rd byte
+BnH 07H vvH
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+vv = Volume: 00H - 7FH (0 - 127)
+* These messages are transmitted when PART VOLUME Slider is operated.
+
+Panpot (Controller number 10)
+Status 2nd byte 3rd byte
+BnH 0AH vvH
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+vv = Panpot: 00H - 40H - 7FH (Left - Center - Right)
+* These messages are transmitted when Pan value is set in MIDI Tx Mode.
+❍Hold 1 (Controller number 64)
+Status 2nd byte 3rd byte
+BnH 40H vvH
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+vv = Control value: 00H - 7FH (0 - 127) 0-63 = OFF, 64-127 = ON
+* These messages are transmitted when Damper pedal is operated.
+❍Portamento (Controller number 65)
+Status 2nd byte 3rd byte
+BnH 41H vvH
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+vv = Control value: 00H - 7FH (0 - 127) 0 - 63 = OFF, 64 - 127 = ON
+* These messages are transmitted when Portament Swicth is set in MIDI Tx Mode.
+❍Sostenuto (Controller number 66)
+Status 2nd byte 3rd byte
+BnH 42H vvH
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+vv = Control value: 00H - 7FH (0 - 127) 0 - 63 = OFF, 64 - 127 = ON
+* These messages are transmitted when Foot Contolloer 2 is operated in One Touch Piano
+Mode.
+❍Soft (Controller number 67)
+Status 2nd byte 3rd byte
+BnH 43H vvH
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+vv = Control value: 00H - 7FH (0 - 127) 0 - 63 = OFF, 64 - 127 = ON
+* These messages are transmitted when Foot Contolloer 1 is operated in One Touch Piano
+Mode.
+❍Resonance (Controller number 71)
+Status 2nd byte 3rd byte
+BnH 47H vvH
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+vv= Resonance value (relative change): 00H - 7FH (-64 - 0 - +63)
+* These messages are transmitted when Resonance value is set in MIDI Tx Mode.
+❍Release Time (Controller number 72)
+Status 2nd byte 3rd byte
+BnH 48H vvH
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+vv = Release Time value (relative change): 00H - 7FH (-64 - 0 - +63)
+* These messages are transmitted when Release Time is set in MIDI Tx Mode.
+❍Attack time (Controller number 73)
+Status 2nd byte 3rd byte
+BnH 49H vvH
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+vv = Attack time value (relative change): 00H - 7FH (-64 - 0 - +63)
+* These messages are transmitted when Attack Time is set in MIDI Tx Mode.
+❍Cutoff (Controller number 74)
+Status 2nd byte 3rd byte
+BnH 4AH vvH
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+vv = Cutoff value (relative change): 00H - 7FH (-64 - 0 - +63)
+* These messages are transmitted when Cutoff value is set in MIDI Tx Mode.
+❍Effect 1 (Reverb Send Level) (Controller number 91)
+Status 2nd byte 3rd byte
+BnH 5BH vvH
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+vv = Reverb Send Level: 00H - 7FH (0 - 127)
+* These messages are transmitted when Reverb value is set in MIDI Tx Mode.
+❍Effect 3 (Chorus Send Level) (Controller number 93)
+Status 2nd byte 3rd byte
+BnH 5DH vvH
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+vv = Reverb Send Level: 00H - 7FH (0 - 127)
+* These messages are transmitted when Chorus value is set in MIDI Tx Mode.
+❍RPN MSB/LSB (Controller number 100, 101)
+Status 2nd byte 3rd byte
+BnH 65H mmH
+BnH 64H llH
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+mm = upper byte (MSB) of parameter number specified by RPN
+ll = lower byte (LSB) of parameter number specified by RPN
+<<< RPN >>>
+Control Changes include RPN (Registered Parameter Numbers), which are extended.
+When using RPNs, first RPN (Controller numbers 100 and 101; they can be sent in any
+order) should be sent in order to select the parameter, then
+Data Entry (Controller numbers 6 and 38) should be sent to set the value. Once RPN
+messages are received, Data Entry messages that is received at the same MIDI channel after
+that are recognized as changing toward the value of the RPN messages. In order not to
+make any mistakes, transmitting RPN Null is recommended after setting parameters you
+need.
+This device transmits the following RPNs.
+RPN Data entry
+MSB, LSB MSB, LSB Notes
+00H, 00H mmH, llH Pitch Bend Sensitivity
+mm: 00H - 18H (0 - 24 semitones)
+ll: ignored (processed as 00H)
+00H, 01H mmH, llH Channel Fine Tuning
+mm, ll: 20 00H - 40 00H - 60 00H
+(-4096 x 100 / 8192 - 0 - +4096 x 100 / 8192 cent)
+00H, 02H mmH, llH Channel Coarse Tuning
+mm: 10H - 40H - 70H (-48 - 0 - +48 semitones)
+ll: ignored (processed as 00H)
+00H, 05H mmH, llH Modulation Depth Range
+mm, ll: 00 00H - 06 00H
+(0 - 16384 x 600 / 16384 cent)
+7FH, 7FH ---, --- RPN null
+RPN and NRPN will be set as “unspecified.”
+Once this setting has been made, subsequent
+●Program Change
+Status 2nd byte
+CnH ppH
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+pp = Program number: 00H - 7FH (prog.1 - prog.128)
+* When Rec Mode is ON (EDIT:Utility:Rec Setting:Rec Mode), these messages are
+transmitted when Tone is selected.
+* These messages are transmitted when Program Change parameter is Set on MIDI Tx
+Part.
+●Pitch Bend Change
+Status 2nd byte 3rd byte
+EnH llH mmH
+n = MIDI channel number: 0H - FH (ch.1 - 16)
+mm, ll = Pitch Bend value: 00 00H - 40 00H - 7F 7FH (-8192 - 0 - +8191)
+
+System Realtime Messages
+●Continue
+Status
+FBH
+* This message is sent on START operation when START/STOP function is selected on
+Foot Controller.
+●Stop
+Status
+FCH
+* This message is sent on STOP operation when START/STOP function is selected on Foot
+Controller.
+●Active Sensing
+Status
+FEH
+* This message is transmitted at intervals of approximately 250 msec.
+■System Exclusive Messages
+Universal Non-realtime System Exclusive Message” and Data Set 1 (DT1) are the only
+System Exclusive messages transmitted by the RD-700.
+●Universal Non-realtime System Exclusive Message
+❍Identity Reply Message
+Receiving Identity Request Message, the RD-700 send this message.
+Status Data byte Status
+F0H 7EH, dev, 06H, 02H, 41H, 43H, 01H, F7H
+00H, 00H, 00H, 01H, 00H, 00H
+Byte Explanation
+F0H Exclusive status
+7EH ID number (Universal Non-realtime Message)
+dev Device ID (use the same as the device ID of Roland)
+06H Sub ID#1 (General Information)
+02H Sub ID#2 (Identity Reply)
+41H ID number (Roland)
+43H 01H Device family code (RD-700)
+00H 00H Device family number code (RD-700)
+00H 01H 00H 00H Software revision level
+F7H EOX (End of Exclusive)
+●Data Transmission
+❍Data set 1DT1 (12H)
+Status Data byte Status
+F0H 41H, dev, 00H, 43H, 12H, aaH, bbH, F7H
+ccH, ddH, eeH, ... ffH, sum
+Byte Explanation
+F0H Exclusive status
+41H ID number (Roland)
+dev Device ID (dev: 00H - 1FH, Initial value is 10H)
+00H Model ID #1 (RD-700)
+43H Model ID #2 (RD-700)
+12H Command ID (DT1)
+aaH Address MSB: upper byte of the starting address of the data to be sent
+bbH Address: upper middle byte of the starting address of the data to be
+sent
+ccH Address: lower middle byte of the starting address of the data to be
+sent
+ddH Address LSB: lower byte of the starting address of the data to be sent.
+eeH Data: the actual data to be sent. Multiple bytes of data are transmitted
+in order starting from the address.
+: :
+ffH Data
+sum Checksum
+F7H EOX (End Of Exclusive)
+* The amount of data that can be transmitted at one time depends on the type of data, and
+data will be transmitted from the specified starting address and size. Refer to the address
+and size given in “Parameter Address Map” (p. 153).
+* Data larger than 256 bytes will be divided into packets of 256 bytes or less, and each
+packet will be sent at an interval of about 20 ms.
+3. Parameter Address Map
+* Transmission of “#” marked address is divided to some packets. For example, ABH in
+hexadecimal notation will be divided to 0AH and 0BH, and is sent/received in this
+order.
+1 RD-700 (Model ID = 00H 43H)
+❍Indivisual Parameters
+* These messages are transmitted when Bulk Dump Temporary funcion is executed.
+* Please don’t use a parameter or a address marked <Reserved>.
+* The parameters for Setup are temporary. If you want to leave the parameters after the
+RD-700 is turned off , execute SETUP Write.
++——————————————————————————————————————————————————————————————————————————————+
+| Start | |
+| Address | Description |
+|—————————————+————————————————————————————————————————————————————————————————|
+| 00 00 00 00 | System |
+|—————————————+————————————————————————————————————————————————————————————————|
+| 10 00 00 00 | Setup (Temporary) |
++——————————————————————————————————————————————————————————————————————————————+
+❍System
++——————————————————————————————————————————————————————————————————————————————+
+| Offset | |
+| Address | Description |
+|—————————————+————————————————————————————————————————————————————————————————|
+| 00 00 00 | System Common |
+| 00 10 00 | System Onetouch Piano Tone Backup |
++——————————————————————————————————————————————————————————————————————————————+
+❍Setup
++——————————————————————————————————————————————————————————————————————————————+
+| Offset | |
+| Address | Description |
+|—————————————+————————————————————————————————————————————————————————————————|
+| 00 00 | Setup Common |
+| 02 00 | Setup Common MFX |
+| 04 00 | Setup Common Chorus |
+| 06 00 | Setup Common Reverb |
+| 10 00 | Setup Local Part (Upper1) |
+| 11 00 | Setup Local Part (Upper2) |
+| 12 00 | Setup Local Part (Lower) |
+| 13 00 | Setup MIDI Tx Part (Upper1) |
+| 14 00 | Setup MIDI Tx Part (Upper2) |
+| 15 00 | Setup MIDI Tx Part (Lower) |
+| 16 00 | Setup MIDI Tx Part (Rhythm) |
+| 20 00 | Setup Internal Part (Part: 01) |
+| 21 00 | Setup Internal Part (Part: 02) |
+| : | |
+| 2F 00 | Setup Internal Part (Part: 16) |
+|—————————————+————————————————————————————————————————————————————————————————|
+| 40 00 | Setup Internal Part 1 Tone Backup |
+| 41 00 | Setup Internal Part 2 Tone Backup |
+| : | |
+| 4F 00 | Setup Internal Part 16 Tone Backup |
+|—————————————+————————————————————————————————————————————————————————————————|
+| 60 00 | Setup Tone Wheel 1 Backup |
+| 61 00 | Setup Tone Wheel 2 Backup |
+| : | |
+| 69 00 | Setup Tone Wheel 10 Backup |
++——————————————————————————————————————————————————————————————————————————————+
+❍System Common
++——————————————————————————————————————————————————————————————————————————————+
+| Offset | |
+| Address | Description |
+|—————————————+————————————————————————————————————————————————————————————————|
+|# 00 00 | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | Master Tune (24 — 2024) |
+| | | —100.0 — 100.0 [cent] |
+| 00 04 | 0aaa aaaa | Master Level (0 — 127) |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 05 | 000a aaaa | Setup Control Channel (0 — 16) |
+| | | 1 — 16, OFF |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 06 | 0000 000a | Clock Source (0 — 1) |
+| | | INT, MIDI |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 07 | 0000 000a | Damper Polarity (0 — 1) |
+| | | STANDARD, REVERSE |
+| 00 08 | 0000 000a | FC1 Polarity (0 — 1) |
+| | | STANDARD, REVERSE |
+| 00 09 | 0000 000a | FC2 Polarity (0 — 1) |
+| | | STANDARD, REVERSE |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 0A | 0000 000a | EQ Control (0 — 1) |
+| | | SETUP, SYSTEM |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 0B | 0000 000a | Tone Remain (0 — 1) |
+| | | OFF, ON |
+| 00 0C | 0000 000a | Receive GM1 System On (0 — 1) |
+| | | OFF, ON |
+| 00 0D | 0000 000a | Receive GM2 System On (0 — 1) |
+| | | OFF, ON |
+| 00 0E | 0000 000a | Receive GS Reset (0 — 1) |
+| | | OFF, ON |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 0F | 0000 aaaa | One Touch Piano Tone (0 — 15) |
+| | | 1 — 16 |
+| 00 10 | 0aaa aaaa | One Touch Piano Reverb Level (0 — 127) |
+| | | |
+| 00 11 | 0aaa aaaa | <Reserved> |
+| | | |
+|—————————————+————————————————————————————————————————————————————————————————|
+| 00 00 00 12 | Total Size |
++——————————————————————————————————————————————————————————————————————————————+
+
+
+System Onetouch Piano Tone Backup
++——————————————————————————————————————————————————————————————————————————————+
+| Offset | |
+| Address | Description |
+|—————————————+————————————————————————————————————————————————————————————————|
+| 00 00 | 00aa aaaa | Piano Stereo Width (0 — 63) |
+| 00 01 | 0000 aaaa | Piano Nuance (0 — 3) |
+| | | OFF, TYPE1, TYPE2, TYPE3 |
+| 00 02 | 0000 0aaa | Piano Ambience (0 — 5) |
+| 00 03 | 0000 000a | Piano EQ Switch (0 — 1) |
+| | | BYPASS, ON |
+| 00 04 | 000a aaaa | Piano EQ Frequency (0 — 16) |
+| | | 200, 250, 315, 400, 500, 630, 800, |
+| | | 1000, 1250, 1600, 2000, 2500, |
+| | | 3150, 4000, 5000, 6300, 8000[Hz] |
+| 00 05 | 0aaa aaaa | Piano EQ Mid Gain (0 — 30) |
+| | | —15.0 — +15.0[dB] (1step = 1dB) |
+| 00 06 | 0000 0aaa | Piano EQ Mid Q (0 — 4) |
+| | | 0.5, 1.0, 2.0, 4.0, 8.0 |
+|—————————————+————————————————————————————————————————————————————————————————|
+| 00 00 00 07 | Total Size |
++——————————————————————————————————————————————————————————————————————————————+
+❍Setup Common
++——————————————————————————————————————————————————————————————————————————————+
+| Offset | |
+| Address | Description |
+|—————————————+————————————————————————————————————————————————————————————————|
+| 00 00 | 0aaa aaaa | Setup Name 1 (32 — 127) |
+| | | 32 — 127 [ASCII] |
+| 00 01 | 0aaa aaaa | Setup Name 2 (32 — 127) |
+| | | 32 — 127 [ASCII] |
+| 00 02 | 0aaa aaaa | Setup Name 3 (32 — 127) |
+| | | 32 — 127 [ASCII] |
+| 00 03 | 0aaa aaaa | Setup Name 4 (32 — 127) |
+| | | 32 — 127 [ASCII] |
+| 00 04 | 0aaa aaaa | Setup Name 5 (32 — 127) |
+| | | 32 — 127 [ASCII] |
+| 00 05 | 0aaa aaaa | Setup Name 6 (32 — 127) |
+| | | 32 — 127 [ASCII] |
+| 00 06 | 0aaa aaaa | Setup Name 7 (32 — 127) |
+| | | 32 — 127 [ASCII] |
+| 00 07 | 0aaa aaaa | Setup Name 8 (32 — 127) |
+| | | 32 — 127 [ASCII] |
+| 00 08 | 0aaa aaaa | Setup Name 9 (32 — 127) |
+| | | 32 — 127 [ASCII] |
+| 00 09 | 0aaa aaaa | Setup Name 10 (32 — 127) |
+| | | 32 — 127 [ASCII] |
+| 00 0A | 0aaa aaaa | Setup Name 11 (32 — 127) |
+| | | 32 — 127 [ASCII] |
+| 00 0B | 0aaa aaaa | Setup Name 12 (32 — 127) |
+| | | 32 — 127 [ASCII] |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 0C | 0aaa aaaa | Voice Reserve 1 (0 — 64) |
+| | | 0 — 63, FULL |
+| 00 0D | 0aaa aaaa | Voice Reserve 2 (0 — 64) |
+| | | 0 — 63, FULL |
+| 00 0E | 0aaa aaaa | Voice Reserve 3 (0 — 64) |
+| | | 0 — 63, FULL |
+| 00 0F | 0aaa aaaa | Voice Reserve 4 (0 — 64) |
+| | | 0 — 63, FULL |
+| 00 10 | 0aaa aaaa | Voice Reserve 5 (0 — 64) |
+| | | 0 — 63, FULL |
+| 00 11 | 0aaa aaaa | Voice Reserve 6 (0 — 64) |
+| | | 0 — 63, FULL |
+| 00 12 | 0aaa aaaa | Voice Reserve 7 (0 — 64) |
+| | | 0 — 63, FULL |
+| 00 13 | 0aaa aaaa | Voice Reserve 8 (0 — 64) |
+| | | 0 — 63, FULL |
+| 00 14 | 0aaa aaaa | Voice Reserve 9 (0 — 64) |
+| | | 0 — 63, FULL |
+| 00 15 | 0aaa aaaa | Voice Reserve 10 (0 — 64) |
+| | | 0 — 63, FULL |
+| 00 16 | 0aaa aaaa | Voice Reserve 11 (0 — 64) |
+| | | 0 — 63, FULL |
+| 00 17 | 0aaa aaaa | Voice Reserve 12 (0 — 64) |
+| | | 0 — 63, FULL |
+| 00 18 | 0aaa aaaa | Voice Reserve 13 (0 — 64) |
+| | | 0 — 63, FULL |
+| 00 19 | 0aaa aaaa | Voice Reserve 14 (0 — 64) |
+| | | 0 — 63, FULL |
+| 00 1A | 0aaa aaaa | Voice Reserve 15 (0 — 64) |
+| | | 0 — 63, FULL |
+| 00 1B | 0aaa aaaa | Voice Reserve 16 (0 — 64) |
+| | | 0 — 63, FULL |
+|—————————————+———————————+————————————————————————————————————————————————————|
+|# 00 1C | 0000 aaaa | |
+| | 0000 bbbb | SETUP Tempo (20 — 250) |
+|—————————————+———————————+————————————————————————————————————————————————————|
+|# 00 1E | 0000 000a | |
+| | 0000 bbbb | |
+| | 0000 cccc | Tone Category 1 (0 — 511) |
+|# 00 21 | 0000 000a | |
+| | 0000 bbbb | |
+| | 0000 cccc | Tone Category 2 (0 — 511) |
+|# 00 24 | 0000 000a | |
+| | 0000 bbbb | |
+| | 0000 cccc | Tone Category 3 (0 — 511) |
+|# 00 27 | 0000 000a | |
+| | 0000 bbbb | |
+| | 0000 cccc | Tone Category 4 (0 — 511) |
+|# 00 2A | 0000 000a | |
+| | 0000 bbbb | |
+| | 0000 cccc | Tone Category 5 (0 — 511) |
+|# 00 2D | 0000 000a | |
+| | 0000 bbbb | |
+| | 0000 cccc | Tone Category 6 (0 — 511) |
+|# 00 30 | 0000 000a | |
+| | 0000 bbbb | |
+| | 0000 cccc | Tone Category 7 (0 — 511) |
+|# 00 33 | 0000 000a | |
+| | 0000 bbbb | |
+| | 0000 cccc | Tone Category 8 (0 — 511) |
+|# 00 36 | 0000 000a | |
+| | 0000 bbbb | |
+| | 0000 cccc | Tone Category 9 (0 — 511) |
+|# 00 39 | 0000 000a | |
+| | 0000 bbbb | |
+| | 0000 cccc | Tone Category 10 (0 — 511) |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 3C | 0aaa aaaa | FC 1 Assign (0 — 106) |
+| | | OFF, CC01 — CC31, CC33 — CC95, |
+| | | BEND, AFT, OCT—UP, OCT—DOWN, |
+| | | START/STOP, TAP—TEMPO, |
+| | | RHYTHM START/STOP, RHYTHM TYPE |
+| | | ARPEGGIO ON/OFF, MFX ON/OFF, |
+| | | CONTROL SRC, |
+| 00 3D | 0aaa aaaa | FC 2 Assign (0 — 106) |
+| | | OFF, CC01 — CC31, CC33 — CC95, |
+| | | BEND, AFT, OCT—UP, OCT—DOWN, |
+| | | START/STOP, TAP—TEMPO, |
+| | | RHYTHM START/STOP, RHYTHM TYPE |
+| | | ARPEGGIO ON/OFF, MFX ON/OFF, |
+| | | CONTROL SRC, |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 3E | 0aaa aaaa | Control Source (0 — 97) |
+| | | OFF, CC01 — CC31, CC33 — CC95, |
+| | | BEND, AFT |
+| 00 3F | 0000 00aa | Control Assgin (0 — 3) |
+| | | OFF, MFX CONTROL, |
+| | | TONE CONTROL, TEMPO CONTROL |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 40 | 0000 000a | EQ Switch (0 — 1) |
+| | | BYPASS, ON |
+| 00 41 | 0000 000a | EQ Low Frequency (0 — 1) |
+| | | 200, 400 [Hz] |
+| 00 42 | 0aaa aaaa | EQ Low Gain (4 — 124) |
+| | | —12.0 — +12.0[dB] (1step = 0.2dB) |
+| 00 43 | 000a aaaa | EQ Mid Frequency (0 — 16) |
+| | | 200, 250, 315, 400, 500, 630, 800, |
+| | | 1000, 1250, 1600, 2000, 2500, |
+| | | 3150, 4000, 5000, 6300, 8000[Hz] |
+| 00 44 | 0aaa aaaa | EQ Mid Gain (4 — 124) |
+| | | —12.0 — +12.0[dB] (1step = 0.2dB) |
+| 00 45 | 0000 0aaa | EQ Mid Q (0 — 4) |
+| | | 0.5, 1.0, 2.0, 4.0, 8.0 |
+| 00 46 | 0000 00aa | EQ High Frequency (0 — 2) |
+| | | 2000, 4000, 8000 [Hz] |
+| 00 47 | 0aaa aaaa | EQ High Gain (4 — 124) |
+| | | —12.0 — +12.0[dB] (1step = 0.2dB) |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 48 | 0aaa aaaa | Keyboard Velocity (0 — 127) |
+| | | REAL, 1 — 127 |
+| 00 49 | 0000 0aaa | Keyboard Sens (1 — 5) |
+| | | SUPER LIGHT, LIGHT, |
+| | | MEDIUM, HEAVY, SUPER HEAVY |
+| 00 4A | 000a aaaa | Keyboard Sens offset (54 — 74) |
+| | | —10 — +10 |
+| 00 4B | 0aaa aaaa | Key Touch Velocity Delay Sens (1 — 127) |
+| | | —63 — +63 |
+| 00 4C | 0aaa aaaa | Key Touch Velocity Key Follow (1 — 127) |
+| | | —63 — +63 |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 4D | 0000 000a | Transpose Switch (0 — 1) |
+| | | OFF, ON |
+| 00 4E | 0aaa aaaa | Transpose Value (23 — 106) |
+| | | —41 — +42 |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 4F | 0000 00aa | Keyboard Mode (Local) (0 — 3) |
+| | | SINGLE, LAYER, SPLIT,SPLIT/LAYER |
+| 00 50 | 0aaa aaaa | <Reserved> |
+| 00 51 | 0000 00aa | Keyboard Mode (External) (0 — 3) |
+| | | SINGLE, LAYER, SPLIT,SPLIT/LAYER |
+| 00 52 | 0aaa aaaa | <Reserved> |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 53 | 0aaa aaaa | Rhythm Pattern (0 — 127) |
+| 00 54 | 0000 00aa | Rhythm Type (0 — 1) |
+| | | 1, 2 |
+| 00 55 | 0aaa aaaa | <Reserved> |
+| 00 56 | 0aaa aaaa | <Reserved> |
+| 00 57 | 0aaa aaaa | <Reserved> |
+| 00 58 | 0000 000a | Rhythm Intro/Ending Switch (0 — 1) |
+| | | OFF, ON |
+| 00 59 | 0000 000a | Rhythm Set Change (0 — 1) |
+| | | OFF, ON |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 5A | 0000 00aa | Arpeggio Part (0 — 3) |
+| | | UPPER1, UPPER2, LOWER, ALL |
+| 00 5B | 0000 000a | Arpeggio Switch (0 — 1) |
+| | | OFF, ON |
+| 00 5C | 00aa aaaa | Arpeggio Style (0 — 44) |
+| | | 1 — 45 |
+| 00 5D | 00aa aaaa | Arpeggio Motif (0 — 37) |
+| | | 1 — 38 |
+| 00 5E | 0aaa aaaa | Arpeggio Beat Pattern (0 — 114) |
+| | | 1 — 115 |
+| 00 5F | 0aaa aaaa | Arpeggio Accent Rate (0 — 100) |
+| 00 60 | 0aaa aaaa | Arpeggio Shuffle Rate (50 — 90) |
+| 00 61 | 0aaa aaaa | Arpeggio Keyboard Velocity (0 — 127) |
+| | | REAL, 1 — 127 |
+| 00 62 | 0000 0aaa | Arpeggio Octave Range (61 — 67) |
+| | | —3 — +3 |
+| 00 63 | 0000 000a | Arpeggio Hold Sw (0 — 1) |
+| | | OFF, ON |
+| 00 64 | 0aaa aaaa | Arpeggio Range Lower (21 — 108) |
+| | | A0 — UPPER |
+| 00 65 | 0aaa aaaa | Arpeggio Range Upper (21 — 108) |
+| | | LOWER — C8 |
+| 00 66 | 0000 000a | <Reserved> |
+| 00 67 | 000a aaaa | <Reserved> |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 68 | 0000 000a | MFX Switch (0 — 1) |
+| | | OFF, ON |
+| 00 69 | 0000 0aaa | MFX Source (0 — 4) |
+| | | FIXED, UPPER1, UPPER2, |
+| | | LOWER, RHYTHM |
+| 00 6A | 0000 00aa | MFX Destination (0 — 2) |
+| | | SOURCE PART, SAME MFX PART, ALL |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 6B | 0000 aaaa | Harmonic Bar Assign (RHYTHM:ON) (1 — 9) |
+| | | 16,5—1/3',8',4',2—2/3',|'
+| | | 1—3/5,2',1—1/3',1'|'
+| 00 6C | 0000 aaaa | Harmonic Bar Assign (RHYTHM:OFF) (1 — 9) |
+| | | 16,5—1/3',8',4',2—2/3',|'
+| | | 1—3/5,2',1—1/3',1'|'
+| 00 6D | 0000 aaaa | Harmonic Bar Assign (LOWER:ON) (1 — 9) |
+| | | 16,5—1/3',8',4',2—2/3',|'
+| | | 1—3/5,2',1—1/3',1'|'
+| 00 6E | 0000 aaaa | Harmonic Bar Assign (LOWER:OFF) (1 — 9) |
+| | | 16,5—1/3',8',4',2—2/3',|'
+| | | 1—3/5,2',1—1/3',1'|'
+| 00 6F | 0000 aaaa | Harmonic Bar Assign (UPPER2:ON) (1 — 9) |
+| | | 16,5—1/3',8',4',2—2/3',|'
+| | | 1—3/5,2',1—1/3',1'|'
+| 00 70 | 0000 aaaa | Harmonic Bar Assign (UPPER2:OFF) (1 — 9) |
+| | | 16,5—1/3',8',4',2—2/3',|'
+| | | 1—3/5,2',1—1/3',1'|'
+| 00 71 | 0000 aaaa | Harmonic Bar Assign (UPPER1:ON) (1 — 9) |
+| | | 16,5—1/3',8',4',2—2/3',|'
+| | | 1—3/5,2',1—1/3',1'|'
+| 00 72 | 0000 aaaa | Harmonic Bar Assign (UPPER1:OFF) (1 — 9) |
+| | | 16,5—1/3',8',4',2—2/3',|'
+| | | |
+|—————————————+————————————————————————————————————————————————————————————————|
+| 00 00 00 73 | Total Size |
++——————————————————————————————————————————————————————————————————————————————+
+❍Setup Common MFX
++——————————————————————————————————————————————————————————————————————————————+
+| Offset | |
+| Address | Description |
+|—————————————+————————————————————————————————————————————————————————————————|
+| 00 00 | 0aaa aaaa | MFX Type (0 — 65) |
+| 00 01 | 0aaa aaaa | <Reserved> |
+| 00 02 | 0aaa aaaa | <Reserved> |
+| 00 03 | 0aaa aaaa | <Reserved> |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 04 | 000a aaaa | MFX Control Assign (0 — 16) |
+| | | OFF, 1 — 16 |
+|# 00 05 | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | MFX Parameter 1 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 09 | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | MFX Parameter 2 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 0D | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | MFX Parameter 3 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 11 | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | MFX Parameter 4 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 15 | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | MFX Parameter 5 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 19 | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | MFX Parameter 6 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 1D | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | MFX Parameter 7 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 21 | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | MFX Parameter 8 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 25 | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | MFX Parameter 9 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 29 | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | MFX Parameter 10 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 2D | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | MFX Parameter 11 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 31 | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | MFX Parameter 12 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 35 | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | MFX Parameter 13 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 39 | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | MFX Parameter 14 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 3D | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | MFX Parameter 15 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 41 | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | MFX Parameter 16 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 45 | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | MFX Parameter 17 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 49 | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | MFX Parameter 18 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 4D | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | MFX Parameter 19 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 51 | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | MFX Parameter 20 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 55 | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | MFX Parameter 21 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 59 | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | MFX Parameter 22 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 5D | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | MFX Parameter 23 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 61 | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | MFX Parameter 24 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 65 | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | MFX Parameter 25 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 69 | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | MFX Parameter 26 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 6D | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | MFX Parameter 27 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 71 | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | MFX Parameter 28 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 75 | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | MFX Parameter 29 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 79 | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | MFX Parameter 30 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 7D | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | MFX Parameter 31 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 01 01 | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | MFX Parameter 32 (12768 — 52768) |
+| | | —20000 — +20000 |
+|—————————————+————————————————————————————————————————————————————————————————|
+| 00 00 01 05 | Total Size |
++——————————————————————————————————————————————————————————————————————————————+
+❍Setup Common Chorus
++——————————————————————————————————————————————————————————————————————————————+
+| Offset | |
+| Address | Description |
+|—————————————+————————————————————————————————————————————————————————————————|
+| 00 00 | 0000 aaaa | Chorus Type (0 — 2) |
+| 00 01 | 0aaa aaaa | Chorus Level (0 — 127) |
+| 00 02 | 0000 00aa | Chorus Output Select (0 — 2) |
+| | | MAIN, REV, MAIN+REV |
+|—————————————+———————————+————————————————————————————————————————————————————|
+|# 00 03 | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | Chorus Parameter 1 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 07 | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | Chorus Parameter 2 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 0B | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | Chorus Parameter 3 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 0F | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | Chorus Parameter 4 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 13 | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | Chorus Parameter 5 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 17 | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | Chorus Parameter 6 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 1B | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | Chorus Parameter 7 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 1F | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | Chorus Parameter 8 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 23 | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | Chorus Parameter 9 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 27 | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | Chorus Parameter 10 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 2B | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | Chorus Parameter 11 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 2F | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | Chorus Parameter 12 (12768 — 52768) |
+| | | —20000 — +20000 |
+|—————————————+————————————————————————————————————————————————————————————————|
+| 00 00 00 33 | Total Size |
++——————————————————————————————————————————————————————————————————————————————+
+❍Setup Common Reverb
++——————————————————————————————————————————————————————————————————————————————+
+| Offset | |
+| Address | Description |
+|—————————————+————————————————————————————————————————————————————————————————|
+| 00 00 | 0000 aaaa | Reverb Type (0 — 4) |
+| 00 01 | 0aaa aaaa | Reverb Level (0 — 127) |
+|—————————————+———————————+————————————————————————————————————————————————————|
+|# 00 02 | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | Reverb Parameter 1 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 06 | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | Reverb Parameter 2 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 0A | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | Reverb Parameter 3 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 0E | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | Reverb Parameter 4 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 12 | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | Reverb Parameter 5 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 16 | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | Reverb Parameter 6 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 1A | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | Reverb Parameter 7 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 1E | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | Reverb Parameter 8 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 22 | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | Reverb Parameter 9 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 26 | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | Reverb Parameter 10 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 2A | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | Reverb Parameter 11 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 2E | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | Reverb Parameter 12 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 32 | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | Reverb Parameter 13 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 36 | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | Reverb Parameter 14 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 3A | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | Reverb Parameter 15 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 3E | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | Reverb Parameter 16 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 42 | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | Reverb Parameter 17 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 46 | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | Reverb Parameter 18 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 4A | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | Reverb Parameter 19 (12768 — 52768) |
+| | | —20000 — +20000 |
+|# 00 4E | 0000 aaaa | |
+| | 0000 bbbb | |
+| | 0000 cccc | |
+| | 0000 dddd | Reverb Parameter 20 (12768 — 52768) |
+| | | —20000 — +20000 |
+|—————————————+————————————————————————————————————————————————————————————————|
+| 00 00 00 52 | Total Size |
++——————————————————————————————————————————————————————————————————————————————+
+❍Setup Local Part
++——————————————————————————————————————————————————————————————————————————————+
+| Offset | |
+| Address | Description |
+|—————————————+————————————————————————————————————————————————————————————————|
+| 00 00 | 0aaa aaaa | Keyboard Range Lower (21 — 108) |
+| | | A0 — UPPER |
+| 00 01 | 0aaa aaaa | Keyboard Range Upper (21 — 108) |
+| | | LOWER — C8 |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 02 | 0aaa aaaa | Velocity Sensitivity (1 — 127) |
+| | | —63 — +63 |
+| 00 03 | 0aaa aaaa | Velocity Max (1 — 127) |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 04 | 0aaa aaaa | keyboard Transpose (16 — 112) |
+| | | —48 — +48 |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 05 | 0000 000a | Part Switch (0 — 1) |
+| | | OFF, ON |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 06 | 0000 000a | Damper Switch (0 — 1) |
+| | | OFF, ON |
+| 00 07 | 0000 000a | FC1 Switch (0 — 1) |
+| | | OFF, ON |
+| 00 08 | 0000 000a | FC2 Switch (0 — 1) |
+| | | OFF, ON |
+| 00 09 | 0000 000a | Modulation Switch (0 — 1) |
+| | | OFF, ON |
+| 00 0A | 0000 000a | Bender Switch (0 — 1) |
+| | | OFF, ON |
+| 00 0B | 0000 000a | Control Switch (0 — 1) |
+| | | OFF, ON |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 0C | 0000 aaaa | Local Part Assign (0 — 15) |
+| | | 1 — 16 |
+|—————————————+————————————————————————————————————————————————————————————————|
+| 00 00 00 0D | Total Size |
++——————————————————————————————————————————————————————————————————————————————+
+❍Setup MIDI Tx Part
++——————————————————————————————————————————————————————————————————————————————+
+| Offset | |
+| Address | Description |
+|—————————————+————————————————————————————————————————————————————————————————|
+| 00 00 | 0aaa aaaa | Keyboard Range Lower (21 — 108) |
+| | | A0 — UPPER |
+| 00 01 | 0aaa aaaa | Keyboard Range Upper (21 — 108) |
+| | | LOWER — C8 |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 02 | 0aaa aaaa | Velocity Sensitivity (1 — 127) |
+| | | —63 — +63 |
+| 00 03 | 0aaa aaaa | Velocity Max (1 — 127) |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 04 | 0aaa aaaa | keyboard Transpose (16 — 112) |
+| | | —48 — +48 |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 05 | 0000 000a | Part Switch (0 — 1) |
+| | | OFF, ON |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 06 | 0000 000a | Damper Switch (0 — 1) |
+| | | OFF, ON |
+| 00 07 | 0000 000a | Foot Controller1 Switch (0 — 1) |
+| | | OFF, ON |
+| 00 08 | 0000 000a | Foot Controller2 Switch (0 — 1) |
+| | | OFF, ON |
+| 00 09 | 0000 000a | Modulation Switch (0 — 1) |
+| | | OFF, ON |
+| 00 0A | 0000 000a | Bender Switch (0 — 1) |
+| | | OFF, ON |
+| 00 0B | 0000 000a | Control Switch (0 — 1) |
+| | | OFF, ON |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 0C | 0000 aaaa | Transmit Channel (0 — 15) |
+| | | 1 — 16 |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 0D | 0000 000a | Transmit Bank Select Switch (0 — 1) |
+| | | OFF, ON |
+| 00 0E | 0aaa aaaa | Transmit Bank Select MSB (CC# 0) (0 — 127) |
+| 00 0F | 0aaa aaaa | Transmit Bank Select LSB (CC# 32) (0 — 127) |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 10 | 0000 000a | Transmit Program Change Switch (0 — 1) |
+| | | OFF, ON |
+| 00 11 | 0aaa aaaa | Transmit Program Change# (0 — 127) |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 12 | 0000 000a | Transmit Level Switch (0 — 1) |
+| | | OFF, ON |
+| 00 13 | 0aaa aaaa | Transmit Level (CC# 7) (0 — 127) |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 14 | 0000 000a | Transmit Pan Switch (0 — 1) |
+| | | OFF, ON |
+| 00 15 | 0aaa aaaa | Transmit Pan(CC# 10) (1 — 127) |
+| | | L63 — R63 |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 16 | 0000 000a | Transmit Coarse Tune Switch (0 — 1) |
+| | | OFF, ON |
+| 00 17 | 0aaa aaaa | Transmit Coarse Tune (16 — 112) |
+| | | —48 — +48 |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 18 | 0000 000a | Transmit Fine Tune Switch (0 — 1) |
+| | | OFF, ON |
+| 00 19 | 0aaa aaaa | Transmit Fine Tune (14 — 114) |
+| | | —50 — +50 |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 1A | 0000 000a | <Reserved> |
+| | | |
+| 00 1B | 0000 00aa | <Reserved> |
+| | | |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 1C | 0000 000a | Transmit Portamento Switch (0 — 1) |
+| | | OFF, ON |
+| 00 1D | 0000 000a | Transmit Portamento Switch Value (0 — 1) |
+| | | OFF, ON |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 1E | 0000 000a | Transmit Portamento Time Switch (0 — 1) |
+| | | OFF, ON |
+| 00 1F | 0aaa aaaa | Transmit Portamento Time (0 — 127) |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 20 | 0000 000a | Transmit Cutoff Switch (0 — 1) |
+| | | OFF, ON |
+| 00 21 | 0aaa aaaa | Transmit Cutoff (1 — 127) |
+| | | —63 — +63 |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 22 | 0000 000a | Transmit Resonance Switch (0 — 1) |
+| | | OFF, ON |
+| 00 23 | 0aaa aaaa | Transmit Resonance (1 — 127) |
+| | | —63 — +63 |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 24 | 0000 000a | Transmit Attack Time Switch (0 — 1) |
+| | | OFF, ON |
+| 00 25 | 0aaa aaaa | Transmit Attack Time (1 — 127) |
+| | | —63 — +63 |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 26 | 0000 000a | Transmit Release Time Switch (0 — 1) |
+| | | OFF, ON |
+| 00 27 | 0aaa aaaa | Transmit Release Time (1 — 127) |
+| | | —63 — +63 |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 28 | 0000 000a | Transmit Pitch Bend Range Switch (0 — 1) |
+| | | OFF, ON |
+| 00 29 | 00aa aaaa | Transmit Pitch Bend Range (0 — 48) |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 2A | 0000 000a | Transmit Chorus Level Switch (0 — 1) |
+| | | OFF, ON |
+| 00 2B | 0aaa aaaa | Transmit Chorus Level (0 — 127) |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 2C | 0000 000a | Transmit Reverb Level Switch (0 — 1) |
+| | | OFF, ON |
+| 00 2D | 0aaa aaaa | Transmit Reverb Level (0 — 127) |
+|—————————————+————————————————————————————————————————————————————————————————|
+| 00 00 00 2E | Total Size |
++——————————————————————————————————————————————————————————————————————————————+
+❍Setup Internal Part
++——————————————————————————————————————————————————————————————————————————————+
+| Offset | |
+| Address | Description |
+|—————————————+————————————————————————————————————————————————————————————————|
+| 00 00 | 0000 aaaa | Receive Channel (0 — 15) |
+| | | 1 — 16 |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 01 | 0aaa aaaa | Patch Bank Select MSB (CC# 0) (0 — 127) |
+| 00 02 | 0aaa aaaa | Patch Bank Select LSB (CC# 32) (0 — 127) |
+| 00 03 | 0aaa aaaa | Patch Program Change# (0 — 127) |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 04 | 0aaa aaaa | Part Level (CC# 7) (0 — 127) |
+| 00 05 | 0aaa aaaa | Part Pan (CC# 10) (1 — 127) |
+| | | L63 — 63R |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 06 | 0000 000a | Part MFX Switch (0 — 1) |
+| | | OFF, ON |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 07 | 0000 0aaa | Temperament Type (0 — 7) |
+| 00 08 | 0000 aaaa | Temperament Key (0 — 11) |
+| | | C, C# — Bb, B |
+|—————————————+———————————+————————————————————————————————————————————————————|
+| 00 09 | 0000 000a | Receive Bank Select Switch (0 — 1) |
+| | | OFF, ON |
+| 00 0A | 0000 000a | Receive Program Change Switch (0 — 1) |
+| | | OFF, ON |
+| 00 0B | 0000 000a | Receive Bender Switch (0 — 1) |
+| | | OFF, ON |
+| 00 0C | 0000 000a | Receive Modulation Switch (0 — 1) |
+| | | OFF, ON |
+| 00 0D | 0000 000a | Receive Volume Switch (0 — 1) |
+| | | OFF, ON |
+| 00 0E | 0000 000a | Receive Pan Switch (0 — 1) |
+| | | OFF, ON |
+| 00 0F | 0000 000a | Receive Hold—1 Switch (0 — 1) |
+| | | OFF, ON |
+|—————————————+————————————————————————————————————————————————————————————————|
+| 00 00 00 10 | Total Size |
++——————————————————————————————————————————————————————————————————————————————+
+
+Arpeggio Parameter List
+●Arpeggio Style
++—————————————————————————+—————————————————————————+—————————————————————————+
+|value| parameter |value| parameter |value| parameter |
++—————————————————————————+—————————————————————————+—————————————————————————+
+| 0 | 1/ 4 | 15 | HEAVY SLAP | 30 | SWING WALTZ |
+| 1 | 1/ 6 | 16 | LIGHT SLAP | 31 | REGGAE |
+| 2 | 1/ 8 | 17 | WALK BASS | 32 | PERCUSSION |
+| 3 | 1/12 | 18 | RHYTHM GTR 1 | 33 | HARP |
+| 4 | 1/16 | 19 | RHYTHM GTR 2 | 34 | SHAMISEN |
+| 5 | 1/32 | 20 | RHYTHM GTR 3 | 35 | BOUND BALL |
+| 6 | PORTAMENTO A | 21 | RHYTHM GTR 4 | 36 | RANDOM |
+| 7 | PORTAMENTO B | 22 | RHYTHM GTR 5 | 37 | BOSSA NOVA |
+| 8 | GLISSANDO | 23 | 3 FINGER | 38 | SALSA |
+| 9 | SEQUENCE A | 24 | STRUM GTR UP | 39 | MAMBO |
+| 10 | SEQUENCE B | 25 | STRUM GTR DOWN | 40 | LATIN PERCUSSION |
+| 11 | SEQUENCE C | 26 | STRUM GTR UP&DW | 41 | SAMBA |
+| 12 | SEQUENCE D | 27 | PIANO BACKING | 42 | TANGO |
+| 13 | ECHO | 28 | CLAVI CHORD | 43 | HOUSE |
+| 14 | SYNTH BASS | 29 | WALTZ | | |
++—————————————————————————+—————————————————————————+—————————————————————————+
+●Arpeggio Motif
++—————————————————————————+—————————————————————————+—————————————————————————+
+|value| parameter |value| parameter |value| parameter |
++—————————————————————————+—————————————————————————+—————————————————————————+
+| 0 | SINGLE UP | 13 | GLISSANDO | 26 | BASS+UP 7 |
+| 1 | SINGLE DOWN | 14 | CHORD | 27 | BASS+UP 8 |
+| 2 | SINGLE UP&DOWN | 15 | BASS+CHORD 1 | 28 | BASS+RND 1 |
+| 3 | SINGLE RANDOM | 16 | BASS+CHORD 2 | 29 | BASS+RND 2 |
+| 4 | DUAL UP | 17 | BASS+CHORD 3 | 30 | BASS+RND 3 |
+| 5 | DUAL DOWN | 18 | BASS+CHORD 4 | 31 | TOP+UP 1 |
+| 6 | DUAL UP&DOWN | 19 | BASS+CHORD 5 | 32 | TOP+UP 2 |
+| 7 | DUAL RANDOM | 20 | BASS+UP 1 | 33 | TOP+UP 3 |
+| 8 | TRIPLE UP | 21 | BASS+UP 2 | 34 | TOP+UP 4 |
+| 9 | TRIPLE DOWN | 22 | BASS+UP 3 | 35 | TOP+UP 5 |
+| 10 | TRIPLE UP&DOWN | 23 | BASS+UP 4 | 36 | TOP+UP 6 |
+| 11 | TRIPLE RANDOM | 24 | BASS+UP 5 | 37 | BASS+UP+TOP |
+| 12 | NOTE ORDER | 25 | BASS+UP 6 | | |
++—————————————————————————+—————————————————————————+—————————————————————————+
+●Arpeggio Beat Pattern
++—————————————————————————+—————————————————————————+—————————————————————————+
+|value| parameter |value| parameter |value| parameter |
++—————————————————————————+—————————————————————————+—————————————————————————+
+| 0 | 1/ 4 | 40 | SEQ—A 5 | 80 | STRUM 4 |
+| 1 | 1/ 6 | 41 | SEQ—A 6 | 81 | STRUM 5 |
+| 2 | 1/ 8 | 42 | SEQ—A 7 | 82 | STRUM 6 |
+| 3 | 1/12 | 43 | SEQ—B 1 | 83 | STRUM 7 |
+| 4 | 1/16 1 | 44 | SEQ—B 2 | 84 | STRUM 8 |
+| 5 | 1/16 2 | 45 | SEQ—B 3 | 85 | REGGAE 1 |
+| 6 | 1/16 3 | 46 | SEQ—B 4 | 86 | REGGAE 2 |
+| 7 | 1/32 1 | 47 | SEQ—B 5 | 87 | REFRAIN 1 |
+| 8 | 1/32 2 | 48 | SEQ—C 1 | 88 | REFRAIN 2 |
+| 9 | 1/32 3 | 49 | SEQ—C 2 | 89 | PERC 1 |
+| 10 | PORTA—A 01 | 50 | SEQ—D 1 | 90 | PERC 2 |
+| 11 | PORTA—A 02 | 51 | SEQ—D 2 | 91 | PERC 3 |
+| 12 | PORTA—A 03 | 52 | SEQ—D 3 | 92 | PERC 4 |
+| 13 | PORTA—A 04 | 53 | SEQ—D 4 | 93 | WALKBS |
+| 14 | PORTA—A 05 | 54 | SEQ—D 5 | 94 | HARP |
+| 15 | PORTA—A 06 | 55 | SEQ—D 6 | 95 | BOUND |
+| 16 | PORTA—A 07 | 56 | SEQ—D 7 | 96 | RANDOM |
+| 17 | PORTA—A 08 | 57 | SEQ—D 8 | 97 | BOSSA NOVA |
+| 18 | PORTA—A 09 | 58 | ECHO 1 | 98 | SALSA 1 |
+| 19 | PORTA—A 10 | 59 | ECHO 2 | 99 | SALSA 2 |
+| 20 | PORTA—A 11 | 60 | ECHO 3 | 100 | SALSA 3 |
+| 21 | PORTA—B 01 | 61 | MUTE 01 | 101 | SALSA 4 |
+| 22 | PORTA—B 02 | 62 | MUTE 02 | 102 | MAMBO 1 |
+| 23 | PORTA—B 03 | 63 | MUTE 03 | 103 | MAMBO 2 |
+| 24 | PORTA—B 04 | 64 | MUTE 04 | 104 | CLAVE |
+| 25 | PORTA—B 05 | 65 | MUTE 05 | 105 | REV CLA |
+| 26 | PORTA—B 06 | 66 | MUTE 06 | 106 | GUIRO |
+| 27 | PORTA—B 07 | 67 | MUTE 07 | 107 | AGOGO |
+| 28 | PORTA—B 08 | 68 | MUTE 08 | 108 | SAMBA |
+| 29 | PORTA—B 09 | 69 | MUTE 09 | 109 | TANGO 1 |
+| 30 | PORTA—B 10 | 70 | MUTE 10 | 110 | TANGO 2 |
+| 31 | PORTA—B 11 | 71 | MUTE 11 | 111 | TANGO 3 |
+| 32 | PORTA—B 12 | 72 | MUTE 12 | 112 | TANGO 4 |
+| 33 | PORTA—B 13 | 73 | MUTE 13 | 113 | HOUSE 1 |
+| 34 | PORTA—B 14 | 74 | MUTE 14 | 114 | HOUSE 2 |
+| 35 | PORTA—B 15 | 75 | MUTE 15 | | |
+| 36 | SEQ—A 1 | 76 | MUTE 16 | | |
+| 37 | SEQ—A 2 | 77 | STRUM 1 | | |
+| 38 | SEQ—A 3 | 78 | STRUM 2 | | |
+| 39 | SEQ—A 4 | 79 | STRUM 3 | | |
++—————————————————————————+—————————————————————————+—————————————————————————+
+■Decimal and Hexadecimal Table
+(An “H” is appended to the end of numbers in hexadecimal notation.)
+In MIDI documentation, data values and addresses/sizes of Exclusive messages, etc. are
+expressed as hexadecimal values for each 7 bits.
+The following table shows how these correspond to decimal numbers.
++——————+——————++——————+——————++——————+——————++——————+——————+
+| D | H || D | H || D | H || D | H |
++——————+——————++——————+——————++——————+——————++——————+——————+
+| 0 | 00H || 32 | 20H || 64 | 40H || 96 | 60H |
+| 1 | 01H || 33 | 21H || 65 | 41H || 97 | 61H |
+| 2 | 02H || 34 | 22H || 66 | 42H || 98 | 62H |
+| 3 | 03H || 35 | 23H || 67 | 43H || 99 | 63H |
+| 4 | 04H || 36 | 24H || 68 | 44H || 100 | 64H |
+| 5 | 05H || 37 | 25H || 69 | 45H || 101 | 65H |
+| 6 | 06H || 38 | 26H || 70 | 46H || 102 | 66H |
+| 7 | 07H || 39 | 27H || 71 | 47H || 103 | 67H |
+| 8 | 08H || 40 | 28H || 72 | 48H || 104 | 68H |
+| 9 | 09H || 41 | 29H || 73 | 49H || 105 | 69H |
+| 10 | 0AH || 42 | 2AH || 74 | 4AH || 106 | 6AH |
+| 11 | 0BH || 43 | 2BH || 75 | 4BH || 107 | 6BH |
+| 12 | 0CH || 44 | 2CH || 76 | 4CH || 108 | 6CH |
+| 13 | 0DH || 45 | 2DH || 77 | 4DH || 109 | 6DH |
+| 14 | 0EH || 46 | 2EH || 78 | 4EH || 110 | 6EH |
+| 15 | 0FH || 47 | 2FH || 79 | 4FH || 111 | 6FH |
+| 16 | 10H || 48 | 30H || 80 | 50H || 112 | 70H |
+| 17 | 11H || 49 | 31H || 81 | 51H || 113 | 71H |
+| 18 | 12H || 50 | 32H || 82 | 52H || 114 | 72H |
+| 19 | 13H || 51 | 33H || 83 | 53H || 115 | 73H |
+| 20 | 14H || 52 | 34H || 84 | 54H || 116 | 74H |
+| 21 | 15H || 53 | 35H || 85 | 55H || 117 | 75H |
+| 22 | 16H || 54 | 36H || 86 | 56H || 118 | 76H |
+| 23 | 17H || 55 | 37H || 87 | 57H || 119 | 77H |
+| 24 | 18H || 56 | 38H || 88 | 58H || 120 | 78H |
+| 25 | 19H || 57 | 39H || 89 | 59H || 121 | 79H |
+| 26 | 1AH || 58 | 3AH || 90 | 5AH || 122 | 7AH |
+| 27 | 1BH || 59 | 3BH || 91 | 5BH || 123 | 7BH |
+| 28 | 1CH || 60 | 3CH || 92 | 5CH || 124 | 7CH |
+| 29 | 1DH || 61 | 3DH || 93 | 5DH || 125 | 7DH |
+| 30 | 1EH || 62 | 3EH || 94 | 5EH || 126 | 7EH |
+| 31 | 1FH || 63 | 3FH || 95 | 5FH || 127 | 7FH |
++——————+——————++——————+——————++——————+——————++——————+——————+
+D: decimal
+H: hexadecimal
+* Decimal values such as MIDI channel and program change are listed as one greater than
+the values given in the above table.
+*A 7-bit byte can express data in the range of 128 steps. For data where greater precision
+is required, we must use two or more bytes. For example, two hexadecimal numbers aa
+bbH expressing two 7-bit bytes would indicate a value of aa x 128+bb.
+* In the case of values which have a ± sign, 00H = -64, 40H = ±0, and 7FH = +63, so that the
+decimal expression would be 64 less than the value given in the above chart. In the case
+of two types, 00 00H = -8192, 40 00H = ±0, and 7F 7FH = +8191. For example, if aa bbH
+were expressed as decimal, this would be aa bbH - 40 00H = aa x 128+bb - 64 x 128.
+* Data marked “Use nibbled data” is expressed in hexadecimal in 4-bit units. A value
+expressed as a 2-byte nibble 0a 0bH has the value of a x 16+b.
+<Example1> What is the decimal expression of 5AH?
+From the preceding table, 5AH = 90
+<Example2> What is the decimal expression of the value 12 34H given as
+hexadecimal for each 7 bits?
+From the preceding table, since 12H = 18 and 34H = 52
+18 x 128+52 = 2356
+<Example3> What is the decimal expression of the nibbled value 0A 03
+09 0D?
+From the preceding table, since 0AH = 10, 03H = 3, 09H = 9, 0DH = 13
+((10 x 16+3) x 16+9) x 16+13 = 41885
+<Example4> What is the nibbled expression of the decimal value 1258?
+16 ) 1258
+16 ) 78 ...10
+16 ) 4 ...14
+ 0 ... 4
+Since from the preceding table, 0 = 00H, 4 = 04H, 14 = 0EH, 10 = 0AH, the result is: 00 04 0E
+0AH.
+
+■Examples of Actual MIDI Messages
+<Example1> 92 3E 5F
+9n is the Note-on status, and n is the MIDI channel number. Since 2H = 2, 3EH = 62, and
+5FH = 95, this is a Note-on message with MIDI CH = 3, note number 62 (note name is D4),
+and velocity 95.
+<Example2> CE 49
+CnH is the Program Change status, and n is the MIDI channel number. Since EH = 14 and
+49H = 73, this is a Program Change message with MIDI CH = 15, program number 74 (Flute
+in GS).
+<Example3> EA 00 28
+EnH is the Pitch Bend Change status, and n is the MIDI channel number. The 2nd byte (00H
+= 0) is the LSB and the 3rd byte (28H = 40) is the MSB, but Pitch Bend Value is a signed
+number in which 40 00H (= 64 x 12+80 = 8192) is 0, so this Pitch Bend Value is
+28 00H - 40 00H = 40 x 12+80 - (64 x 12+80) = 5120 - 8192 = -3072
+If the Pitch Bend Sensitivity is set to 2 semitones, -8192 (00 00H) will cause the pitch to
+change -200 cents, so in this case -200 x (-3072) ÷ (-8192) = -75 cents of Pitch Bend is being
+applied to MIDI channel 11.
+<Example4> B3 64 00 65 00 06 0C 26 00 64 7F 65 7F
+BnH is the Control Change status, and n is the MIDI channel number. For Control Changes,
+the 2nd byte is the control number, and the 3rd byte is the value. In a case in which two or
+more messages consecutive messages have the same status, MIDI has a provision called
+“running status” which allows the status byte of the second and following messages to be
+omitted. Thus, the above messages have the following meaning.
+ B3 64 00 MIDI ch.4, lower byte of RPN parameter number: 00H
+(B3) 65 00 (MIDI ch.4) upper byte of RPN parameter number: 00H
+(B3) 06 0C (MIDI ch.4) upper byte of parameter value: 0CH
+(B3) 26 00 (MIDI ch.4) lower byte of parameter value: 00H
+(B3) 64 7F (MIDI ch.4) lower byte of RPN parameter number: 7FH
+(B3) 65 7F (MIDI ch.4) upper byte of RPN parameter number: 7FH
+In other words, the above messages specify a value of 0C 00H for RPN parameter number
+00 00H on MIDI channel 4, and then set the RPN parameter number to 7F 7FH.
+RPN parameter number 00 00H is Pitch Bend Sensitivity, and the MSB of the value indicates
+semitone units, so a value of 0CH = 12 sets the maximum pitch bend range to ±12 semitones
+(1 octave). (On GS sound generators the LSB of Pitch Bend Sensitivity is ignored, but the
+LSB should be transmitted anyway (with a value of 0) so that operation will be correct on
+any device.)
+Once the parameter number has been specified for RPN or NRPN, all Data Entry messages
+transmitted on that same channel will be valid, so after the desired value has been
+transmitted, it is a good idea to set the parameter number to 7F 7FH to prevent accidents.
+This is the reason for the (B3) 64 7F (B3) 65 7F at the end.
+It is not desirable for Performance data (such as Standard MIDI File data) to contain many
+events with running status as given in <Example 4>. This is because if playback is halted
+during the song and then rewound or fast-forwarded, the sequencer may not be able to
+transmit the correct status, and the sound generator will then misinterpret the data. Take
+care to give each event its own status.
+It is also necessary that the RPN or NRPN parameter number setting and the value setting
+be done in the proper order. On some sequencers, events occurring in the same (or
+consecutive) clock may be transmitted in an order different than the order in which they
+were received. For this reason it is a good idea to slightly skew the time of each event (about
+1 tick for TPQN = 96, and about 5 ticks for TPQN = 480).
+* TPQN: Ticks Per Quarter Note
+■Example of an Exclusive Message and Calculating a
+Checksum
+Roland Exclusive messages (RQ1, DT1) are transmitted with a checksum at the end (before
+F7) to make sure that the message was correctly received. The value of the checksum is
+determined by the address and data (or size) of the transmitted Exclusive message.
+●How to calculate the checksum
+(hexadecimal numbers are indicated by “H”)
+The checksum is a value derived by adding the address, size, and checksum itself and
+inverting the lower 7 bits.
+Here’s an example of how the check sum is calculated. We will assume that in the Exclusive
+message we are transmitting, the address is aa bb cc ddH and the data or size is ee ffH.
+aa + bb + cc + dd + ee + ff = sum
+sum ÷ 128 = quotient ... remainder
+128 - remainder = checksum
+<Example1> Setting CHORUS TYPE to DELAY (DT1)
+According to the “Parameter Address Map” (p. 153), the start address of Temporary Setup
+is 10 00 00 00H, the offset address of CHORUS at Setup is 04 00H, and the address of
+CHORUS TYPE is 00 00H. Therefore the address of CHORUS TYPE of Setup is;
+ 10 00 00 00H
+ 04 00H
++) 00 00H
+ 10 00 04 00H
+DELAY has the value of 02H.
+So the system exclusive message should be sent is;
+F0 41 10 00 43 12 10 00 04 00 02 ?? F7
+(1) (2) (3) (4) (5) address data checksum (6)
+(1) Exclusive Status (2) ID (Roland) (3) Device ID (17)
+(4) Model ID (RD-700) (5) Command ID (DT1) (6) End of Exclusive
+Then calculate the checksum.
+10H + 00H + 04H + 00H + 02H = 16 + 0 + 4 + 0 + 2 = 22 (sum)
+22 (sum) ÷ 128 = 0 (quotient) ... 22 (remainder)
+checksum = 128 - 22 (remainder) = 106 = 6AH
+This means that F0 41 10 00 43 12 10 00 04 00 02 6A F7 is the message should be sent.
+<Example2> Getting Temporary Performance data (RQ1)
+cf.) This operation is the same as Bulk Dump Temporary function in Utility.
+According to the “Parameter Address Map” (p. 153), the start address of Temporary Setup
+is assigned as following:
+10 00 00 00H Setup Common
+:
+10 00 69 00H Setup Tone Wheel 10 Backup
+As the data size of Setup Tone Wheel Back up is 00 00 00 0BH, summation of the size and
+the start address of Setup Tone Wheel 10 Back up at Temporary Setup will be;
+ 10 00 69 00H
++) 00 00 00 0BH
+ 10 00 69 0BH
+And the size that have to be got should be;
+ 10 00 69 0BH
+-) 10 00 00 00H
+ 00 00 69 0BH
+Therefore the system exclusive message should be sent is;
+F0 41 10 00 43 11 10 00 00 00 00 00 69 0B ?? F7
+(1) (2) (3) (4) (5) address data checksum (6)
+(1) Exclusive Status (2) ID (Roland) (3) Device ID (17)
+(4) Model ID (RD-700) (5) Command ID (RQ1) (6) End of Exclusive
+Calculating the checksum as shown in <Example 2>, we get a message of F0 41 10 00 43 11
+10 00 00 00 00 00 69 0B 7C to be transmitted.
+
+
+
+
+
+
+
