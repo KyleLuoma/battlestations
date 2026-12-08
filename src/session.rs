@@ -2,6 +2,9 @@ use crate::domain::{Arrangement, Page, Set};
 use crate::settings::Settings;
 use crate::view_manager::ViewManager;
 
+#[cfg(feature = "midi")]
+use crate::midi::MidiOutputPort;
+
 #[derive(Clone, Copy, Debug)]
 pub enum Command {
     PreviousSong,
@@ -27,6 +30,8 @@ pub struct Session {
     pub view_manager: ViewManager,
     pub active_device: Option<String>,  // Currently active MIDI device ID
     pub active_patch: Option<String>,   // Currently active patch name
+    #[cfg(feature = "midi")]
+    pub midi_output: MidiOutputPort,    // MIDI output port for sending program changes
 }
 
 impl Session {
@@ -42,6 +47,8 @@ impl Session {
             view_manager: ViewManager::new(),
             active_device: None,
             active_patch: None,
+            #[cfg(feature = "midi")]
+            midi_output: MidiOutputPort::new(),
         }
     }
 
@@ -57,6 +64,8 @@ impl Session {
             view_manager: ViewManager::new(),
             active_device: None,
             active_patch: None,
+            #[cfg(feature = "midi")]
+            midi_output: MidiOutputPort::new(),
         }
     }
 

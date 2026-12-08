@@ -72,13 +72,17 @@ fn handle_program_change_for_song(session: &mut Session, device_service: &MidiDe
         if let Some(device) = device_service.get_device(device_id) {
             // Look up patch
             if let Some(ref patch_name) = arrangement.midi.auto_patch {
-                if let Some(_patch) = device_service.get_patch(device_id, patch_name) {
+                if let Some(patch) = device_service.get_patch(device_id, patch_name) {
                     // Generate and send program change
                     #[cfg(feature = "midi")]
                     {
-                        let _pc_msg = midi::MidiOutputHelper::program_change(device.channel, _patch.program);
-                        eprintln!("Program Change: {} on {}, channel {} -> program {}", 
-                                 patch_name, device.name, device.channel, _patch.program);
+                        let pc_msg = midi::MidiOutputHelper::program_change(device.channel, patch.program);
+                        if let Err(e) = session.midi_output.send(&pc_msg) {
+                            eprintln!("Error sending program change to {}: {}", device.name, e);
+                        } else {
+                            eprintln!("Program Change: {} on {}, channel {} -> program {}", 
+                                     patch_name, device.name, device.channel, patch.program);
+                        }
                     }
                     #[cfg(not(feature = "midi"))]
                     {
@@ -92,17 +96,21 @@ fn handle_program_change_for_song(session: &mut Session, device_service: &MidiDe
     // Per-instrument MIDI configuration (new multi-device mode)
     for instrument_patch in &arrangement.midi.instrument_patches {
         if let Some(device) = device_service.get_device(&instrument_patch.device) {
-            if let Some(_patch) = device_service.get_patch(&instrument_patch.device, &instrument_patch.auto_patch) {
+            if let Some(patch) = device_service.get_patch(&instrument_patch.device, &instrument_patch.auto_patch) {
                 // Generate and send program change
                 #[cfg(feature = "midi")]
                 {
-                    let _pc_msg = midi::MidiOutputHelper::program_change(device.channel, _patch.program);
-                    eprintln!("Program Change ({}): {} on {}, channel {} -> program {}", 
-                             instrument_patch.instrument_id, 
-                             instrument_patch.auto_patch, 
-                             device.name, 
-                             device.channel, 
-                             _patch.program);
+                    let pc_msg = midi::MidiOutputHelper::program_change(device.channel, patch.program);
+                    if let Err(e) = session.midi_output.send(&pc_msg) {
+                        eprintln!("Error sending program change to {} ({}): {}", device.name, instrument_patch.instrument_id, e);
+                    } else {
+                        eprintln!("Program Change ({}): {} on {}, channel {} -> program {}", 
+                                 instrument_patch.instrument_id, 
+                                 instrument_patch.auto_patch, 
+                                 device.name, 
+                                 device.channel, 
+                                 patch.program);
+                    }
                 }
                 #[cfg(not(feature = "midi"))]
                 {
@@ -140,6 +148,15 @@ fn run(mut session: Session, set_path: PathBuf, settings_path: PathBuf) -> Resul
         let midi_config = midi::MidiConfig::default();
         #[cfg(not(feature = "midi"))]
         let _midi_handler: Option<()> = None;
+
+        // Initialize MIDI output port (try to connect to mio device)
+        #[cfg(feature = "midi")]
+        {
+            if let Err(e) = session.midi_output.connect("mio") {
+                eprintln!("Warning: Could not connect to MIDI output (mio): {}", e);
+                eprintln!("Program changes will not be sent to MIDI devices");
+            }
+        }
 
         loop {
             if let Some(generation) = &mut generation

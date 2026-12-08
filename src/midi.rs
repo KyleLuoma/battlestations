@@ -1,6 +1,7 @@
 use anyhow::{anyhow, Result};
-use midir::MidiInput;
+use midir::{MidiInput, MidiOutput};
 use std::sync::mpsc::{channel, Receiver};
+use std::sync::{Arc, Mutex};
 use std::thread;
 
 use crate::session::Command;
@@ -210,6 +211,71 @@ impl MidiOutputHelper {
     pub fn note_off(channel: u8, note: u8, velocity: u8) -> Vec<u8> {
         let status = 0x80 | (channel & 0x0F);
         vec![status, note & 0x7F, velocity & 0x7F]
+    }
+}
+
+/// MIDI output port manager for sending messages to devices
+/// Wraps midir::MidiOutput and handles connection state
+pub struct MidiOutputPort {
+    connection: Option<Arc<Mutex<midir::MidiOutputConnection>>>,
+    port_name: Option<String>,
+}
+
+impl MidiOutputPort {
+    /// Create a new MIDI output port manager
+    pub fn new() -> Self {
+        Self {
+            connection: None,
+            port_name: None,
+        }
+    }
+
+    /// Connect to a MIDI output port by name
+    /// Returns Ok(()) on success or error if connection failed
+    pub fn connect(&mut self, port_name: &str) -> Result<()> {
+        let midi_out = MidiOutput::new("battlestations-output")?;
+        
+        // Find port by name
+        let ports = midi_out.ports();
+        let port = ports.iter().position(|p| {
+            midi_out.port_name(p).map(|name| name.contains(port_name)).unwrap_or(false)
+        }).ok_or_else(|| anyhow!("MIDI output port '{}' not found", port_name))?;
+        
+        let connection = midi_out.connect(&ports[port], "battlestations-output")
+            .map_err(|e| anyhow!("Failed to connect to MIDI port: {}", e))?;
+        self.connection = Some(Arc::new(Mutex::new(connection)));
+        self.port_name = Some(port_name.to_string());
+        
+        eprintln!("Connected to MIDI output: {}", port_name);
+        Ok(())
+    }
+
+    /// Send raw MIDI bytes to the connected port
+    /// Returns Ok(()) on success or error if not connected
+    pub fn send(&self, bytes: &[u8]) -> Result<()> {
+        if let Some(conn) = &self.connection {
+            let mut connection = conn.lock().map_err(|e| anyhow!("Failed to acquire MIDI lock: {}", e))?;
+            connection.send(bytes).map_err(|e| anyhow!("Failed to send MIDI: {}", e))?;
+            Ok(())
+        } else {
+            Err(anyhow!("Not connected to any MIDI output port"))
+        }
+    }
+
+    /// Check if the port is connected
+    pub fn is_connected(&self) -> bool {
+        self.connection.is_some()
+    }
+
+    /// Get the name of the connected port
+    pub fn port_name(&self) -> Option<&str> {
+        self.port_name.as_deref()
+    }
+}
+
+impl Default for MidiOutputPort {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
