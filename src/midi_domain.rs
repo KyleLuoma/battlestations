@@ -48,11 +48,23 @@ pub struct BankInfo {
     pub lsb: Option<u8>,
 }
 
+/// Per-instrument MIDI device and patch configuration
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct InstrumentPatchMapping {
+    /// Instrument ID from arrangements[].instruments[]
+    pub instrument_id: String,
+    /// Device ID from midi-devices.yaml
+    pub device: String,
+    /// Patch name to load automatically
+    pub auto_patch: String,
+}
+
 /// MIDI routing configuration for a song arrangement
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MidiRouting {
-    /// Primary device for this arrangement
+    /// Primary device for this arrangement (legacy, single-device support)
     pub device: Option<String>,
     /// Secondary devices for this arrangement
     #[serde(default)]
@@ -60,8 +72,12 @@ pub struct MidiRouting {
     /// Whether to enable MIDI through (pass through input notes)
     #[serde(default)]
     pub through_enabled: bool,
-    /// Auto-load patch on entering this arrangement
+    /// Auto-load patch on entering this arrangement (legacy, single-device)
     pub auto_patch: Option<String>,
+    /// Per-instrument MIDI device and patch configuration
+    /// Each entry loads a patch on a specific device when arrangement loads
+    #[serde(default)]
+    pub instrument_patches: Vec<InstrumentPatchMapping>,
     /// Enable arpeggiator
     #[serde(default)]
     pub arpeggiator_enabled: bool,
@@ -136,6 +152,7 @@ mod tests {
         let routing = MidiRouting::default();
         assert_eq!(routing.device, None);
         assert!(!routing.through_enabled);
+        assert!(routing.instrument_patches.is_empty());
     }
 
     #[test]
@@ -145,5 +162,72 @@ mod tests {
         assert_eq!(config.bpm, 120);
         assert_eq!(config.duration_divisor, 2);
         assert_eq!(config.octaves, 2);
+    }
+
+    #[test]
+    fn test_instrument_patch_mapping_creation() {
+        let mapping = InstrumentPatchMapping {
+            instrument_id: "keyboard".to_string(),
+            device: "roland-rd700".to_string(),
+            auto_patch: "Strings".to_string(),
+        };
+        assert_eq!(mapping.instrument_id, "keyboard");
+        assert_eq!(mapping.device, "roland-rd700");
+        assert_eq!(mapping.auto_patch, "Strings");
+    }
+
+    #[test]
+    fn test_midi_routing_with_multiple_instruments() {
+        let mut routing = MidiRouting::default();
+        routing.instrument_patches = vec![
+            InstrumentPatchMapping {
+                instrument_id: "synth".to_string(),
+                device: "korg-microkorg".to_string(),
+                auto_patch: "Pad".to_string(),
+            },
+            InstrumentPatchMapping {
+                instrument_id: "keyboard".to_string(),
+                device: "roland-rd700".to_string(),
+                auto_patch: "Strings".to_string(),
+            },
+        ];
+        
+        assert_eq!(routing.instrument_patches.len(), 2);
+        assert_eq!(routing.instrument_patches[0].instrument_id, "synth");
+        assert_eq!(routing.instrument_patches[1].instrument_id, "keyboard");
+    }
+
+    #[test]
+    fn test_backward_compatibility_legacy_device() {
+        let routing = MidiRouting {
+            device: Some("roland-rd700".to_string()),
+            auto_patch: Some("Strings".to_string()),
+            instrument_patches: Vec::new(),
+            ..Default::default()
+        };
+        
+        assert_eq!(routing.device, Some("roland-rd700".to_string()));
+        assert_eq!(routing.auto_patch, Some("Strings".to_string()));
+        assert!(routing.instrument_patches.is_empty());
+    }
+
+    #[test]
+    fn test_mixed_legacy_and_per_instrument_config() {
+        let routing = MidiRouting {
+            device: Some("roland-rd700".to_string()),
+            auto_patch: Some("Strings".to_string()),
+            instrument_patches: vec![
+                InstrumentPatchMapping {
+                    instrument_id: "synth".to_string(),
+                    device: "korg-microkorg".to_string(),
+                    auto_patch: "Pad".to_string(),
+                },
+            ],
+            ..Default::default()
+        };
+        
+        // Both configurations present
+        assert!(routing.device.is_some());
+        assert!(!routing.instrument_patches.is_empty());
     }
 }

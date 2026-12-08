@@ -5,7 +5,7 @@ schema_version: 1
 devices:
   - id: roland-rd700
     name: "Roland RD-700"
-    channel: 0
+    channel: 1
     banks:
       main:
         name: "Main Bank"
@@ -37,7 +37,7 @@ devices:
 
   - id: korg-microkorg
     name: "Korg microKorg"
-    channel: 1
+    channel: 2
     patches:
       analog-bass:
         name: "Analog Bass"
@@ -54,7 +54,7 @@ devices:
 
   - id: fm7-baudgirl
     name: "FM-7 (Baudgirl Firmware)"
-    channel: 2
+    channel: 3
     patches:
       bell:
         name: "Bell"
@@ -67,7 +67,7 @@ devices:
 
   - id: fm7-felluca
     name: "FM-7 (Fellucca Firmware)"
-    channel: 4
+    channel: 5
     patches:
       bass:
         name: "FM Bass"

@@ -6,6 +6,8 @@ This document explains how song structure connects to MIDI features, clearing up
 
 ## The Big Picture: How MIDI Program Changes Work
 
+### Single Device (Legacy Mode)
+
 ```
 When You Perform
     ↓
@@ -17,14 +19,33 @@ System checks arrangement.midi.device and arrangement.midi.auto_patch
     ↓
 System loads device config from midi-devices.yaml
     ↓
-System sends MIDI Program Change to that device
+System sends MIDI Program Change to THAT device
     ↓
 Your synthesizer loads the patch
     ↓
 You perform with the right sound
 ```
 
-That's it. Program changes are configured at the **arrangement level**, not at the instrument or section level.
+### Multiple Devices (New Per-Instrument Mode)
+
+```
+When You Perform
+    ↓
+You navigate to a song (Up/Down arrows)
+    ↓
+System loads the song's arrangement
+    ↓
+System checks arrangement.midi.instrument_patches[]
+    ↓
+For EACH instrument patch entry:
+    ├─ Load device config from midi-devices.yaml
+    ├─ Send MIDI Program Change to THAT device
+    └─ Instrument's synthesizer loads its patch
+    ↓
+All instruments have correct patches
+    ↓
+You perform with the right sounds (plural!)
+```
 
 ---
 
@@ -49,11 +70,25 @@ arrangements:
     
     # THIS IS WHERE MIDI PROGRAM CHANGE IS CONFIGURED
     midi:
+      # Legacy mode (single device - still supported)
       device: roland-rd700         # ← Which device (from midi-devices.yaml)
       auto_patch: "Strings"        # ← Which patch to load
+      
+      # NEW: Per-instrument mode (multiple devices)
+      instrument_patches:
+        - instrument_id: synth      # ← Which instrument (from instruments[])
+          device: korg-microkorg    # ← Its device (from midi-devices.yaml)
+          auto_patch: "Pad"         # ← Its patch to load
+        - instrument_id: keyboard
+          device: roland-rd700
+          auto_patch: "Strings"
     
     instruments:
+      - id: synth
+        name: "microKorg Synth"
+        midi_device: korg-microkorg  # ← Metadata for display/future use
       - id: keyboard
+        name: "Roland RD-700"
         midi_device: roland-rd700
       # ...
     
@@ -70,13 +105,21 @@ Defines what patches are available on each device.
 
 ```yaml
 devices:
-  - id: roland-rd700          # ← Referenced by song's midi.device
+  - id: roland-rd700          # ← Referenced by song's midi.device or instrument_patches[].device
     name: "Roland RD-700"
     channel: 0
     patches:
-      Strings:                # ← Referenced by song's midi.auto_patch
+      Strings:                # ← Referenced by song's midi.auto_patch or instrument_patches[].auto_patch
         program: 48
         name: "Strings"
+  
+  - id: korg-microkorg        # ← Referenced by instrument_patches[].device
+    name: "Korg microKorg"
+    channel: 1                # Different channel
+    patches:
+      Pad:                    # ← Referenced by instrument_patches[].auto_patch
+        program: 25
+        name: "Pad"
 ```
 
 ---
@@ -256,6 +299,92 @@ battlestations examples/set.yaml
 
 ---
 
+## Multi-Instrument MIDI Configuration (NEW!)
+
+If you play multiple instruments in one song (like guitar + synth + keyboard), you can now configure a **separate patch for each instrument**.
+
+### Example: "When You Were Young"
+
+You play three instruments:
+- **Guitar** (acoustic, no MIDI)
+- **microKorg Synth** (needs "Pad" patch)
+- **Roland RD-700** (keyboard, needs "Strings" patch)
+
+### Configuration
+
+```yaml
+# In when-you-were-young-multi.yaml
+arrangements:
+  - id: lead-full
+    midi:
+      # Optional: Primary device (backward compatible)
+      device: roland-rd700
+      auto_patch: "Strings"
+      
+      # NEW: Per-instrument patches
+      instrument_patches:
+        # Synth gets "Pad" patch
+        - instrument_id: synth
+          device: korg-microkorg
+          auto_patch: "Pad"
+        
+        # Keyboard gets "Strings" patch
+        - instrument_id: keyboard
+          device: roland-rd700
+          auto_patch: "Strings"
+    
+    instruments:
+      - id: guitar
+        name: "Guitar"
+        # Acoustic, no MIDI needed
+      
+      - id: synth
+        name: "microKorg Synth"
+        midi_device: korg-microkorg
+      
+      - id: keyboard
+        name: "Roland RD-700"
+        midi_device: roland-rd700
+```
+
+### How It Works
+
+When you navigate to this song:
+
+```
+System loads arrangement "lead-full"
+    ↓
+System sees midi.instrument_patches[] entries
+    ↓
+For synth:
+  ├─ Look up korg-microkorg device
+  ├─ Find "Pad" patch
+  └─ Send Program Change to channel 1
+    ↓
+For keyboard:
+  ├─ Look up roland-rd700 device
+  ├─ Find "Strings" patch
+  └─ Send Program Change to channel 0
+    ↓
+Both synths have correct patches loaded!
+```
+
+**Result in console:**
+```
+Program Change (synth): Pad on Korg microKorg, channel 1 → program 25
+Program Change (keyboard): Strings on Roland RD-700, channel 0 → program 48
+```
+
+### Key Points
+
+✓ Each instrument can have a **different device**  
+✓ Each instrument can have a **different patch**  
+✓ All patches load **simultaneously** when you switch songs  
+✓ **Fully backward compatible** with existing single-device songs  
+✓ **Instrument IDs must match** exactly (synth, keyboard, etc.)  
+
+---
+
 ## Troubleshooting Flow
 
 ### No Program Change When Navigating Songs
@@ -272,8 +401,13 @@ If missing: midi-devices.yaml not loaded or invalid
 arrangements:
   - id: my-arrangement
     midi:          # ← Must be present
+      # Either use legacy mode:
       device: xxx
       auto_patch: yyy
+      
+      # Or use per-instrument mode:
+      # instrument_patches:
+      #   - instrument_id: ...
 ```
 
 **Check 3: Does device exist?**

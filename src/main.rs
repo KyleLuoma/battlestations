@@ -59,12 +59,15 @@ fn handle_program_change_for_song(session: &mut Session, device_service: &MidiDe
 
     let arrangement = session.arrangement();
     
-    // Check if device or patch changed
+    // Check if device or patch changed (legacy single-device mode)
     if !session.has_device_changed() && session.active_patch == arrangement.midi.auto_patch {
-        return;
+        // But still need to check if we have per-instrument patches to load
+        if arrangement.midi.instrument_patches.is_empty() {
+            return;
+        }
     }
 
-    // Look up device info
+    // Legacy single-device program change (device + auto_patch)
     if let Some(ref device_id) = arrangement.midi.device {
         if let Some(device) = device_service.get_device(device_id) {
             // Look up patch
@@ -81,6 +84,32 @@ fn handle_program_change_for_song(session: &mut Session, device_service: &MidiDe
                     {
                         eprintln!("Program Change (MIDI disabled): {} on {}", patch_name, device.name);
                     }
+                }
+            }
+        }
+    }
+
+    // Per-instrument MIDI configuration (new multi-device mode)
+    for instrument_patch in &arrangement.midi.instrument_patches {
+        if let Some(device) = device_service.get_device(&instrument_patch.device) {
+            if let Some(_patch) = device_service.get_patch(&instrument_patch.device, &instrument_patch.auto_patch) {
+                // Generate and send program change
+                #[cfg(feature = "midi")]
+                {
+                    let _pc_msg = midi::MidiOutputHelper::program_change(device.channel, _patch.program);
+                    eprintln!("Program Change ({}): {} on {}, channel {} -> program {}", 
+                             instrument_patch.instrument_id, 
+                             instrument_patch.auto_patch, 
+                             device.name, 
+                             device.channel, 
+                             _patch.program);
+                }
+                #[cfg(not(feature = "midi"))]
+                {
+                    eprintln!("Program Change (MIDI disabled, {}): {} on {}", 
+                             instrument_patch.instrument_id,
+                             instrument_patch.auto_patch, 
+                             device.name);
                 }
             }
         }

@@ -9,10 +9,31 @@ arrangements:
     
     # MIDI Configuration
     # When this arrangement is loaded, automatically send program change
-    # to the rd700 device to load the "Strings" patch
+    # to each instrument's configured device to load the specified patch
+    #
+    # You can use either:
+    # 1. Legacy mode (single device): device + auto_patch
+    # 2. New per-instrument mode: instrument_patches[]
+    # 3. Both (all program changes execute)
     midi:
-      device: roland-rd700         # Primary device (from midi-devices.yaml)
-      auto_patch: "Strings"        # Patch name to load automatically
+      # Optional: Primary device for backward compatibility
+      # Can be used alongside instrument_patches
+      device: roland-rd700
+      auto_patch: "Strings"
+      
+      # NEW: Per-instrument MIDI configuration
+      # Each instrument can load its own patch automatically
+      instrument_patches:
+        - instrument_id: synth
+          device: korg-microkorg
+          auto_patch: "Pad"
+        - instrument_id: keyboard
+          device: roland-rd700
+          auto_patch: "Strings"
+      
+      # Other MIDI features
+      through_enabled: false
+      arpeggiator_enabled: false
     
     # Define all instruments played in this arrangement
     # Instruments have optional MIDI routing and color-coding
