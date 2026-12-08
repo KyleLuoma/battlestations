@@ -65,12 +65,10 @@ impl MidiDeviceService {
         
         for path in paths {
             if let Ok(service) = Self::from_file(&path) {
-                eprintln!("[INFO] Loaded MIDI device config from: {}", path.display());
                 return service;
             }
         }
         
-        eprintln!("[WARN] Could not load MIDI device config from any location, using empty config");
         Self::empty()
     }
 

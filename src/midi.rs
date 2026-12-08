@@ -273,13 +273,11 @@ impl MidiOutputPort {
         self.port_name = Some(port_name.to_string());
         
         let _ = midi_logger::log_port_connection(port_name, "connected_successfully");
-        eprintln!("Connected to MIDI output: {}", port_name);
         
         // Send device initialization sequence to wake up the MIDI interface
         // This ensures power is available on the MIDI Out connector
         let init_msg = MidiOutputHelper::device_initialization();
         if let Err(e) = self.send(&init_msg) {
-            eprintln!("Warning: Device initialization send failed: {}", e);
             let _ = midi_logger::log_midi_event(&format!("DEVICE_INIT_FAILED: {}", e), None);
         } else {
             let _ = midi_logger::log_midi_event("DEVICE_INITIALIZATION: SysEx reset sent", Some(&init_msg));

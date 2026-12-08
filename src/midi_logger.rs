@@ -23,9 +23,7 @@ impl MidiLogger {
 /// Initialize the MIDI logger
 /// Initialize the MIDI logger
 pub fn init() -> anyhow::Result<()> {
-    eprintln!("[MIDI_LOGGER] Attempting to initialize...");
-    
-    // Try /var/log first (requires root), fall back to home directory
+    // Try home directory first, fall back to /tmp
     let log_paths = vec![
         // "/var/log/battlestations-midi.log".to_string(), commented out by user
         dirs::home_dir()
@@ -38,8 +36,6 @@ pub fn init() -> anyhow::Result<()> {
     let mut file = None;
     
     for path in &log_paths {
-        eprintln!("[MIDI_LOGGER] Trying log path: {}", path);
-        
         // Create parent directories if needed
         if let Some(parent) = std::path::Path::new(path).parent() {
             if parent.to_string_lossy() != "" && parent.to_string_lossy() != "/" {
@@ -55,11 +51,10 @@ pub fn init() -> anyhow::Result<()> {
             Ok(f) => {
                 log_path = path.clone();
                 file = Some(f);
-                eprintln!("[MIDI_LOGGER] ✓ Using log path: {}", path);
                 break;
             }
-            Err(e) => {
-                eprintln!("[MIDI_LOGGER] ✗ Failed to open {}: {}", path, e);
+            Err(_) => {
+                // Try next path
             }
         }
     }
@@ -68,45 +63,23 @@ pub fn init() -> anyhow::Result<()> {
         anyhow::anyhow!("Failed to open MIDI log at any location")
     })?;
 
-    eprintln!("[MIDI_LOGGER] Log file opened successfully at: {}", log_path);
-    eprintln!("[MIDI_LOGGER] Current user: {}", std::env::var("USER").unwrap_or_else(|_| "unknown".to_string()));
-    
-    // Write a test message immediately to verify file I/O
     let mut test_logger = MidiLogger { log_file: file };
-    test_logger.write_log("Logger initialization started").map_err(|e| {
-        eprintln!("[MIDI_LOGGER] Failed to write test message: {}", e);
-        anyhow::anyhow!("Failed to write test message: {}", e)
-    })?;
-    eprintln!("[MIDI_LOGGER] Test message written successfully");
+    test_logger.write_log("Logger initialization started")?;
     
     let logger = test_logger;
     {
-        let mut global_logger = MIDI_LOGGER.lock().map_err(|e| {
-            eprintln!("[MIDI_LOGGER] Failed to lock logger: {}", e);
-            anyhow::anyhow!("Failed to lock MIDI logger: {}", e)
-        })?;
+        let mut global_logger = MIDI_LOGGER.lock()
+            .map_err(|e| anyhow::anyhow!("Failed to lock MIDI logger: {}", e))?;
         *global_logger = Some(logger);
-        eprintln!("[MIDI_LOGGER] Logger stored in global state");
-    } // Drop the guard here
-    
-    eprintln!("[MIDI_LOGGER] Logger initialized, writing startup message...");
-    
-    // Write startup message directly (can now safely lock again since previous guard is dropped)
-    if let Ok(mut guard) = MIDI_LOGGER.lock() {
-        if let Some(logger) = guard.as_mut() {
-            let result = logger.write_log("=== Battlestations MIDI Logger Started ===");
-            match result {
-                Ok(_) => eprintln!("MIDI: === Battlestations MIDI Logger Started ==="),
-                Err(e) => eprintln!("[MIDI_LOGGER] Failed to write startup message: {}", e),
-            }
-        } else {
-            eprintln!("[MIDI_LOGGER] WARNING: Logger is None after storing!");
-        }
-    } else {
-        eprintln!("[MIDI_LOGGER] WARNING: Failed to lock logger for startup message");
     }
     
-    eprintln!("[MIDI_LOGGER] Initialization complete!");
+    // Write startup message
+    if let Ok(mut guard) = MIDI_LOGGER.lock() {
+        if let Some(logger) = guard.as_mut() {
+            let _ = logger.write_log("=== Battlestations MIDI Logger Started ===");
+        }
+    }
+    
     Ok(())
 }
 
@@ -124,9 +97,6 @@ pub fn log_midi_event(message: &str, bytes: Option<&[u8]>) -> anyhow::Result<()>
         
         logger.write_log(&full_message)
             .map_err(|e| anyhow::anyhow!("Failed to write to MIDI log: {}", e))?;
-        
-        // Also print to stderr for immediate feedback
-        eprintln!("MIDI: {}", full_message);
     }
     
     Ok(())
