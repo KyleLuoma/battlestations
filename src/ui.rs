@@ -568,15 +568,28 @@ pub fn draw_patch_selection(frame: &mut Frame<'_>, session: &Session) {
         ])));
     }
 
+    let mut block = Block::default()
+        .borders(Borders::ALL)
+        .title(title)
+        .title_style(theme.ui.panel_title.style())
+        .style(theme.ui.background.style())
+        .border_style(theme.ui.border.style());
+    
+    if session.set.view.ascii_borders {
+        block = block.border_set(ratatui::symbols::border::Set {
+            top_left: "+",
+            top_right: "+",
+            bottom_left: "+",
+            bottom_right: "+",
+            vertical_left: "|",
+            vertical_right: "|",
+            horizontal_top: "-",
+            horizontal_bottom: "-",
+        });
+    }
+
     let list = List::new(items)
-        .block(
-            Block::default()
-                .borders(Borders::ALL)
-                .title(title)
-                .title_style(theme.ui.panel_title.style())
-                .style(theme.ui.background.style())
-                .border_style(theme.ui.border.style())
-        )
+        .block(block)
         .style(theme.ui.set_item.style());
 
     // Highlight the selected item
