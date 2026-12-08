@@ -360,7 +360,11 @@ fn run(mut session: Session, set_path: PathBuf, settings_path: PathBuf) -> Resul
                                         #[cfg(feature = "midi")]
                                         {
                                             debug_log(&format!("[DEBUG] Sending program change: {} via {}", pc, session.patch_selection.current_device));
-                                            session.midi_output.send_program_change(pc);
+                                            // Look up device to get channel
+                                            if let Some(device) = device_service.get_device(&session.patch_selection.current_device) {
+                                                let pc_msg = midi::MidiOutputHelper::program_change(device.channel, pc);
+                                                let _ = session.midi_output.send(&pc_msg);
+                                            }
                                             session.active_patch = session.patch_selection.selected_patch_name();
                                         }
                                     }
@@ -373,7 +377,11 @@ fn run(mut session: Session, set_path: PathBuf, settings_path: PathBuf) -> Resul
                                 #[cfg(feature = "midi")]
                                 {
                                     debug_log(&format!("[DEBUG] Sending program change: {} via {}", pc, session.patch_selection.current_device));
-                                    session.midi_output.send_program_change(pc);
+                                    // Look up device to get channel
+                                    if let Some(device) = device_service.get_device(&session.patch_selection.current_device) {
+                                        let pc_msg = midi::MidiOutputHelper::program_change(device.channel, pc);
+                                        let _ = session.midi_output.send(&pc_msg);
+                                    }
                                     session.active_patch = session.patch_selection.selected_patch_name();
                                 }
                             }
