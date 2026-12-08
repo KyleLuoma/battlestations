@@ -72,31 +72,49 @@ fn main() -> Result<()> {
 
 /// Handle sending program change when song/arrangement changes
 fn handle_program_change_for_song(session: &mut Session, device_service: &MidiDeviceService) {
+    eprintln!("[DEBUG] handle_program_change_for_song called");
+    eprintln!("[DEBUG]   auto_program_change_on_load: {}", session.settings.midi.auto_program_change_on_load);
+    
     if !session.settings.midi.auto_program_change_on_load {
+        eprintln!("[DEBUG]   Returning: auto_program_change_on_load is disabled");
         return;
     }
 
     let arrangement = session.arrangement();
+    eprintln!("[DEBUG]   Current arrangement: id={}", arrangement.id);
+    eprintln!("[DEBUG]   Arrangement MIDI device: {:?}", arrangement.midi.device);
+    eprintln!("[DEBUG]   Arrangement MIDI auto_patch: {:?}", arrangement.midi.auto_patch);
+    eprintln!("[DEBUG]   Active device: {:?}", session.active_device);
+    eprintln!("[DEBUG]   Active patch: {:?}", session.active_patch);
     
     // Check if device or patch changed (legacy single-device mode)
     if !session.has_device_changed() && session.active_patch == arrangement.midi.auto_patch {
         // But still need to check if we have per-instrument patches to load
         if arrangement.midi.instrument_patches.is_empty() {
+            eprintln!("[DEBUG]   Returning: Nothing changed and no instrument patches");
             return;
         }
     }
 
+    eprintln!("[DEBUG]   Proceeding with program change...");
+
     // Legacy single-device program change (device + auto_patch)
     if let Some(ref device_id) = arrangement.midi.device {
+        eprintln!("[DEBUG]   Looking up device: {}", device_id);
         if let Some(device) = device_service.get_device(device_id) {
+            eprintln!("[DEBUG]   Found device: {} on channel {}", device.name, device.channel);
             // Look up patch
             if let Some(ref patch_name) = arrangement.midi.auto_patch {
+                eprintln!("[DEBUG]   Looking up patch: {}", patch_name);
                 if let Some(patch) = device_service.get_patch(device_id, patch_name) {
+                    eprintln!("[DEBUG]   Found patch: {} (program {})", patch.name, patch.program);
                     // Generate and send program change
                     #[cfg(feature = "midi")]
                     {
                         let pc_msg = midi::MidiOutputHelper::program_change(device.channel, patch.program);
+                        eprintln!("[DEBUG]   Logging program change...");
                         let _ = midi_logger::log_program_change(device.channel, patch.program, patch_name, &device.name);
+                        eprintln!("[DEBUG]   Sending MIDI message: {:?}", pc_msg);
                         if let Err(e) = session.midi_output.send(&pc_msg) {
                             eprintln!("Error sending program change to {}: {}", device.name, e);
                             let _ = midi_logger::log_midi_event(&format!("SEND_FAILED: {} - {}", device.name, e), None);
@@ -109,9 +127,17 @@ fn handle_program_change_for_song(session: &mut Session, device_service: &MidiDe
                     {
                         eprintln!("Program Change (MIDI disabled): {} on {}", patch_name, device.name);
                     }
+                } else {
+                    eprintln!("[DEBUG]   Patch '{}' not found on device '{}'", patch_name, device_id);
                 }
+            } else {
+                eprintln!("[DEBUG]   No auto_patch defined");
             }
+        } else {
+            eprintln!("[DEBUG]   Device '{}' not found", device_id);
         }
+    } else {
+        eprintln!("[DEBUG]   No MIDI device configured for this arrangement");
     }
 
     // Per-instrument MIDI configuration (new multi-device mode)

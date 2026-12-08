@@ -21,24 +21,65 @@ impl MidiLogger {
 }
 
 /// Initialize the MIDI logger
+/// Initialize the MIDI logger
 pub fn init() -> anyhow::Result<()> {
     eprintln!("[MIDI_LOGGER] Attempting to initialize...");
     
-    let log_path = "/var/log/battlestations-midi.log";
-    eprintln!("[MIDI_LOGGER] Log path: {}", log_path);
+    // Try /var/log first (requires root), fall back to home directory
+    let log_paths = vec![
+        "/var/log/battlestations-midi.log".to_string(),
+        dirs::home_dir()
+            .map(|p| p.join(".battlestations/midi.log").to_string_lossy().to_string())
+            .unwrap_or_else(|| "/tmp/battlestations-midi.log".to_string()),
+        "/tmp/battlestations-midi.log".to_string(),
+    ];
     
-    let file = OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(log_path)
-        .map_err(|e| {
-            eprintln!("[MIDI_LOGGER] Failed to open log file: {}", e);
-            anyhow::anyhow!("Failed to open MIDI log at {}: {}", log_path, e)
-        })?;
+    let mut log_path = String::new();
+    let mut file = None;
+    
+    for path in &log_paths {
+        eprintln!("[MIDI_LOGGER] Trying log path: {}", path);
+        
+        // Create parent directories if needed
+        if let Some(parent) = std::path::Path::new(path).parent() {
+            if parent.to_string_lossy() != "" && parent.to_string_lossy() != "/" {
+                let _ = std::fs::create_dir_all(parent);
+            }
+        }
+        
+        match OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(path)
+        {
+            Ok(f) => {
+                log_path = path.clone();
+                file = Some(f);
+                eprintln!("[MIDI_LOGGER] ✓ Using log path: {}", path);
+                break;
+            }
+            Err(e) => {
+                eprintln!("[MIDI_LOGGER] ✗ Failed to open {}: {}", path, e);
+            }
+        }
+    }
+    
+    let file = file.ok_or_else(|| {
+        anyhow::anyhow!("Failed to open MIDI log at any location")
+    })?;
 
-    eprintln!("[MIDI_LOGGER] Log file opened successfully");
+    eprintln!("[MIDI_LOGGER] Log file opened successfully at: {}", log_path);
+    eprintln!("[MIDI_LOGGER] Current user: {}", std::env::var("USER").unwrap_or_else(|_| "unknown".to_string()));
     
-    let logger = MidiLogger { log_file: file };
+    // Write a test message immediately to verify file I/O
+    let mut test_logger = MidiLogger { log_file: file };
+    test_logger.write_log("Logger initialization started").map_err(|e| {
+        eprintln!("[MIDI_LOGGER] Failed to write test message: {}", e);
+        anyhow::anyhow!("Failed to write test message: {}", e)
+    })?;
+    eprintln!("[MIDI_LOGGER] Test message written successfully");
+    
+    let logger = test_logger;
     {
         let mut global_logger = MIDI_LOGGER.lock().map_err(|e| {
             eprintln!("[MIDI_LOGGER] Failed to lock logger: {}", e);
@@ -56,7 +97,7 @@ pub fn init() -> anyhow::Result<()> {
             let result = logger.write_log("=== Battlestations MIDI Logger Started ===");
             match result {
                 Ok(_) => eprintln!("MIDI: === Battlestations MIDI Logger Started ==="),
-                Err(e) => eprintln!("MIDI_LOGGER] Failed to write startup message: {}", e),
+                Err(e) => eprintln!("[MIDI_LOGGER] Failed to write startup message: {}", e),
             }
         } else {
             eprintln!("[MIDI_LOGGER] WARNING: Logger is None after storing!");
