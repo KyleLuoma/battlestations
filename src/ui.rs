@@ -502,9 +502,9 @@ fn draw_settings_fullpage(frame: &mut Frame<'_>, session: &Session, area: Rect) 
 pub fn draw_patch_selection(frame: &mut Frame<'_>, session: &Session) {
     let area = frame.area();
     
-    // Create centered popup (50% width, 50% height)
-    let popup_width = (area.width / 2).max(40).min(area.width - 4);
-    let popup_height = (area.height / 2).max(10).min(area.height - 4);
+    // Create centered popup (60% width, 60% height)
+    let popup_width = (area.width * 3 / 5).max(50).min(area.width - 4);
+    let popup_height = (area.height * 3 / 5).max(12).min(area.height - 4);
     let popup_x = (area.width.saturating_sub(popup_width)) / 2;
     let popup_y = (area.height.saturating_sub(popup_height)) / 2;
     let popup_area = Rect {
@@ -517,27 +517,56 @@ pub fn draw_patch_selection(frame: &mut Frame<'_>, session: &Session) {
     let theme = &session.set.theme;
     let patch = &session.patch_selection;
 
-    // Build title
+    // Build title with device info
     let title = if patch.use_numeric {
         "Enter Program Number (0-127)".to_string()
     } else {
-        format!("Select Patch for: {}", patch.current_device)
+        format!("Select Patch - Device: {}", patch.current_device_name())
+    };
+
+    // Build device selector line (show all devices, highlight current)
+    let device_line = if patch.available_devices.len() > 1 {
+        let devices_str = patch.available_devices.iter()
+            .enumerate()
+            .map(|(i, (_, name))| {
+                if i == patch.current_device_index {
+                    format!("[{}]", name)
+                } else {
+                    format!(" {} ", name)
+                }
+            })
+            .collect::<Vec<_>>()
+            .join(" | ");
+        
+        format!("< {} >", devices_str)
+    } else {
+        format!("Device: {}", patch.current_device_name())
     };
 
     // Build list items or numeric display
-    let items: Vec<ListItem> = if patch.use_numeric {
+    let mut items: Vec<ListItem> = if patch.use_numeric {
         vec![
             ListItem::new(format!("Program: {}", patch.numeric_input.clone()))
         ]
     } else {
         patch.available_patches.iter()
             .enumerate()
-            .map(|(i, (name, pc))| {
+            .map(|(i, patch_info)| {
                 let prefix = if i == patch.selected_index { ">" } else { " " };
-                ListItem::new(format!("{} {} (PC: {})", prefix, name, pc))
+                ListItem::new(format!("{} {} (PC: {})", prefix, patch_info.name, patch_info.program))
             })
             .collect()
     };
+
+    // Insert device selector at top
+    if patch.available_devices.len() > 1 {
+        items.insert(0, ListItem::new(Line::from(vec![
+            Span::styled(
+                device_line.clone(),
+                theme.ui.selected.style().add_modifier(Modifier::BOLD),
+            )
+        ])));
+    }
 
     let list = List::new(items)
         .block(
@@ -562,15 +591,23 @@ pub fn draw_patch_selection(frame: &mut Frame<'_>, session: &Session) {
     if patch.use_numeric {
         frame.render_widget(list, popup_area);
     } else {
-        let mut list_state = ListState::default().with_selected(Some(patch.selected_index));
+        let highlight_index = if patch.available_devices.len() > 1 {
+            Some(patch.selected_index + 1)
+        } else {
+            Some(patch.selected_index)
+        };
+        
+        let mut list_state = ListState::default().with_selected(highlight_index);
         frame.render_stateful_widget(list, popup_area, &mut list_state);
     }
 
     // Render help text at bottom
     let help_text = if patch.use_numeric {
         "0-9: Input | Enter: Send | Esc: Cancel"
+    } else if patch.available_devices.len() > 1 {
+        "<>: Device | ^v: Patch | Enter: Select | 1-9: Quick Select | Esc: Cancel"
     } else {
-        "↑/↓: Navigate | Enter: Select | 1-9: Quick Select | Esc: Cancel"
+        "^v: Navigate | Enter: Select | 1-9: Quick Select | Esc: Cancel"
     };
     
     let help_area = Rect {

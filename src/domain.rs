@@ -33,6 +33,17 @@ pub struct Instrument {
     pub midi_device: Option<String>,
 }
 
+/// Effects configuration for an arrangement
+/// Specifies which effects to activate on USB/MIDI effects devices
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Effect {
+    /// Device identifier for the effects unit (e.g., "rp360x")
+    pub device: String,
+    /// Effect number to activate on this device
+    pub auto_effect: u8,
+}
+
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Song {
@@ -58,6 +69,9 @@ pub struct Arrangement {
     /// MIDI routing and device configuration for this arrangement
     #[serde(default)]
     pub midi: MidiRouting,
+    /// Effects configuration - activates specified effects on USB/MIDI effects devices
+    #[serde(default)]
+    pub effects: Vec<Effect>,
 }
 
 // Until device actions have a validated contract, nonempty actions must fail to load.

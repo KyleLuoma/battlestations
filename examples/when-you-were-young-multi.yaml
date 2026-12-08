@@ -18,6 +18,7 @@ arrangements:
     midi:
       # Optional: Primary device for backward compatibility
       # Can be used alongside instrument_patches
+      # Also used for manual patch selection (press 'M')
       device: roland-rd700
       auto_patch: "Strings"
       
@@ -34,6 +35,12 @@ arrangements:
       # Other MIDI features
       through_enabled: false
       arpeggiator_enabled: false
+    
+    # Effects Configuration - supports multiple devices
+    # When this arrangement is loaded, activate specified effects on each device
+    effects:
+      - device: rp360x
+        auto_effect: 4  # "Young" effect
     
     # Define all instruments played in this arrangement
     # Instruments have optional MIDI routing and color-coding

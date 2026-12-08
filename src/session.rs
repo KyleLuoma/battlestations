@@ -1,6 +1,7 @@
 use crate::domain::{Arrangement, Page, Set};
 use crate::settings::Settings;
 use crate::view_manager::ViewManager;
+use crate::midi_domain::PatchInfo;
 
 #[cfg(feature = "midi")]
 use crate::midi::MidiOutputPort;
@@ -26,10 +27,14 @@ pub enum Command {
 pub struct PatchSelectionState {
     /// Is patch selection mode active?
     pub is_active: bool,
-    /// Current device being configured
-    pub current_device: String,
-    /// Available patches for device: (name, program_number)
-    pub available_patches: Vec<(String, u8)>,
+    /// Available devices: (device_id, device_name)
+    pub available_devices: Vec<(String, String)>,
+    /// Current device index in available_devices
+    pub current_device_index: usize,
+    /// Patches for each device: device_id → [PatchInfo]
+    pub device_patches: std::collections::HashMap<String, Vec<PatchInfo>>,
+    /// Available patches for currently selected device
+    pub available_patches: Vec<PatchInfo>,
     /// Currently highlighted/selected patch index
     pub selected_index: usize,
     /// Numeric input mode (for devices without defined patches)
@@ -41,7 +46,9 @@ impl PatchSelectionState {
     pub fn new() -> Self {
         Self {
             is_active: false,
-            current_device: String::new(),
+            available_devices: Vec::new(),
+            current_device_index: 0,
+            device_patches: std::collections::HashMap::new(),
             available_patches: Vec::new(),
             selected_index: 0,
             numeric_input: String::new(),
@@ -49,17 +56,77 @@ impl PatchSelectionState {
         }
     }
 
-    pub fn open_for_device(&mut self, device_name: String, patches: Vec<(String, u8)>) {
+    pub fn open_for_devices(
+        &mut self,
+        devices: Vec<(String, String)>,
+        device_patches: std::collections::HashMap<String, Vec<PatchInfo>>,
+    ) {
         self.is_active = true;
-        self.current_device = device_name;
+        self.available_devices = devices;
+        self.current_device_index = 0;
+        self.device_patches = device_patches;
         self.selected_index = 0;
-        
-        if patches.is_empty() {
-            self.use_numeric = true;
-            self.numeric_input.clear();
+        self.numeric_input.clear();
+        self.update_patches_for_current_device();
+    }
+
+    pub fn open_for_device(&mut self, device_id: String, patches: Vec<PatchInfo>) {
+        // Legacy single-device mode - convert to multi-device
+        let mut device_patches = std::collections::HashMap::new();
+        device_patches.insert(device_id.clone(), patches);
+        self.open_for_devices(vec![(device_id, "Device".to_string())], device_patches);
+    }
+
+    fn update_patches_for_current_device(&mut self) {
+        if !self.available_devices.is_empty() {
+            let device_id = &self.available_devices[self.current_device_index].0;
+            self.available_patches = self
+                .device_patches
+                .get(device_id)
+                .cloned()
+                .unwrap_or_default();
+            self.selected_index = 0;
+            
+            if self.available_patches.is_empty() {
+                self.use_numeric = true;
+                self.numeric_input.clear();
+            } else {
+                self.use_numeric = false;
+            }
+        }
+    }
+
+    pub fn next_device(&mut self) {
+        if !self.available_devices.is_empty() {
+            self.current_device_index = (self.current_device_index + 1) % self.available_devices.len();
+            self.update_patches_for_current_device();
+        }
+    }
+
+    pub fn prev_device(&mut self) {
+        if !self.available_devices.is_empty() {
+            if self.current_device_index == 0 {
+                self.current_device_index = self.available_devices.len() - 1;
+            } else {
+                self.current_device_index -= 1;
+            }
+            self.update_patches_for_current_device();
+        }
+    }
+
+    pub fn current_device_id(&self) -> String {
+        if !self.available_devices.is_empty() {
+            self.available_devices[self.current_device_index].0.clone()
         } else {
-            self.use_numeric = false;
-            self.available_patches = patches;
+            String::new()
+        }
+    }
+
+    pub fn current_device_name(&self) -> String {
+        if !self.available_devices.is_empty() {
+            self.available_devices[self.current_device_index].1.clone()
+        } else {
+            String::new()
         }
     }
 
@@ -68,21 +135,11 @@ impl PatchSelectionState {
         self.numeric_input.clear();
     }
 
-    pub fn selected_patch(&self) -> Option<u8> {
-        if self.use_numeric {
-            self.numeric_input.parse::<u8>().ok()
-        } else if self.selected_index < self.available_patches.len() {
-            Some(self.available_patches[self.selected_index].1)
-        } else {
-            None
-        }
-    }
-
-    pub fn selected_patch_name(&self) -> Option<String> {
+    pub fn selected_patch_info(&self) -> Option<PatchInfo> {
         if self.use_numeric {
             None
         } else if self.selected_index < self.available_patches.len() {
-            Some(self.available_patches[self.selected_index].0.clone())
+            Some(self.available_patches[self.selected_index].clone())
         } else {
             None
         }

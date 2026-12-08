@@ -215,6 +215,31 @@ impl MidiOutputHelper {
         vec![status, controller & 0x7F, value & 0x7F]
     }
 
+    /// Format bank select + program change sequence
+    /// Some devices (like Roland RD-700) require bank selection before program change
+    /// Returns all bytes needed: [CC0 (MSB), CC32 (LSB), Program Change]
+    pub fn program_change_with_bank(channel: u8, bank_msb: u8, bank_lsb: u8, program: u8) -> Vec<u8> {
+        let mut bytes = Vec::new();
+        
+        // CC 0 (Bank Select MSB)
+        let cc_status = 0xB0 | (channel & 0x0F);
+        bytes.push(cc_status);
+        bytes.push(0x00);  // CC 0
+        bytes.push(bank_msb & 0x7F);
+        
+        // CC 32 (Bank Select LSB)
+        bytes.push(cc_status);
+        bytes.push(0x20);  // CC 32
+        bytes.push(bank_lsb & 0x7F);
+        
+        // Program Change
+        let pc_status = 0xC0 | (channel & 0x0F);
+        bytes.push(pc_status);
+        bytes.push(program & 0x7F);
+        
+        bytes
+    }
+
     /// Format a note on message
     /// Returns the bytes to send: [status, note, velocity]
     pub fn note_on(channel: u8, note: u8, velocity: u8) -> Vec<u8> {
@@ -277,10 +302,12 @@ impl MidiOutputPort {
         // Send device initialization sequence to wake up the MIDI interface
         // This ensures power is available on the MIDI Out connector
         let init_msg = MidiOutputHelper::device_initialization();
-        if let Err(e) = self.send(&init_msg) {
-            let _ = midi_logger::log_midi_event(&format!("DEVICE_INIT_FAILED: {}", e), None);
-        } else {
-            let _ = midi_logger::log_midi_event("DEVICE_INITIALIZATION: SysEx reset sent", Some(&init_msg));
+        if !init_msg.is_empty() {
+            if let Err(e) = self.send(&init_msg) {
+                let _ = midi_logger::log_midi_event(&format!("DEVICE_INIT_FAILED: {}", e), None);
+            } else {
+                let _ = midi_logger::log_midi_event("DEVICE_INITIALIZATION: SysEx reset sent", Some(&init_msg));
+            }
         }
         Ok(())
     }

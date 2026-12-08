@@ -33,7 +33,11 @@ impl MidiDeviceService {
         }
 
         let mut devices = HashMap::new();
-        for device in file.devices {
+        for mut device in file.devices {
+            // Convert YAML channel (1-16) to MIDI protocol channel (0-15)
+            if device.channel > 0 {
+                device.channel = device.channel - 1;
+            }
             if devices.insert(device.id.clone(), device).is_some() {
                 return Err(anyhow!("duplicate device id"));
             }
