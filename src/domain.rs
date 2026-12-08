@@ -1,7 +1,20 @@
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::theme::Theme;
 use crate::midi_domain::MidiRouting;
+
+fn deserialize_actions<'de, D>(deserializer: D) -> Result<Vec<NeverAction>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let actions = Vec::<serde_json::Value>::deserialize(deserializer)?;
+    if !actions.is_empty() {
+        return Err(serde::de::Error::custom(
+            "actions are not supported (placeholder for future feature)",
+        ));
+    }
+    Ok(Vec::new())
+}
 
 /// Instrument definition for multi-instrument arrangements
 /// Represents a playable instrument within an arrangement, with optional MIDI routing
@@ -36,7 +49,7 @@ pub struct Arrangement {
     pub id: String,
     pub role: String,
     pub pages: Vec<Page>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_actions")]
     pub actions: Vec<NeverAction>,
     /// All instruments played in this arrangement
     /// If empty, arrangement uses legacy single-device MIDI routing only

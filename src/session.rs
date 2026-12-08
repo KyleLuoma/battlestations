@@ -1,4 +1,5 @@
 use crate::domain::{Arrangement, Page, Set};
+use crate::settings::Settings;
 use crate::view_manager::ViewManager;
 
 #[derive(Clone, Copy, Debug)]
@@ -10,26 +11,51 @@ pub enum Command {
     ToggleCard,
     PreviousView,
     NextView,
+    OpenSettings,
+    CloseSettings,
 }
 
 pub struct Session {
     pub set: Set,
+    pub settings: Settings,
     pub song: usize,
     pub page: usize,
     pub display_page_offset: u16,  // For scrolling within long pages when card is expanded
     pub card_expanded: bool,
+    pub settings_open: bool,
     pub view_manager: ViewManager,
+    pub active_device: Option<String>,  // Currently active MIDI device ID
+    pub active_patch: Option<String>,   // Currently active patch name
 }
 
 impl Session {
     pub fn new(set: Set) -> Self {
         Self {
             set,
+            settings: Settings::default(),
             song: 0,
             page: 0,
             display_page_offset: 0,
             card_expanded: false,
+            settings_open: false,
             view_manager: ViewManager::new(),
+            active_device: None,
+            active_patch: None,
+        }
+    }
+
+    pub fn new_with_settings(set: Set, settings: Settings) -> Self {
+        Self {
+            set,
+            settings,
+            song: 0,
+            page: 0,
+            display_page_offset: 0,
+            card_expanded: false,
+            settings_open: false,
+            view_manager: ViewManager::new(),
+            active_device: None,
+            active_patch: None,
         }
     }
 
@@ -42,8 +68,28 @@ impl Session {
         &self.arrangement().pages[self.page]
     }
 
+    /// Update active device and patch from current arrangement's MIDI routing
+    pub fn update_active_device(&mut self) {
+        let device = self.arrangement().midi.device.clone();
+        let patch = self.arrangement().midi.auto_patch.clone();
+        self.active_device = device;
+        self.active_patch = patch;
+    }
+
+    /// Check if the MIDI device has changed from the previously active device
+    pub fn has_device_changed(&self) -> bool {
+        let arrangement = self.arrangement();
+        arrangement.midi.device != self.active_device
+    }
+
     pub fn apply(&mut self, command: Command) {
         match command {
+            Command::OpenSettings => {
+                self.settings_open = true;
+            }
+            Command::CloseSettings => {
+                self.settings_open = false;
+            }
             Command::PreviousSong if self.song > 0 => {
                 self.song -= 1;
                 self.page = 0;

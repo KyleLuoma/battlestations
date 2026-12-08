@@ -7,6 +7,7 @@ mod midi;
 mod midi_domain;
 mod midi_service;
 mod session;
+mod settings;
 mod theme;
 mod ui;
 mod view_manager;
@@ -24,7 +25,9 @@ use ratatui::{Terminal, backend::CrosstermBackend};
 
 use crate::{
     generation::Generation,
+    midi_service::MidiDeviceService,
     session::{Command, Session},
+    settings::Settings,
 };
 
 fn main() -> Result<()> {
@@ -37,10 +40,57 @@ fn main() -> Result<()> {
         bail!("usage: battlestations [set.yaml]");
     }
     let set = config::load_set(&path)?;
-    run(Session::new(set), path).context("running the terminal interface")
+    
+    // Load settings from default location
+    let settings_path = dirs::config_dir()
+        .unwrap_or_else(|| PathBuf::from("."))
+        .join("battlestations/settings.yaml");
+    let settings = Settings::load_or_default(&settings_path).unwrap_or_default();
+    
+    run(Session::new_with_settings(set, settings), path, settings_path)
+        .context("running the terminal interface")
 }
 
-fn run(mut session: Session, set_path: PathBuf) -> Result<()> {
+/// Handle sending program change when song/arrangement changes
+fn handle_program_change_for_song(session: &mut Session, device_service: &MidiDeviceService) {
+    if !session.settings.midi.auto_program_change_on_load {
+        return;
+    }
+
+    let arrangement = session.arrangement();
+    
+    // Check if device or patch changed
+    if !session.has_device_changed() && session.active_patch == arrangement.midi.auto_patch {
+        return;
+    }
+
+    // Look up device info
+    if let Some(ref device_id) = arrangement.midi.device {
+        if let Some(device) = device_service.get_device(device_id) {
+            // Look up patch
+            if let Some(ref patch_name) = arrangement.midi.auto_patch {
+                if let Some(_patch) = device_service.get_patch(device_id, patch_name) {
+                    // Generate and send program change
+                    #[cfg(feature = "midi")]
+                    {
+                        let _pc_msg = midi::MidiOutputHelper::program_change(device.channel, _patch.program);
+                        eprintln!("Program Change: {} on {}, channel {} -> program {}", 
+                                 patch_name, device.name, device.channel, _patch.program);
+                    }
+                    #[cfg(not(feature = "midi"))]
+                    {
+                        eprintln!("Program Change (MIDI disabled): {} on {}", patch_name, device.name);
+                    }
+                }
+            }
+        }
+    }
+
+    // Update active tracking
+    session.update_active_device();
+}
+
+fn run(mut session: Session, set_path: PathBuf, settings_path: PathBuf) -> Result<()> {
     enable_raw_mode().context("enabling raw terminal mode")?;
     if let Err(error) = execute!(io::stdout(), EnterAlternateScreen) {
         disable_raw_mode().context("restoring terminal after alternate-screen failure")?;
@@ -51,6 +101,9 @@ fn run(mut session: Session, set_path: PathBuf) -> Result<()> {
         let mut generation: Option<Generation> = None;
         let mut redraw = true;
 
+        // Initialize MIDI device service
+        let device_service = MidiDeviceService::new();
+        
         // Attempt to initialize MIDI input (non-critical if it fails)
         #[cfg(feature = "midi")]
         let midi_handler = midi::MidiHandler::new().ok();
@@ -109,6 +162,8 @@ fn run(mut session: Session, set_path: PathBuf) -> Result<()> {
                     continue;
                 }
                 let command = match key.code {
+                    // Handle settings close first, before general exit
+                    KeyCode::Esc if session.settings_open => Some(Command::CloseSettings),
                     KeyCode::Char('q') | KeyCode::Esc => break,
                     KeyCode::Char('g') => {
                         generation = Some(Generation::new());
@@ -150,6 +205,13 @@ fn run(mut session: Session, set_path: PathBuf) -> Result<()> {
                         }
                         None
                     }
+                    KeyCode::Char('s') if !session.settings_open => Some(Command::OpenSettings),
+                    KeyCode::Char(' ') if session.settings_open => {
+                        // Toggle the auto program change setting
+                        session.settings.midi.auto_program_change_on_load = !session.settings.midi.auto_program_change_on_load;
+                        let _ = session.settings.save(&settings_path);
+                        None
+                    }
                     KeyCode::Enter if key.kind == KeyEventKind::Press => Some(Command::ToggleCard),
                     KeyCode::PageUp => Some(Command::PreviousPage),
                     KeyCode::PageDown => Some(Command::NextPage),
@@ -164,6 +226,11 @@ fn run(mut session: Session, set_path: PathBuf) -> Result<()> {
                 };
                 if let Some(command) = command {
                     session.apply(command);
+                    
+                    // Handle program changes for song/arrangement navigation
+                    if matches!(command, Command::NextSong | Command::PreviousSong | Command::NextPage | Command::PreviousPage) {
+                        handle_program_change_for_song(&mut session, &device_service);
+                    }
                 }
             } else {
                 redraw = true;

@@ -1,0 +1,7 @@
+schema_version: 1
+midi:
+  # Automatically send program change to MIDI device when loading a song
+  # If true, when you switch songs, the app will send the program change defined
+  # in the song card's midi.auto_patch setting
+  # If false, program changes must be triggered manually
+  auto_program_change_on_load: false

@@ -25,7 +25,7 @@ arrangements:
         midi_device: roland-rd700
     
     pages:
-      - id: intro-verse
+      - id: full-song
         sections:
           - type: chord_chart
             title: "Intro"
@@ -52,9 +52,7 @@ arrangements:
               - "Em                Am"
               - "Em                Am"
               - "Em                Am"
-      
-      - id: pre-chorus-chorus
-        sections:
+
           - type: lyrics
             title: "Pre-Chorus"
             instruments: ["guitar", "microkorg"]
@@ -80,8 +78,6 @@ arrangements:
               - "F        Bb  F  C  Bb  F  C"
               - "F        Bb  F  C  Bb  F  C"
       
-      - id: verse2-bridge
-        sections:
           - type: lyrics
             title: "Verse 2"
             instruments: ["guitar"]
@@ -116,8 +112,6 @@ arrangements:
               - "Dm  Bb  F"
               - "Dm  Bb  F"
       
-      - id: final-chorus-outro
-        sections:
           - type: lyrics
             title: "Final Chorus"
             instruments: ["rd700"]

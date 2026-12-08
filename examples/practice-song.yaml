@@ -1,24 +1,33 @@
+# Minimal practice song for testing and AI card generation
 schema_version: 1
 id: example.practice
 title: Practice Song
-artist: Example
+artist: Example Artist
 arrangements:
   - id: keys
-    role: keys
+    role: Keyboard
     pages:
       - id: verse
         sections:
           - type: chord_chart
-            title: Example progression
+            title: Verse
             content:
               - "| Am | F | C | G |"
-          - type: cue
-            title: Notes
+          - type: lyrics
+            title: Lyrics
             content:
-              - "Watch the band for the transition."
+              - "Example verse lyrics"
       - id: chorus
         sections:
           - type: synth_patch
             title: Patch note
             content:
-              - "Choose a suitable sound before playing."
+              - "Example synth patch info"
+          - type: chord_chart
+            title: Chorus
+            content:
+              - "| C | F | G | C |"
+          - type: lyrics
+            title: Chorus Lyrics
+            content:
+              - "Example chorus lyrics"

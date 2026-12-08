@@ -49,6 +49,16 @@ impl MidiDeviceService {
         }
     }
 
+    /// Create a new device service, loading from default location if available
+    pub fn new() -> Self {
+        // Try to load from default location
+        let default_path = dirs::config_dir()
+            .unwrap_or_else(|| std::path::PathBuf::from("."))
+            .join("battlestations/midi-devices.yaml");
+        
+        Self::from_file(&default_path).unwrap_or_else(|_| Self::empty())
+    }
+
     /// Get a device by ID
     pub fn get_device(&self, id: &str) -> Option<&MidiDevice> {
         self.devices.get(id)

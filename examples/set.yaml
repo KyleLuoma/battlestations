@@ -24,6 +24,8 @@ entries:
   arrangement: keys
 - song: Hangingaround.yaml
   arrangement: keyboard
+- song: when-you-were-young-multi.yaml
+  arrangement: lead-full
 
 # Multi-instrument arrangements (single entry with multiple instruments per song):
 # To add a multi-instrument song, create a song YAML with instruments defined in the arrangement:
