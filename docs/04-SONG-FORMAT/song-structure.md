@@ -110,19 +110,102 @@ instruments:
 #### `midi` (optional) - MIDI Configuration
 Arrangement-level MIDI routing and program change configuration.
 
+Supports both single-device (legacy) and multi-instrument patch configuration:
+
+**Single Device Mode** (Legacy - Still Supported):
 ```yaml
 midi:
   device: rd700
   auto_patch: "Piano"
-  secondary_devices: []
-  through_enabled: false
+```
+
+**Multi-Instrument Mode** (Recommended for Multiple Instruments):
+```yaml
+midi:
+  instrument_patches:
+    - instrument_id: keyboard
+      device: rd700
+      auto_patch: "Grand Piano"
+    - instrument_id: synth
+      device: korg-microkorg
+      auto_patch: "Pad"
+```
+
+**All Options**:
+```yaml
+midi:
+  # Legacy configuration (single device - optional)
+  device: rd700                    # Primary MIDI device ID
+  auto_patch: "Piano"              # Patch to load automatically
+  
+  # Multi-instrument configuration (recommended - optional)
+  instrument_patches:              # Per-instrument patch mapping
+    - instrument_id: keyboard      # Must match instruments[].id
+      device: rd700                # Device ID from midi-devices.yaml
+      auto_patch: "Grand Piano"    # Patch name on that device
+    - instrument_id: synth
+      device: korg-microkorg
+      auto_patch: "Pad"
+  
+  # Other MIDI features
+  secondary_devices: []            # Additional devices (future use)
+  through_enabled: false           # MIDI input passthrough (Phase 4+)
+  arpeggiator_enabled: false       # Enable arpeggiator (Phase 5+)
 ```
 
 **MIDI Fields:**
-- **device**: Primary MIDI device ID (from midi-devices.yaml)
-- **auto_patch**: Patch name to load when entering this arrangement (triggers program change)
-- **secondary_devices**: List of secondary device IDs
-- **through_enabled**: Enable MIDI input passthrough (Phase 4+)
+
+- **device** (optional): Primary MIDI device ID (from midi-devices.yaml). Legacy mode for single device.
+  
+- **auto_patch** (optional): Patch name to load when entering this arrangement. Used with **device** for single-device mode.
+  
+- **instrument_patches** (optional): Array of per-instrument MIDI configuration. **NEW in Phase 2.5**
+  - **instrument_id**: Must match an ID from the arrangement's `instruments[]` array
+  - **device**: Device ID from midi-devices.yaml
+  - **auto_patch**: Patch name to load on that device
+  - Each entry sends a separate MIDI Program Change when the arrangement loads
+  
+- **secondary_devices** (optional): List of secondary device IDs (future use)
+  
+- **through_enabled** (optional): Enable MIDI input passthrough (Phase 4+)
+  
+- **arpeggiator_enabled** (optional): Enable arpeggiator (Phase 5+)
+
+**Usage Notes:**
+
+- If both `device`/`auto_patch` and `instrument_patches` are specified, **both execute**
+- Use `device`/`auto_patch` for single-instrument arrangements
+- Use `instrument_patches` for multi-instrument arrangements
+- All patches load **simultaneously** when you navigate to the arrangement
+- Requires "Auto Program Change on Song Load" enabled in settings (Tab menu)
+- If a device or patch is not found, the PC is skipped (logged to console)
+
+**Example: Multi-Instrument Song** (Recommended):
+```yaml
+arrangements:
+  - id: full-performance
+    role: "Guitar + Keyboard + Synth"
+    
+    instruments:
+      - id: guitar
+        name: "Guitar"
+      - id: keyboard
+        name: "Roland RD-700"
+        midi_device: rd700
+      - id: synth
+        name: "Korg microKorg"
+        midi_device: korg-microkorg
+    
+    # Multi-instrument MIDI configuration
+    midi:
+      instrument_patches:
+        - instrument_id: keyboard
+          device: rd700
+          auto_patch: "Strings"
+        - instrument_id: synth
+          device: korg-microkorg
+          auto_patch: "Pad"
+```
 
 #### `pages` (required)
 List of pages in this arrangement. At least one page required.
@@ -216,77 +299,128 @@ content:
 
 ---
 
-## Complete Example: Multi-Instrument Song
+## Complete Example: Multi-Instrument Song with Per-Instrument MIDI
+
+This example demonstrates the recommended pattern for multi-instrument performances where each instrument loads its own patch automatically:
 
 ```yaml
 schema_version: 1
-id: example-song
-title: "Example Song"
-artist: "Example Artist"
+id: when-you-were-young
+title: "When You Were Young"
+artist: "The Killers"
 
 arrangements:
-  - id: full-performance
-    role: "Keyboard + Synth (Full Performance)"
+  - id: lead-full
+    role: "Guitar + Keyboard + Synth (Full Performance)"
     
     # Define all instruments in this arrangement
     instruments:
+      - id: guitar
+        name: "Acoustic Guitar"
+        color: "#FF8C00"           # Orange
+        # Acoustic - no MIDI needed
+      
       - id: keyboard
         name: "Roland RD-700"
-        color: "#FF1493"      # Deep pink
+        color: "#FF1493"           # Deep pink
         midi_device: rd700
       
       - id: synth
         name: "Korg microKorg"
-        color: "#00BFFF"      # Deep sky blue
+        color: "#00BFFF"           # Deep sky blue
         midi_device: korg-microkorg
     
-    # MIDI configuration
+    # MIDI configuration - Per-instrument patches load automatically
     midi:
+      # Optional: Primary device (backward compatible)
       device: rd700
-      auto_patch: "Grand Piano"
+      auto_patch: "Strings"
+      
+      # NEW: Each instrument gets its own patch
+      instrument_patches:
+        - instrument_id: keyboard
+          device: rd700
+          auto_patch: "Strings"
+        - instrument_id: synth
+          device: korg-microkorg
+          auto_patch: "Pad"
     
-    # Arrangement content
+    # Arrangement content with instrument switching
     pages:
-      - id: verse-chorus
+      - id: full-song
         sections:
-          # Intro - keyboard only
+          # Intro - guitar only
           - type: chord_chart
             title: "Intro"
-            instruments: ["keyboard"]
+            instruments: ["guitar"]
             content:
               - "Em   Am"
               - "Em   Am"
           
-          # Verse - both instruments
+          # Verse - guitar and synth
           - type: lyrics
             title: "Verse 1"
-            instruments: ["keyboard", "synth"]
+            instruments: ["guitar", "synth"]
             content:
-              - "Line 1 of verse"
-              - "Line 2 of verse"
+              - "You sit there in your heartache"
+              - "Waiting on some beautiful boy to"
+              - "To save you from your ways"
           
-          # Chorus - synth takes over
+          # Chorus - keyboard takes the lead
           - type: lyrics
             title: "Chorus"
-            instruments: ["synth"]
-            content:
-              - "Line 1 of chorus"
-              - "Line 2 of chorus"
-          
-          # Bridge - back to keyboard
-          - type: lyrics
-            title: "Bridge"
             instruments: ["keyboard"]
             content:
-              - "Bridge line 1"
-              - "Bridge line 2"
+              - "If you ever were alone"
+              - "Forget about it now"
+              - "'Cause everybody knows"
+          
+          # Verse 2 - back to guitar and synth
+          - type: lyrics
+            title: "Verse 2"
+            instruments: ["guitar", "synth"]
+            content:
+              - "And God rest your soul"
+              - "I loved you so much"
+          
+          # Bridge - all three instruments
+          - type: lyrics
+            title: "Bridge"
+            instruments: ["guitar", "keyboard", "synth"]
+            content:
+              - "Oh, and what did you think"
+              - "I would say to that?"
+```
+
+**Key Features Demonstrated:**
+- ✓ Three instruments with different roles
+- ✓ Acoustic guitar (no MIDI)
+- ✓ Each MIDI instrument gets its own patch via `instrument_patches`
+- ✓ Sections specify which instruments are playing
+- ✓ Patches load automatically when arrangement is selected
+- ✓ Backward compatible (old `device`/`auto_patch` still works)
+
+**When You Navigate to This Song:**
+```
+System loads "lead-full" arrangement
+  ↓
+System sees instrument_patches[] array
+  ↓
+Sends Program Change for keyboard → "Strings" (program 48)
+Sends Program Change for synth → "Pad" (program 25)
+  ↓
+Console output:
+  Program Change (keyboard): Strings on Roland RD-700, channel 0 → program 48
+  Program Change (synth): Pad on Korg microKorg, channel 1 → program 25
+  ↓
+Both instruments ready to play!
 ```
 
 ---
 
-## Single-Instrument Example
+## Legacy Example: Single-Instrument Song
 
-For simpler songs without instrument changes:
+For simpler songs without instrument changes or with only one MIDI device:
 
 ```yaml
 schema_version: 1
@@ -295,8 +429,19 @@ title: "Simple Song"
 artist: "Simple Artist"
 
 arrangements:
-  - id: basic
-    role: "Rhythm Guitar"
+  - id: keyboard-version
+    role: "Keyboard"
+    
+    instruments:
+      - id: keyboard
+        name: "Roland RD-700"
+        midi_device: rd700
+    
+    # Simple MIDI configuration (legacy single-device mode)
+    midi:
+      device: rd700
+      auto_patch: "Grand Piano"
+    
     pages:
       - id: full-song
         sections:
@@ -596,6 +741,25 @@ pages:
 - Section types must match allowed values
 - Device references must match device IDs in midi-devices.yaml
 
+### MIDI Validation
+
+**Legacy Mode** (`device` + `auto_patch`):
+- If `device` is set, it must exist in midi-devices.yaml
+- If `auto_patch` is set, it must exist on the device
+- Both can be set independently
+
+**Multi-Instrument Mode** (`instrument_patches`):
+- Each `instrument_id` must match an ID in the arrangement's `instruments[]`
+- Each `device` must exist in midi-devices.yaml
+- Each `auto_patch` must exist on that device
+- Duplicate `instrument_id` values not allowed
+- Empty array is valid (no patches load)
+
+**Mixed Mode** (both `device`/`auto_patch` and `instrument_patches`):
+- Both configurations are valid
+- Both execute when arrangement loads
+- Legacy config executes first, then per-instrument patches
+
 ---
 
 ## Troubleshooting
@@ -606,6 +770,7 @@ pages:
 1. Check `midi-devices.yaml` has device with matching ID
 2. Check spelling (case-sensitive)
 3. Verify device is in same directory or correct path
+4. If using `instrument_patches`, verify device in that array matches
 
 ### "Patch not found: Piano"
 **Problem**: Song references patch that device doesn't have
@@ -613,15 +778,24 @@ pages:
 1. Check device has patch with exact name
 2. Patch names are case-sensitive
 3. Verify patch key matches device.patches in YAML
+4. If using `instrument_patches`, verify patch exists on the right device
 
 ### No Program Change Sent
 **Problem**: Settings enabled, MIDI connected, but no sound change
 **Solution**:
-1. Check `midi.device` is set in arrangement
-2. Check `midi.auto_patch` is set
-3. Enable logging: `RUST_LOG=debug`
-4. Check MIDI monitor for messages
-5. Verify device MIDI channel matches
+1. Check `midi.device` is set (legacy mode) OR `midi.instrument_patches` populated (multi-instrument)
+2. Check `midi.auto_patch` is set for each patch entry
+3. Enable auto program change: Tab → Toggle "Auto Program Change on Song Load"
+4. Enable logging: `RUST_LOG=debug`
+5. Check MIDI monitor for messages
+6. Verify device MIDI channel matches
+
+### "Invalid arrangement: instrument_id references unknown instrument"
+**Problem**: `instrument_patches` references instrument that doesn't exist
+**Solution**:
+1. Check `instrument_id` matches exactly (case-sensitive)
+2. Verify ID exists in arrangement's `instruments[]` array
+3. Add instrument to `instruments[]` if needed
 
 ### Instruments Not Showing Colors
 **Problem**: Sections have instruments but no colors appear
@@ -631,10 +805,20 @@ pages:
 3. Section's `instruments` field references correct IDs
 4. Verify terminal supports colors
 
+### Only One Instrument Getting Patch
+**Problem**: Using `instrument_patches` but only one device receives PC
+**Solution**:
+1. Verify all entries in `instrument_patches` are configured correctly
+2. Check MIDI console output for all patches
+3. Verify each device is on correct MIDI channel
+4. Check midi-devices.yaml has all devices configured
+
 ---
 
 ## See Also
 
+- [MIDI Integration Guide](midi-integration-guide.md) - How MIDI program changes work
+- [Multi-Instrument MIDI Configuration](multi-instrument-midi-configuration.md) - Design and implementation details
 - [MIDI Device Configuration](device-configuration.md) - Device setup and patch mapping
 - [Settings Guide](../02-USER-GUIDE/settings.md) - Enable auto program change
 - [Navigation Guide](../02-USER-GUIDE/navigation.md) - How to navigate songs
@@ -642,4 +826,6 @@ pages:
 
 ---
 
-**Last Updated**: 2024-12-07
+**Last Updated**: 2024-12-07  
+**Latest Changes**: Added multi-instrument MIDI patch configuration documentation
+
