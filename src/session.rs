@@ -13,6 +13,7 @@ pub enum Command {
     NextView,
     OpenSettings,
     CloseSettings,
+    ResendProgramChange,
 }
 
 pub struct Session {

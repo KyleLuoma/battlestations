@@ -235,6 +235,7 @@ fn run(mut session: Session, set_path: PathBuf, settings_path: PathBuf) -> Resul
                         None
                     }
                     KeyCode::Char('s') if !session.settings_open => Some(Command::OpenSettings),
+                    KeyCode::Char('p') if !session.settings_open => Some(Command::ResendProgramChange),
                     KeyCode::Char(' ') if session.settings_open => {
                         // Toggle the auto program change setting
                         session.settings.midi.auto_program_change_on_load = !session.settings.midi.auto_program_change_on_load;
@@ -257,7 +258,7 @@ fn run(mut session: Session, set_path: PathBuf, settings_path: PathBuf) -> Resul
                     session.apply(command);
                     
                     // Handle program changes for song/arrangement navigation
-                    if matches!(command, Command::NextSong | Command::PreviousSong | Command::NextPage | Command::PreviousPage) {
+                    if matches!(command, Command::NextSong | Command::PreviousSong | Command::NextPage | Command::PreviousPage | Command::ResendProgramChange) {
                         handle_program_change_for_song(&mut session, &device_service);
                     }
                 }

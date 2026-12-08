@@ -206,6 +206,12 @@ pub fn draw(frame: &mut Frame<'_>, session: &mut Session) {
         return;
     }
 
+    // If settings is open, render full-page settings view instead of normal view
+    if session.settings_open {
+        draw_settings_fullpage(frame, session, area);
+        return;
+    }
+
     let border_type = if session.set.view.ascii_borders {
         BorderType::Plain
     } else {
@@ -390,65 +396,93 @@ pub fn draw(frame: &mut Frame<'_>, session: &mut Session) {
         );
     }
 
-    if session.settings_open {
-        draw_settings(frame, session, theme);
-    } else {
-        frame.render_widget(
-            Paragraph::new(
-                "Up/Down: song  PgUp/PgDn: page  Left/Right: scroll  Tab: view  g: generate  Enter: toggle set  s: settings  q: quit",
-            )
-            .style(theme.ui.footer.style()),
-            vertical[2],
-        );
-    }
+    frame.render_widget(
+        Paragraph::new(
+            "Up/Down: song  PgUp/PgDn: page  Left/Right: scroll  Tab: view  g: generate  Enter: toggle set  p: resend MIDI  s: settings  q: quit",
+        )
+        .style(theme.ui.footer.style()),
+        vertical[2],
+    );
 }
 
-fn draw_settings(frame: &mut Frame<'_>, session: &Session, theme: &crate::theme::Theme) {
-    let area = frame.area();
-    let settings_height = 15.min(area.height - 2);
-    let settings_width = 60.min(area.width - 4);
+fn draw_settings_fullpage(frame: &mut Frame<'_>, session: &Session, area: Rect) {
+    let theme = &session.set.theme;
     
-    let popup_x = (area.width.saturating_sub(settings_width)) / 2;
-    let popup_y = (area.height.saturating_sub(settings_height)) / 2;
-    let popup = ratatui::layout::Rect::new(popup_x, popup_y, settings_width, settings_height);
-
-    // Draw background
-    frame.render_widget(
-        ratatui::widgets::Block::default()
-            .style(theme.ui.background.style())
-            .borders(ratatui::widgets::Borders::ALL)
-            .title("SETTINGS")
-            .border_style(theme.ui.border.style()),
-        popup,
-    );
-
-    let inner = ratatui::layout::Rect {
-        x: popup.x + 1,
-        y: popup.y + 1,
-        width: popup.width.saturating_sub(2),
-        height: popup.height.saturating_sub(2),
+    let border_type = if session.set.view.ascii_borders {
+        BorderType::Plain
+    } else {
+        BorderType::Rounded
     };
-
+    
+    let block = |title: String, title_style: Style| {
+        let mut b = Block::default()
+            .title(title)
+            .title_style(title_style)
+            .borders(Borders::ALL)
+            .border_style(theme.ui.border.style());
+        if session.set.view.ascii_borders {
+            b = b.border_set(ratatui::symbols::border::Set {
+                top_left: "+",
+                top_right: "+",
+                bottom_left: "+",
+                bottom_right: "+",
+                vertical_left: "|",
+                vertical_right: "|",
+                horizontal_top: "-",
+                horizontal_bottom: "-",
+            })
+        } else {
+            b = b.border_type(border_type)
+        }
+        b
+    };
+    
+    let vertical = Layout::default()
+        .direction(Direction::Vertical)
+        .constraints([
+            Constraint::Length(3),
+            Constraint::Min(6),
+            Constraint::Length(2),
+        ])
+        .split(area);
+    
+    // Header
+    frame.render_widget(
+        Paragraph::new("SETTINGS")
+            .style(theme.ui.header.style())
+            .block(block(" Battlestations ".into(), theme.ui.panel_title.style())),
+        vertical[0],
+    );
+    
+    // Settings content
     let content = vec![
-        "MIDI Options".to_string(),
-        "".to_string(),
-        format!(
-            "Auto Program Change on Load: {}",
+        Line::from(""),
+        Line::from(Span::styled("MIDI Options", Style::default().add_modifier(Modifier::BOLD))),
+        Line::from(""),
+        Line::from(format!(
+            "Auto Program Change on Song Load: {}",
             if session.settings.midi.auto_program_change_on_load {
                 "[ON]"
             } else {
                 "[OFF]"
             }
-        ),
-        "".to_string(),
-        "[Space] Toggle   [Esc] Close".to_string(),
+        )),
+        Line::from(""),
+        Line::from(Span::styled("  Press Space to toggle the setting above", Style::default().add_modifier(Modifier::DIM))),
     ];
-
-    let text = content.join("\n");
+    
     frame.render_widget(
-        ratatui::widgets::Paragraph::new(text)
-            .style(theme.ui.section_content.style()),
-        inner,
+        Paragraph::new(content)
+            .style(theme.ui.section_content.style())
+            .block(block(" Options ".into(), theme.ui.card_title.style())),
+        vertical[1],
+    );
+    
+    // Footer with instructions
+    frame.render_widget(
+        Paragraph::new("[Space] Toggle   [Esc] Close   [q] Quit")
+            .style(theme.ui.footer.style()),
+        vertical[2],
     );
 }
 
