@@ -34,6 +34,12 @@ devices:
         bank_msb: 0
         bank_lsb: 0
         description: "Classic organ"
+      Strings:
+        name: "Strings"
+        program: 48
+        bank_msb: 0
+        bank_lsb: 0
+        description: "String ensemble patch"
 
   - id: korg-microkorg
     name: "Korg microKorg"
@@ -51,6 +57,10 @@ devices:
         name: "Lead"
         program: 20
         description: "Bright lead synthesizer"
+      Pad:
+        name: "Pad"
+        program: 32
+        description: "Soft pad sound"
 
   - id: fm7-baudgirl
     name: "FM-7 (Baudgirl Firmware)"

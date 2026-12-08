@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 
 use crate::session::Command;
+use crate::midi_logger;
 
 /// MIDI note numbers and control messages that map to application commands
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -185,6 +186,25 @@ impl MidiHandler {
 pub struct MidiOutputHelper;
 
 impl MidiOutputHelper {
+    /// System Exclusive reset message to wake up MIDI devices
+    /// This initializes the MIDI interface and ensures power is available on MIDI Out
+    pub fn device_initialization() -> Vec<u8> {
+        // SysEx Reset: F0 7E 7F 09 01 F7
+        // F0 = SysEx Start
+        // 7E = Non-realtime
+        // 7F = All devices
+        // 09 = General Information
+        // 01 = Identity Reply Request
+        // F7 = SysEx End
+        vec![0xF0, 0x7E, 0x7F, 0x09, 0x01, 0xF7]
+    }
+
+    /// All notes off message to ensure clean state
+    pub fn all_notes_off(channel: u8) -> Vec<u8> {
+        let status = 0xB0 | (channel & 0x0F);
+        vec![status, 0x7B, 0x00]  // CC 123, value 0
+    }
+
     /// Format a program change message for a device
     /// Returns the bytes to send: [status, program]
     pub fn program_change(channel: u8, program: u8) -> Vec<u8> {
@@ -235,18 +255,39 @@ impl MidiOutputPort {
     pub fn connect(&mut self, port_name: &str) -> Result<()> {
         let midi_out = MidiOutput::new("battlestations-output")?;
         
-        // Find port by name
+        // Log available ports for debugging
         let ports = midi_out.ports();
+        let _ = midi_logger::log_midi_event(&format!("Available MIDI output ports: {}", ports.len()), None);
+        for (i, port) in ports.iter().enumerate() {
+            if let Ok(name) = midi_out.port_name(port) {
+                let _ = midi_logger::log_midi_event(&format!("  Port {}: {}", i, name), None);
+            }
+        }
+        
+        // Find port by name
         let port = ports.iter().position(|p| {
             midi_out.port_name(p).map(|name| name.contains(port_name)).unwrap_or(false)
         }).ok_or_else(|| anyhow!("MIDI output port '{}' not found", port_name))?;
+        
+        let _ = midi_logger::log_port_connection(port_name, "attempting_connection");
         
         let connection = midi_out.connect(&ports[port], "battlestations-output")
             .map_err(|e| anyhow!("Failed to connect to MIDI port: {}", e))?;
         self.connection = Some(Arc::new(Mutex::new(connection)));
         self.port_name = Some(port_name.to_string());
         
+        let _ = midi_logger::log_port_connection(port_name, "connected_successfully");
         eprintln!("Connected to MIDI output: {}", port_name);
+        
+        // Send device initialization sequence to wake up the MIDI interface
+        // This ensures power is available on the MIDI Out connector
+        let init_msg = MidiOutputHelper::device_initialization();
+        if let Err(e) = self.send(&init_msg) {
+            eprintln!("Warning: Device initialization send failed: {}", e);
+            let _ = midi_logger::log_midi_event(&format!("DEVICE_INIT_FAILED: {}", e), None);
+        } else {
+            let _ = midi_logger::log_midi_event("DEVICE_INITIALIZATION: SysEx reset sent", Some(&init_msg));
+        }
         Ok(())
     }
 
@@ -255,9 +296,14 @@ impl MidiOutputPort {
     pub fn send(&self, bytes: &[u8]) -> Result<()> {
         if let Some(conn) = &self.connection {
             let mut connection = conn.lock().map_err(|e| anyhow!("Failed to acquire MIDI lock: {}", e))?;
-            connection.send(bytes).map_err(|e| anyhow!("Failed to send MIDI: {}", e))?;
+            let _ = midi_logger::log_raw_send(&format!("Sending {} bytes", bytes.len()), bytes);
+            connection.send(bytes).map_err(|e| {
+                let _ = midi_logger::log_midi_event(&format!("SEND_ERROR: {}", e), None);
+                anyhow!("Failed to send MIDI: {}", e)
+            })?;
             Ok(())
         } else {
+            let _ = midi_logger::log_midi_event("SEND_ERROR: Not connected to any MIDI output port", None);
             Err(anyhow!("Not connected to any MIDI output port"))
         }
     }
@@ -390,4 +436,21 @@ mod tests {
         let cc_masked = MidiOutputHelper::control_change(0, 200, 300);
         assert_eq!(cc_masked, vec![0xB0, 72, 44]); // 200 & 0x7F = 72, 300 & 0x7F = 44
     }
+
+    #[test]
+    fn midi_device_initialization() {
+        // Test device initialization message
+        let init = MidiOutputHelper::device_initialization();
+        // SysEx Reset: F0 7E 7F 09 01 F7
+        assert_eq!(init, vec![0xF0, 0x7E, 0x7F, 0x09, 0x01, 0xF7]);
+
+        // Test all notes off
+        let anof = MidiOutputHelper::all_notes_off(0);
+        assert_eq!(anof, vec![0xB0, 0x7B, 0x00]);
+
+        // Test all notes off on different channel
+        let anof_ch3 = MidiOutputHelper::all_notes_off(3);
+        assert_eq!(anof_ch3, vec![0xB3, 0x7B, 0x00]);
+    }
 }
+

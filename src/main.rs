@@ -4,6 +4,8 @@ mod domain;
 mod generation;
 #[cfg(feature = "midi")]
 mod midi;
+#[cfg(feature = "midi")]
+mod midi_logger;
 mod midi_domain;
 mod midi_service;
 mod session;
@@ -31,6 +33,23 @@ use crate::{
 };
 
 fn main() -> Result<()> {
+    eprintln!("[DEBUG] Battlestations starting...");
+    
+    // Initialize MIDI logger if feature enabled
+    #[cfg(feature = "midi")]
+    {
+        eprintln!("[DEBUG] MIDI feature is enabled");
+        match midi_logger::init() {
+            Ok(_) => eprintln!("✓ MIDI logger initialized"),
+            Err(e) => eprintln!("⚠ MIDI logger initialization failed (non-critical): {}", e),
+        }
+    }
+
+    #[cfg(not(feature = "midi"))]
+    {
+        eprintln!("[WARNING] MIDI feature is NOT enabled!");
+    }
+
     let mut args = env::args_os().skip(1);
     let path = args
         .next()
@@ -77,8 +96,10 @@ fn handle_program_change_for_song(session: &mut Session, device_service: &MidiDe
                     #[cfg(feature = "midi")]
                     {
                         let pc_msg = midi::MidiOutputHelper::program_change(device.channel, patch.program);
+                        let _ = midi_logger::log_program_change(device.channel, patch.program, patch_name, &device.name);
                         if let Err(e) = session.midi_output.send(&pc_msg) {
                             eprintln!("Error sending program change to {}: {}", device.name, e);
+                            let _ = midi_logger::log_midi_event(&format!("SEND_FAILED: {} - {}", device.name, e), None);
                         } else {
                             eprintln!("Program Change: {} on {}, channel {} -> program {}", 
                                      patch_name, device.name, device.channel, patch.program);
@@ -101,14 +122,16 @@ fn handle_program_change_for_song(session: &mut Session, device_service: &MidiDe
                 #[cfg(feature = "midi")]
                 {
                     let pc_msg = midi::MidiOutputHelper::program_change(device.channel, patch.program);
+                    let _ = midi_logger::log_program_change(device.channel, patch.program, &instrument_patch.auto_patch, &device.name);
                     if let Err(e) = session.midi_output.send(&pc_msg) {
                         eprintln!("Error sending program change to {} ({}): {}", device.name, instrument_patch.instrument_id, e);
+                        let _ = midi_logger::log_midi_event(&format!("SEND_FAILED: {} ({}) - {}", device.name, instrument_patch.instrument_id, e), None);
                     } else {
                         eprintln!("Program Change ({}): {} on {}, channel {} -> program {}", 
                                  instrument_patch.instrument_id, 
                                  instrument_patch.auto_patch, 
                                  device.name, 
-                                 device.channel, 
+                                 device.channel,
                                  patch.program);
                     }
                 }

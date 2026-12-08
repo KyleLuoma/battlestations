@@ -156,7 +156,7 @@ echo "  Starting build..."
 BUILD_START=\$(date +%s)
 
 # Build release binary
-cargo build --release 2>&1 | tail -5
+cargo build --release --features midi 2>&1 | tail -5
 
 # Calculate build time
 BUILD_END=\$(date +%s)
