@@ -7,19 +7,27 @@ arrangements:
   - id: lead-full
     role: Lead (Full Performance - Multi-Instrument)
     
+    # MIDI Configuration
+    # When this arrangement is loaded, automatically send program change
+    # to the rd700 device to load the "Strings" patch
+    midi:
+      device: roland-rd700         # Primary device (from midi-devices.yaml)
+      auto_patch: "Strings"        # Patch name to load automatically
+    
     # Define all instruments played in this arrangement
+    # Instruments have optional MIDI routing and color-coding
     instruments:
       - id: guitar
         name: "Guitar"
         color: "#FF8C00"           # Orange
-        # No MIDI device - acoustic guitar
+        # No midi_device - this is an acoustic guitar (no MIDI control)
       
-      - id: microkorg
+      - id: synth
         name: "microKorg Synth"
         color: "#00BFFF"           # Deep sky blue
         midi_device: korg-microkorg
       
-      - id: rd700
+      - id: keyboard
         name: "Roland RD-700"
         color: "#FF1493"           # Deep pink
         midi_device: roland-rd700
@@ -36,7 +44,7 @@ arrangements:
           
           - type: lyrics
             title: "Verse 1"
-            instruments: ["guitar", "microkorg"]
+            instruments: ["guitar", "synth"]
             content:
               - "You sit there in your heartache"
               - "Waiting on some beautiful boy to"
@@ -46,7 +54,7 @@ arrangements:
           
           - type: chord_chart
             title: "Verse Chords"
-            instruments: ["guitar", "microkorg"]
+            instruments: ["guitar", "synth"]
             content:
               - "Em                Am"
               - "Em                Am"
@@ -55,7 +63,7 @@ arrangements:
 
           - type: lyrics
             title: "Pre-Chorus"
-            instruments: ["guitar", "microkorg"]
+            instruments: ["guitar", "synth"]
             content:
               - "And now he's here to stay"
               - "Oh, what a shame"
@@ -63,7 +71,7 @@ arrangements:
           
           - type: lyrics
             title: "Chorus"
-            instruments: ["rd700"]
+            instruments: ["keyboard"]
             content:
               - "If you ever were alone"
               - "Forget about it now"
@@ -73,7 +81,7 @@ arrangements:
           
           - type: chord_chart
             title: "Chorus Chords"
-            instruments: ["rd700"]
+            instruments: ["keyboard"]
             content:
               - "F        Bb  F  C  Bb  F  C"
               - "F        Bb  F  C  Bb  F  C"
@@ -98,7 +106,7 @@ arrangements:
           
           - type: lyrics
             title: "Bridge"
-            instruments: ["rd700"]
+            instruments: ["keyboard"]
             content:
               - "Oh, and what did you think"
               - "I would say to that?"
@@ -107,14 +115,14 @@ arrangements:
           
           - type: chord_chart
             title: "Bridge Chords"
-            instruments: ["rd700"]
+            instruments: ["keyboard"]
             content:
               - "Dm  Bb  F"
               - "Dm  Bb  F"
       
           - type: lyrics
             title: "Final Chorus"
-            instruments: ["rd700"]
+            instruments: ["keyboard"]
             content:
               - "If you ever were alone"
               - "Forget about it now"

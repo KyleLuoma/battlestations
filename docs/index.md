@@ -25,9 +25,11 @@ Welcome to the Battlestations documentation! This is a Rust TUI application for 
 - [Contributing](03-DEVELOPMENT/contributing.md) - How to contribute
 
 ### For Configuration & YAML Format
-- [Song Structure](04-SONG-FORMAT/song-structure.md) - Song YAML format
+- [Song Structure](04-SONG-FORMAT/song-structure.md) - Complete song YAML schema reference
+- [MIDI Integration Guide](04-SONG-FORMAT/midi-integration-guide.md) - **START HERE: How songs connect to MIDI program changes**
+- [MIDI Connection Diagram](04-SONG-FORMAT/midi-connection-diagram.md) - Visual flow diagrams and debugging
+- [MIDI Devices](04-SONG-FORMAT/device-configuration.md) - Device definitions and patch mapping
 - [Arrangements](04-SONG-FORMAT/arrangement-format.md) - Arrangement configuration
-- [MIDI Devices](04-SONG-FORMAT/device-configuration.md) - Device definitions
 - [Themes](04-SONG-FORMAT/theme-format.md) - Theme YAML format
 
 ### For Feature Details
