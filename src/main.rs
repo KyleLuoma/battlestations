@@ -142,8 +142,12 @@ fn handle_program_change_for_song(session: &mut Session, device_service: &MidiDe
 
     // Per-instrument MIDI configuration (new multi-device mode)
     for instrument_patch in &arrangement.midi.instrument_patches {
+        eprintln!("[DEBUG]   Looking up device: {} for instrument: {}", instrument_patch.device, instrument_patch.instrument_id);
         if let Some(device) = device_service.get_device(&instrument_patch.device) {
+            eprintln!("[DEBUG]   Device found: {} on channel {}", device.name, device.channel);
+            eprintln!("[DEBUG]   Looking up patch: {}", instrument_patch.auto_patch);
             if let Some(patch) = device_service.get_patch(&instrument_patch.device, &instrument_patch.auto_patch) {
+                eprintln!("[DEBUG]   Patch found: {} (program {})", patch.name, patch.program);
                 // Generate and send program change
                 #[cfg(feature = "midi")]
                 {
@@ -168,7 +172,11 @@ fn handle_program_change_for_song(session: &mut Session, device_service: &MidiDe
                              instrument_patch.auto_patch, 
                              device.name);
                 }
+            } else {
+                eprintln!("[DEBUG]   Patch '{}' not found on device {}", instrument_patch.auto_patch, instrument_patch.device);
             }
+        } else {
+            eprintln!("[DEBUG]   Device '{}' not found", instrument_patch.device);
         }
     }
 
