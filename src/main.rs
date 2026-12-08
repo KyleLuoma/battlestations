@@ -217,7 +217,7 @@ fn open_patch_selection(session: &mut Session, device_service: &MidiDeviceServic
 
     if let Some(device_id) = device_id {
         if let Some(device) = device_service.get_device(&device_id) {
-            debug_log(&format!("[DEBUG] Opening patch selection for device: {}", device.name));
+            debug_log(&format!("[DEBUG] Opening patch selection for device: {} (id: {})", device.name, device_id));
             
             // Get available patches for this device
             let patches: Vec<(String, u8)> = device.patches
@@ -228,7 +228,8 @@ fn open_patch_selection(session: &mut Session, device_service: &MidiDeviceServic
                 // Sort by program number for display
                 .collect();
 
-            session.patch_selection.open_for_device(device.name.clone(), patches);
+            // Store the device ID, not the name, so we can look it up later
+            session.patch_selection.open_for_device(device_id, patches);
         } else {
             debug_log("[WARN] Device not found for patch selection");
         }
@@ -262,9 +263,17 @@ fn run(mut session: Session, set_path: PathBuf, settings_path: PathBuf) -> Resul
         // Initialize MIDI output port (try to connect to mio device)
         #[cfg(feature = "midi")]
         {
-            if let Err(e) = session.midi_output.connect("mio") {
-                debug_log(&format!("Warning: Could not connect to MIDI output (mio): {}", e));
-                debug_log("Program changes will not be sent to MIDI devices");
+            match session.midi_output.connect("mio") {
+                Ok(()) => {
+                    debug_log("✅ MIDI output port connected: 'mio'");
+                    debug_log("Ready to send program changes to synths");
+                }
+                Err(e) => {
+                    debug_log(&format!("❌ MIDI Connection Failed: {}", e));
+                    debug_log("Available MIDI ports will be listed in debug log above");
+                    debug_log("⚠️ Program changes will NOT be sent to devices");
+                    debug_log("⚠️ Check ~/.battlestations/midi.log for available port names");
+                }
             }
         }
 
