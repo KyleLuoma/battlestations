@@ -124,16 +124,20 @@ Phase 5    🚧 PLANNED     Advanced Features
 
 ---
 
-## 🚧 Phase 3: Visual Enhancements
+## 🚧 Phase 3: Visual Enhancements & Manual Patch Selection
 
 **Status**: In Planning  
-**Estimated Duration**: 2-3 hours  
+**Estimated Duration**: 3-4 hours  
 **Estimated Start**: After Phase 2 completion
 
 ### Planned Features
 
 - Display active MIDI device in song header
 - Show current patch name next to device
+- **Manual patch selection interface** (NEW)
+  - Select from available defined patches in config
+  - Numerical entry for program numbers (0-127)
+  - Real-time patch switching during performance
 - Two-column view improvements
 - Performance monitoring UI
 - Real-time patch/device indicators
@@ -141,17 +145,23 @@ Phase 5    🚧 PLANNED     Advanced Features
 ### Impact
 
 - **End Users**: See which device/patch is active
-- **Performers**: Better feedback during performance
+- **Performers**: Better feedback during performance + live patch control
 - **Debugging**: Clearer indication of MIDI state
 - **UI**: More informative header display
+- **Live Use**: Change patches manually without restarting
 
 ### Implementation Plan
 
 1. Create UI component for device/patch display
 2. Update session to track last-sent program change
-3. Integrate display into header rendering
-4. Add performance indicators (optional)
-5. Test with and without MIDI hardware
+3. Implement manual patch selection mode
+   - Dropdown/list of available patches
+   - Numeric input for program numbers
+   - Send program change on confirmation
+4. Add keyboard shortcut to toggle patch selection mode
+5. Integrate display into header rendering
+6. Add performance indicators (optional)
+7. Test with and without MIDI hardware
 
 ---
 
@@ -348,6 +358,7 @@ cargo build --release
 
 ### Phase 3-5 Planning
 - [Future Phases](phase-3-and-beyond.md) - Planning and design
+- [Phase 3 Details](phase-3-visual-enhancements.md) - Manual patch selection & visual enhancements
 
 ---
 

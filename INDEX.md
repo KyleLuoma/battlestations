@@ -90,16 +90,21 @@ What's Included:
 - Graceful degradation for missing devices
 - Comprehensive logging to stderr
 
-### Phase 3: Visual Enhancements ⏭️
+### Phase 3: Visual Enhancements & Manual Patch Selection ⏭️
 Status: Ready to start  
 Prerequisites: ✅ All complete  
-Estimated: 2-3 hours
+Estimated: 3-4 hours
 
 What Will Be Done:
 - UI display of active patch in song header
+- **Manual patch selection (NEW)** - Select from defined patches or enter program numbers
+- Real-time device/patch feedback during performance
 - Two-column view rendering improvements
-- Color theme customization
 - Instrument indicator in status bar
+
+Keyboard Shortcut: `M` to open patch selection interface
+
+See: [PHASE_3_MANUAL_PATCH_SELECTION.md](PHASE_3_MANUAL_PATCH_SELECTION.md)
 
 ### Phase 4: MIDI Input & Control ⏭️
 Status: Planned  
