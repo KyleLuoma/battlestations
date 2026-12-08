@@ -5,18 +5,29 @@ A lightweight CLI tool for rapid MIDI protocol debugging without rebuilding the 
 ## Building
 
 ```bash
+# From your dev machine:
 cd /home/kyle/battlestations
-source /udata/battlestations-build/env.sh
-cargo build --release --bin midi_test
+./deploy_midi_test.sh
 ```
 
-The binary will be at `target/aarch64-unknown-linux-gnu/release/midi_test`
+This automatically:
+1. Syncs the latest code to the Pi
+2. Builds the binary on the Pi
+3. Verifies the build succeeded
+4. Shows usage instructions
+
+The binary will be at `~/target/release/midi_test` on the Pi
 
 ## Usage
 
-### List Available MIDI Ports
+**Quick one-liners from the Pi:**
+
 ```bash
-midi_test list
+cd ~
+./target/release/midi_test list                    # List ports
+./target/release/midi_test 1 pc 1 32               # Send PC to Roland
+./target/release/midi_test 1 bank_select 1 0 0    # Bank select
+./target/release/midi_test 1 interactive           # Interactive mode
 ```
 
 Output:
