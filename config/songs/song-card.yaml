@@ -1,0 +1,26 @@
+schema_version: 1
+id: just-like-heaven
+title: Just Like Heaven
+artist: The Cure
+arrangements:
+  - id: rhythm-guitar
+    role: Rhythm Guitar
+    pages:
+      - id: page-1
+        sections:
+          - type: chord_chart
+            title: Chords
+            content:
+              - "Dm  Dm  F  G"
+              - "Dm  Dm  F  G"
+          - type: lyrics
+            title: Verse
+            content:
+              - "Show me how you do that trick"
+      - id: page-2
+        sections:
+          - type: lyrics
+            title: Chorus
+            content:
+              - "If you smile at me I will understand"
+    actions: []

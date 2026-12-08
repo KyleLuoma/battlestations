@@ -18,8 +18,8 @@ cd battlestations
 # Build release binary
 cargo build --release
 
-# Run with example songs
-./target/release/battlestations examples/set.yaml
+# Run with example songs (uses config/ directory)
+./target/release/battlestations config/sets/set.yaml
 ```
 
 For detailed setup: [Getting Started Guide](docs/00-GETTING-STARTED.md)
@@ -27,8 +27,10 @@ For detailed setup: [Getting Started Guide](docs/00-GETTING-STARTED.md)
 ### First Run
 
 ```bash
-cargo run -- examples/set.yaml
+cargo run -- config/sets/set.yaml
 ```
+
+**Configuration**: All song definitions, MIDI devices, and themes are in the `config/` directory. See [Configuration Structure](CONFIG_STRUCTURE.md) for details.
 
 **Keyboard Shortcuts**:
 
@@ -83,6 +85,7 @@ cargo run -- examples/set.yaml
 
 ### For Song & Set Creation
 
+- [Configuration Structure](CONFIG_STRUCTURE.md) - Directory layout, file organization, loading order
 - [Song Format Reference](docs/04-SONG-FORMAT/song-structure.md) - YAML schema and examples
 - [Device Configuration](docs/04-SONG-FORMAT/device-configuration.md) - Set up MIDI devices
 - [Multi-Instrument Support](docs/05-FEATURES/multi-instrument.md) - Use multiple instruments per song
@@ -102,47 +105,64 @@ cargo run -- examples/set.yaml
 
 ## Example Song
 
+Songs are stored in `config/songs/`. Example structure:
+
 ```yaml
-title: "When You Were Young"
-artist: "The Killers"
+metadata:
+  title: "When You Were Young"
+  artist: "The Killers"
+  key: "E Minor"
+  tempo: 120
 
-arrangements:
-  keyboard_lead:
-    instruments:
-      - name: "Keyboard"
-        device: "rd700"
-        patch: "Strings"
+arrangement:
+  - device_id: "roland-rd700"
+    patch_id: "strings"
 
-pages:
-  - sections:
-      - name: "Verse"
-        chords: "Em D A E"
-        lyrics: "She sits with you in the dark"
-        instruments: ["Keyboard"]
+instrument_patches:
+  - device_id: "roland-rd700"
+    patch_id: "strings"
+
+structure:
+  - section: "Verse"
+    chords: "Em D A E"
+    lyrics: "She sits with you in the dark"
 ```
 
 Navigate with `j`/`k` for songs, `h`/`l` for pages within songs.
+
+**Learn more**: [Configuration Structure](CONFIG_STRUCTURE.md)
 
 ---
 
 ## MIDI Device Support
 
-Connect your synthesizers and have Battlestations automatically send program changes:
+Connect your synthesizers and have Battlestations automatically send program changes.
+
+Devices are configured in `config/midi-devices.yaml`:
 
 ```yaml
-# midi-devices.yaml
+# config/midi-devices.yaml
 devices:
-  keyboard:
+  - id: roland-rd700
     name: "Roland RD-700"
     channel: 1
-    type: "synthesizer"
     patches:
-      Piano: 0
-      Strings: 48
-      Synth: 50
+      strings:
+        name: "Strings"
+        program: 9
+        bank_msb: 87
+        bank_lsb: 68
+      piano:
+        name: "Grand Piano"
+        program: 0
+        bank_msb: 87
+        bank_lsb: 64
 ```
 
 Enable "auto program change" in settings (Tab), and patches switch automatically as you navigate songs.
+
+**For large patch banks** (e.g., RD-700's 100+ patches), reference external patch bank files:
+- Complete RD-700 patch bank: `config/patches/rd-700-main-bank.yaml`
 
 [Full MIDI Setup Guide](docs/04-SONG-FORMAT/device-configuration.md)
 
@@ -156,11 +176,10 @@ Deploy to Raspberry Pi for live performance:
 
 ```bash
 # From development machine
-cargo build --release --target aarch64-unknown-linux-gnu
 ./deploy.sh mind@10.0.0.56
 
 # On Raspberry Pi
-~/battlestations ~/examples/set.yaml
+~/target/release/battlestations ~/config/sets/set.yaml
 ```
 
 [Deployment Guide](docs/06-DEPLOYMENT/build-and-deploy.md)

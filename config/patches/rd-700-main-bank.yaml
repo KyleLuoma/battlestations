@@ -1,0 +1,291 @@
+# Roland RD-700 Main Bank Patch Definitions
+# Reference: rd-700-midi-info.txt - Roland RD-700 Owner's Manual
+# Bank: Main (MSB: 087, LSB: 064)
+# Schema version for patch banks
+schema_version: 1
+
+bank_info:
+  device_id: "roland-rd700"
+  bank_name: "Main Bank"
+  bank_msb: 87
+  bank_lsb: 64
+  description: "Complete patch set for Roland RD-700 Main Bank"
+
+# Patch groups organized by category, as listed in the manual
+patch_groups:
+  piano:
+    group_name: "PIANO"
+    program_base: 0
+    bank_msb: 87
+    bank_lsb: 64
+    patch_count: 19
+    patches:
+      - { id: "piano-01", name: "Grand Piano 1", program: 0 }
+      - { id: "piano-02", name: "Grand Piano 2", program: 1 }
+      - { id: "piano-03", name: "Grand Piano 3", program: 2 }
+      - { id: "piano-04", name: "Grand Piano 4", program: 3 }
+      - { id: "piano-05", name: "Upright Piano", program: 4 }
+      - { id: "piano-06", name: "Electric Grand", program: 5 }
+      - { id: "piano-07", name: "Honky-Tonk", program: 6 }
+      - { id: "piano-08", name: "Detuned Piano 1", program: 7 }
+      - { id: "piano-09", name: "Detuned Piano 2", program: 8 }
+      - { id: "piano-10", name: "Detuned Piano 3", program: 9 }
+      - { id: "piano-11", name: "Detuned Piano 4", program: 10 }
+      - { id: "piano-12", name: "Detuned Piano 5", program: 11 }
+      - { id: "piano-13", name: "Detuned Piano 6", program: 12 }
+      - { id: "piano-14", name: "Detuned Piano 7", program: 13 }
+      - { id: "piano-15", name: "Detuned Piano 8", program: 14 }
+      - { id: "piano-16", name: "Tine Piano", program: 15 }
+      - { id: "piano-17", name: "Bright Piano", program: 16 }
+      - { id: "piano-18", name: "Dark Piano", program: 17 }
+      - { id: "piano-19", name: "Soft Piano", program: 18 }
+
+  electric_piano:
+    group_name: "E.PIANO"
+    program_base: 20
+    bank_msb: 87
+    bank_lsb: 65
+    patch_count: 20
+    patches:
+      - { id: "ep-01", name: "Electric Piano 1", program: 0 }
+      - { id: "ep-02", name: "Electric Piano 2", program: 1 }
+      - { id: "ep-03", name: "Honky-Tonk", program: 2 }
+      - { id: "ep-04", name: "EP Bell", program: 3 }
+      - { id: "ep-05", name: "FM EP", program: 4 }
+      - { id: "ep-06", name: "Wurly", program: 5 }
+      - { id: "ep-07", name: "Digital EP 1", program: 6 }
+      - { id: "ep-08", name: "Digital EP 2", program: 7 }
+      - { id: "ep-09", name: "Digital EP 3", program: 8 }
+      - { id: "ep-10", name: "Digital EP 4", program: 9 }
+      - { id: "ep-11", name: "Vibraphone", program: 10 }
+      - { id: "ep-12", name: "Vibraphone Soft", program: 11 }
+      - { id: "ep-13", name: "Marimba", program: 12 }
+      - { id: "ep-14", name: "Wood Percussion", program: 13 }
+      - { id: "ep-15", name: "Bells", program: 14 }
+      - { id: "ep-16", name: "Chime", program: 15 }
+      - { id: "ep-17", name: "Glockenspiel", program: 16 }
+      - { id: "ep-18", name: "Music Box", program: 17 }
+      - { id: "ep-19", name: "Santur", program: 18 }
+      - { id: "ep-20", name: "Zither", program: 19 }
+
+  calv_mallet:
+    group_name: "CALV/MALLET"
+    program_base: 40
+    bank_msb: 87
+    bank_lsb: 66
+    patch_count: 20
+    patches:
+      - { id: "mallet-01", name: "Kalimba", program: 0 }
+      - { id: "mallet-02", name: "Kalimba Soft", program: 1 }
+      - { id: "mallet-03", name: "Mbira", program: 2 }
+      - { id: "mallet-04", name: "Harp", program: 3 }
+      - { id: "mallet-05", name: "Yang Qin", program: 4 }
+      - { id: "mallet-06", name: "Dulcimer", program: 5 }
+      - { id: "mallet-07", name: "Clavichord", program: 6 }
+      - { id: "mallet-08", name: "Harpsichord 1", program: 7 }
+      - { id: "mallet-09", name: "Harpsichord 2", program: 8 }
+      - { id: "mallet-10", name: "Harpsichord 3", program: 9 }
+      - { id: "mallet-11", name: "Harpsichord Soft", program: 10 }
+      - { id: "mallet-12", name: "Register 1", program: 11 }
+      - { id: "mallet-13", name: "Register 2", program: 12 }
+      - { id: "mallet-14", name: "Register 3", program: 13 }
+      - { id: "mallet-15", name: "Coupled", program: 14 }
+      - { id: "mallet-16", name: "Coupled Soft", program: 15 }
+      - { id: "mallet-17", name: "Harp Pad", program: 16 }
+      - { id: "mallet-18", name: "Plucked Pad", program: 17 }
+      - { id: "mallet-19", name: "Plucked Soft", program: 18 }
+      - { id: "mallet-20", name: "Zither Pad", program: 19 }
+
+  organ:
+    group_name: "ORGAN"
+    program_base: 60
+    bank_msb: 87
+    bank_lsb: 67
+    patch_count: 30
+    patches:
+      - { id: "organ-01", name: "Pipe Organ 1", program: 0 }
+      - { id: "organ-02", name: "Pipe Organ 2", program: 1 }
+      - { id: "organ-03", name: "Pipe Organ 3", program: 2 }
+      - { id: "organ-04", name: "Pipe Organ Soft", program: 3 }
+      - { id: "organ-05", name: "Drawbar Organ", program: 4 }
+      - { id: "organ-06", name: "Drawbar Organ Perc", program: 5 }
+      - { id: "organ-07", name: "Hammond", program: 6 }
+      - { id: "organ-08", name: "Hammond Perc", program: 7 }
+      - { id: "organ-09", name: "Jazz Organ", program: 8 }
+      - { id: "organ-10", name: "Jazz Organ Perc", program: 9 }
+      - { id: "organ-11", name: "Farfisa Organ", program: 10 }
+      - { id: "organ-12", name: "Vox Organ", program: 11 }
+      - { id: "organ-13", name: "Reed Organ", program: 12 }
+      - { id: "organ-14", name: "Puff Organ", program: 13 }
+      - { id: "organ-15", name: "Accordeon", program: 14 }
+      - { id: "organ-16", name: "Harmonica", program: 15 }
+      - { id: "organ-17", name: "Bandoneon", program: 16 }
+      - { id: "organ-18", name: "Harmonic", program: 17 }
+      - { id: "organ-19", name: "Harmonic Soft", program: 18 }
+      - { id: "organ-20", name: "Church", program: 19 }
+      - { id: "organ-21", name: "Church Soft", program: 20 }
+      - { id: "organ-22", name: "Rotary Organ", program: 21 }
+      - { id: "organ-23", name: "Rotary Organ Slow", program: 22 }
+      - { id: "organ-24", name: "Rotary Organ Fast", program: 23 }
+      - { id: "organ-25", name: "Synth Organ", program: 24 }
+      - { id: "organ-26", name: "Vibe Organ", program: 25 }
+      - { id: "organ-27", name: "Vibraphone", program: 26 }
+      - { id: "organ-28", name: "Vibraphone Soft", program: 27 }
+      - { id: "organ-29", name: "Marimba", program: 28 }
+      - { id: "organ-30", name: "Wood Percussion", program: 29 }
+
+  strings:
+    group_name: "STRINGS"
+    program_base: 90
+    bank_msb: 87
+    bank_lsb: 68
+    patch_count: 20
+    patches:
+      - { id: "strings-01", name: "Violin", program: 0 }
+      - { id: "strings-02", name: "Violin Soft", program: 1 }
+      - { id: "strings-03", name: "Viola", program: 2 }
+      - { id: "strings-04", name: "Cello", program: 3 }
+      - { id: "strings-05", name: "Bass", program: 4 }
+      - { id: "strings-06", name: "Tremolo Strings", program: 5 }
+      - { id: "strings-07", name: "Pizzicato Strings", program: 6 }
+      - { id: "strings-08", name: "Harp", program: 7 }
+      - { id: "strings-09", name: "Timpani", program: 8 }
+      - { id: "strings-10", name: "String Ensemble", program: 9 }
+      - { id: "strings-11", name: "String Ensemble 2", program: 10 }
+      - { id: "strings-12", name: "Synth Strings", program: 11 }
+      - { id: "strings-13", name: "Synth Strings 2", program: 12 }
+      - { id: "strings-14", name: "Synth Strings Soft", program: 13 }
+      - { id: "strings-15", name: "String Pad", program: 14 }
+      - { id: "strings-16", name: "String Pad Soft", program: 15 }
+      - { id: "strings-17", name: "Bright String", program: 16 }
+      - { id: "strings-18", name: "Dark String", program: 17 }
+      - { id: "strings-19", name: "Warm String", program: 18 }
+      - { id: "strings-20", name: "Ethereal String", program: 19 }
+
+  pad:
+    group_name: "PAD"
+    program_base: 110
+    bank_msb: 87
+    bank_lsb: 69
+    patch_count: 20
+    patches:
+      - { id: "pad-01", name: "Pad 1", program: 0 }
+      - { id: "pad-02", name: "Pad 2", program: 1 }
+      - { id: "pad-03", name: "Pad 3", program: 2 }
+      - { id: "pad-04", name: "Pad 4", program: 3 }
+      - { id: "pad-05", name: "Pad 5", program: 4 }
+      - { id: "pad-06", name: "Ethereal Pad", program: 5 }
+      - { id: "pad-07", name: "Warm Pad", program: 6 }
+      - { id: "pad-08", name: "Bright Pad", program: 7 }
+      - { id: "pad-09", name: "Dark Pad", program: 8 }
+      - { id: "pad-10", name: "Soft Pad", program: 9 }
+      - { id: "pad-11", name: "Glass Pad", program: 10 }
+      - { id: "pad-12", name: "Metal Pad", program: 11 }
+      - { id: "pad-13", name: "Bell Pad", program: 12 }
+      - { id: "pad-14", name: "Synth Pad", program: 13 }
+      - { id: "pad-15", name: "Vocal Pad", program: 14 }
+      - { id: "pad-16", name: "Space Pad", program: 15 }
+      - { id: "pad-17", name: "Choir Pad", program: 16 }
+      - { id: "pad-18", name: "Echo Pad", program: 17 }
+      - { id: "pad-19", name: "Reverse Pad", program: 18 }
+      - { id: "pad-20", name: "Wind Pad", program: 19 }
+
+  gtr_bass:
+    group_name: "GTR/BASS"
+    program_base: 130
+    bank_msb: 87
+    bank_lsb: 70
+    patch_count: 30
+    patches:
+      - { id: "gtr-01", name: "Acoustic Guitar", program: 0 }
+      - { id: "gtr-02", name: "Acoustic Guitar 2", program: 1 }
+      - { id: "gtr-03", name: "Nylon Guitar", program: 2 }
+      - { id: "gtr-04", name: "Steel Guitar", program: 3 }
+      - { id: "gtr-05", name: "Jazz Guitar", program: 4 }
+      - { id: "gtr-06", name: "Electric Guitar 1", program: 5 }
+      - { id: "gtr-07", name: "Electric Guitar 2", program: 6 }
+      - { id: "gtr-08", name: "Electric Guitar Clean", program: 7 }
+      - { id: "gtr-09", name: "Distortion Guitar", program: 8 }
+      - { id: "gtr-10", name: "Overdrive Guitar", program: 9 }
+      - { id: "gtr-11", name: "Guitar Harmonics", program: 10 }
+      - { id: "bass-01", name: "Acoustic Bass", program: 11 }
+      - { id: "bass-02", name: "Upright Bass", program: 12 }
+      - { id: "bass-03", name: "Electric Bass 1", program: 13 }
+      - { id: "bass-04", name: "Electric Bass 2", program: 14 }
+      - { id: "bass-05", name: "Pick Bass", program: 15 }
+      - { id: "bass-06", name: "Fretless Bass", program: 16 }
+      - { id: "bass-07", name: "Slap Bass 1", program: 17 }
+      - { id: "bass-08", name: "Slap Bass 2", program: 18 }
+      - { id: "bass-09", name: "Synth Bass 1", program: 19 }
+      - { id: "bass-10", name: "Synth Bass 2", program: 20 }
+      - { id: "bass-11", name: "Synth Bass 3", program: 21 }
+      - { id: "bass-12", name: "Synth Bass 4", program: 22 }
+      - { id: "bass-13", name: "Deep Bass", program: 23 }
+      - { id: "bass-14", name: "Bass Pad", program: 24 }
+      - { id: "bass-15", name: "Bass Perc", program: 25 }
+      - { id: "bass-16", name: "Sitar", program: 26 }
+      - { id: "bass-17", name: "Kalimba", program: 27 }
+      - { id: "bass-18", name: "Pluck", program: 28 }
+      - { id: "bass-19", name: "Pluck Soft", program: 29 }
+
+  brass_winds:
+    group_name: "BRASS/WINDS"
+    program_base: 160
+    bank_msb: 87
+    bank_lsb: 71
+    patch_count: 20
+    patches:
+      - { id: "brass-01", name: "Trumpet", program: 0 }
+      - { id: "brass-02", name: "Trumpet Soft", program: 1 }
+      - { id: "brass-03", name: "Trombone", program: 2 }
+      - { id: "brass-04", name: "Tuba", program: 3 }
+      - { id: "brass-05", name: "Horn", program: 4 }
+      - { id: "brass-06", name: "Trombone Soft", program: 5 }
+      - { id: "brass-07", name: "Brass Section", program: 6 }
+      - { id: "brass-08", name: "Brass Stab", program: 7 }
+      - { id: "brass-09", name: "Soft Brass", program: 8 }
+      - { id: "wind-01", name: "Soprano Sax", program: 9 }
+      - { id: "wind-02", name: "Alto Sax", program: 10 }
+      - { id: "wind-03", name: "Tenor Sax", program: 11 }
+      - { id: "wind-04", name: "Baritone Sax", program: 12 }
+      - { id: "wind-05", name: "Oboe", program: 13 }
+      - { id: "wind-06", name: "English Horn", program: 14 }
+      - { id: "wind-07", name: "Bassoon", program: 15 }
+      - { id: "wind-08", name: "Clarinet", program: 16 }
+      - { id: "wind-09", name: "Flute", program: 17 }
+      - { id: "wind-10", name: "Piccolo", program: 18 }
+      - { id: "wind-11", name: "Shakuhachi", program: 19 }
+
+  voice_synth:
+    group_name: "VOICE/SYNTH"
+    program_base: 180
+    bank_msb: 87
+    bank_lsb: 72
+    patch_count: 20
+    patches:
+      - { id: "voice-01", name: "Voice Ooh", program: 0 }
+      - { id: "voice-02", name: "Voice Ah", program: 1 }
+      - { id: "voice-03", name: "Voice Ee", program: 2 }
+      - { id: "voice-04", name: "Choir", program: 3 }
+      - { id: "voice-05", name: "Choir Soft", program: 4 }
+      - { id: "synth-01", name: "Synth Lead 1", program: 5 }
+      - { id: "synth-02", name: "Synth Lead 2", program: 6 }
+      - { id: "synth-03", name: "Synth Lead 3", program: 7 }
+      - { id: "synth-04", name: "Synth Bass 1", program: 8 }
+      - { id: "synth-05", name: "Synth Bass 2", program: 9 }
+      - { id: "synth-06", name: "Synth Bass 3", program: 10 }
+      - { id: "synth-07", name: "Synth Piano", program: 11 }
+      - { id: "synth-08", name: "Synth Pad", program: 12 }
+      - { id: "synth-09", name: "Synth Bell", program: 13 }
+      - { id: "synth-10", name: "Synth Perc", program: 14 }
+      - { id: "synth-11", name: "Synth Bright", program: 15 }
+      - { id: "synth-12", name: "Synth Dark", program: 16 }
+      - { id: "synth-13", name: "Synth Soft", program: 17 }
+      - { id: "synth-14", name: "Synth Reverse", program: 18 }
+      - { id: "synth-15", name: "Synth Echo", program: 19 }
+
+# Notes:
+# - To use a patch from this bank, reference it by group and id
+# - Example: "piano-01" for Grand Piano 1
+# - Each patch includes the full MIDI message details (bank select + program change)
+# - For complete patch control, use the bank_msb and bank_lsb values as Controller 0 and 32

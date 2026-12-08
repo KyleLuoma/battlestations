@@ -1,0 +1,93 @@
+# MIDI Device Definitions
+# This file defines all MIDI devices available in your setup
+# Reference: patches/rd-700-main-bank.yaml for complete RD-700 patch bank
+schema_version: 1
+
+devices:
+  - id: roland-rd700
+    name: "Roland RD-700"
+    channel: 1
+    # Import complete patch bank from external file
+    # Uncomment to load: patch_bank_file: "patches/rd-700-main-bank.yaml"
+    # For now, define essential patches inline; use full bank file for complete patch list
+    banks:
+      main:
+        name: "Main Bank"
+        msb: 87
+        lsb: 64
+      expansion:
+        name: "Expansion Bank"
+        msb: 1
+        lsb: 0
+    patches:
+      piano:
+        name: "Grand Piano"
+        program: 0
+        bank_msb: 87
+        bank_lsb: 64
+        description: "Classic grand piano sound"
+      ep:
+        name: "Electric Piano"
+        program: 4
+        bank_msb: 87
+        bank_lsb: 64
+        description: "Warm electric piano"
+      organ:
+        name: "Organ"
+        program: 16
+        bank_msb: 87
+        bank_lsb: 64
+        description: "Classic organ"
+      strings:
+        name: "Strings"
+        program: 9
+        bank_msb: 87
+        bank_lsb: 68
+        description: "String ensemble patch"
+
+  - id: korg-microkorg
+    name: "Korg microKorg"
+    channel: 2
+    patches:
+      analog-bass:
+        name: "Analog Bass"
+        program: 0
+        description: "Deep analog bass synthesizer"
+      arp-pad:
+        name: "Arp Pad"
+        program: 10
+        description: "Arpeggiated pad sound"
+      lead:
+        name: "Lead"
+        program: 20
+        description: "Bright lead synthesizer"
+      Pad:
+        name: "Pad"
+        program: 32
+        description: "Soft pad sound"
+
+  - id: fm7-baudgirl
+    name: "FM-7 (Baudgirl Firmware)"
+    channel: 3
+    patches:
+      bell:
+        name: "Bell"
+        program: 0
+        description: "Metallic bell FM sound"
+      pad:
+        name: "FM Pad"
+        program: 5
+        description: "Warm FM pad"
+
+  - id: fm7-felluca
+    name: "FM-7 (Fellucca Firmware)"
+    channel: 5
+    patches:
+      bass:
+        name: "FM Bass"
+        program: 0
+        description: "Deep FM bass"
+      strings:
+        name: "FM Strings"
+        program: 10
+        description: "String ensemble from FM"

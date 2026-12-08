@@ -1,0 +1,33 @@
+# Minimal practice song for testing and AI card generation
+schema_version: 1
+id: example.practice
+title: Practice Song
+artist: Example Artist
+arrangements:
+  - id: keys
+    role: Keyboard
+    pages:
+      - id: verse
+        sections:
+          - type: chord_chart
+            title: Verse
+            content:
+              - "| Am | F | C | G |"
+          - type: lyrics
+            title: Lyrics
+            content:
+              - "Example verse lyrics"
+      - id: chorus
+        sections:
+          - type: synth_patch
+            title: Patch note
+            content:
+              - "Example synth patch info"
+          - type: chord_chart
+            title: Chorus
+            content:
+              - "| C | F | G | C |"
+          - type: lyrics
+            title: Chorus Lyrics
+            content:
+              - "Example chorus lyrics"

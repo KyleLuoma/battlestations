@@ -53,14 +53,14 @@ impl MidiDeviceService {
     pub fn new() -> Self {
         // Try loading from multiple locations in priority order
         let paths = vec![
-            // 1. Project examples directory (for development)
-            std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/examples/midi-devices.yaml")),
+            // 1. Project config directory (for development)
+            std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/config/midi-devices.yaml")),
             // 2. User config directory
             dirs::config_dir()
                 .unwrap_or_else(|| std::path::PathBuf::from("."))
                 .join("battlestations/midi-devices.yaml"),
-            // 3. Current directory
-            std::path::PathBuf::from("examples/midi-devices.yaml"),
+            // 3. Current directory config
+            std::path::PathBuf::from("config/midi-devices.yaml"),
         ];
         
         for path in paths {

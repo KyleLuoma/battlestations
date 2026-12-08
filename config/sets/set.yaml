@@ -1,0 +1,95 @@
+schema_version: 1
+id: rehearsal
+title: Rehearsal
+view:
+  theme: theme.yaml
+  insets:
+    top: 3
+    right: 6
+    bottom: 3
+    left: 6
+  ascii_borders: true
+  visible_sections:
+  - chord_chart
+  - cue
+  - guitar_effects
+  - synth_patch
+  - melody
+  - lyrics
+  - sample
+entries:
+- song: song-card.yaml
+  arrangement: rhythm-guitar
+- song: practice-song.yaml
+  arrangement: keys
+- song: Hangingaround.yaml
+  arrangement: keyboard
+- song: when-you-were-young-multi.yaml
+  arrangement: lead-full
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# HOW TO USE THIS SET FILE
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+#
+# MIDI PROGRAM CHANGE FEATURE
+# ═════════════════════════════════════════════════════════════════════════
+#
+# When you navigate to the "When You Were Young" song (using Up/Down keys):
+#
+# 1. Enable MIDI features (requires midi-devices.yaml in this directory)
+# 2. Press Tab to open Settings
+# 3. Toggle "Auto Program Change on Song Load" to ON
+# 4. Press q to close settings (NOT Escape - that exits the app)
+# 5. Navigate with Up/Down arrows to select "When You Were Young"
+# 6. The Roland RD-700 will automatically load the "Strings" patch
+#
+# The connection:
+#
+#   set.yaml (THIS FILE)
+#      ↓
+#   when-you-were-young-multi.yaml
+#      ↓
+#   arrangements → midi.device: "roland-rd700"
+#   arrangements → midi.auto_patch: "Strings"
+#      ↓
+#   midi-devices.yaml
+#      ↓
+#   devices → id: "roland-rd700"
+#      ↓
+#   patches → Strings → program: 48
+#      ↓
+#   MIDI Program Change: 48 on channel 0 sent to Roland RD-700
+#
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+#
+# MULTI-INSTRUMENT ARRANGEMENT
+# ═════════════════════════════════════════════════════════════════════════
+#
+# "When You Were Young" demonstrates the multi-instrument arrangement:
+#
+#   Guitar (orange)      - Intro, Verse, Outro (acoustic, no MIDI)
+#   microKorg (blue)     - Synth layer in verses and chorus
+#   Roland RD-700 (pink) - Strings patch in chorus and bridge
+#
+# When navigating sections with Left/Right arrows:
+# - Each section shows which instrument(s) are playing
+# - Instrument names are color-coded matching the arrangement
+# - The legend in the header shows instrument colors
+#
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+#
+# EDITING THIS FILE
+# ═════════════════════════════════════════════════════════════════════════
+#
+# To add your own songs:
+#
+#   - Create a new YAML file (e.g., my-song.yaml)
+#   - Add an entry:
+#       - song: my-song.yaml
+#         arrangement: arrangement-id
+#
+# See docs/04-SONG-FORMAT/song-structure.md for complete reference
+# See docs/01-FEATURES.md for feature overview
+#
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+

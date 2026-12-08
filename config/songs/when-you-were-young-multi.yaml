@@ -1,0 +1,168 @@
+schema_version: 1
+id: when-you-were-young
+title: When You Were Young
+artist: The Killers
+
+arrangements:
+  - id: lead-full
+    role: Lead (Full Performance - Multi-Instrument)
+    
+    # MIDI Configuration
+    # When this arrangement is loaded, automatically send program change
+    # to each instrument's configured device to load the specified patch
+    #
+    # You can use either:
+    # 1. Legacy mode (single device): device + auto_patch
+    # 2. New per-instrument mode: instrument_patches[]
+    # 3. Both (all program changes execute)
+    midi:
+      # Optional: Primary device for backward compatibility
+      # Can be used alongside instrument_patches
+      device: roland-rd700
+      auto_patch: "Strings"
+      
+      # NEW: Per-instrument MIDI configuration
+      # Each instrument can load its own patch automatically
+      instrument_patches:
+        - instrument_id: synth
+          device: korg-microkorg
+          auto_patch: "Pad"
+        - instrument_id: keyboard
+          device: roland-rd700
+          auto_patch: "Strings"
+      
+      # Other MIDI features
+      through_enabled: false
+      arpeggiator_enabled: false
+    
+    # Define all instruments played in this arrangement
+    # Instruments have optional MIDI routing and color-coding
+    instruments:
+      - id: guitar
+        name: "Guitar"
+        color: "#FF8C00"           # Orange
+        # No midi_device - this is an acoustic guitar (no MIDI control)
+      
+      - id: synth
+        name: "microKorg Synth"
+        color: "#00BFFF"           # Deep sky blue
+        midi_device: korg-microkorg
+      
+      - id: keyboard
+        name: "Roland RD-700"
+        color: "#FF1493"           # Deep pink
+        midi_device: roland-rd700
+    
+    pages:
+      - id: full-song
+        sections:
+          - type: chord_chart
+            title: "Intro"
+            instruments: ["guitar"]
+            content:
+              - "Em      Am"
+              - "Em      Am"
+          
+          - type: lyrics
+            title: "Verse 1"
+            instruments: ["guitar", "synth"]
+            content:
+              - "You sit there in your heartache"
+              - "Waiting on some beautiful boy to"
+              - "To save you from your ways"
+              - "You play forgiveness"
+              - "Watch it now, here he comes"
+          
+          - type: chord_chart
+            title: "Verse Chords"
+            instruments: ["guitar", "synth"]
+            content:
+              - "Em                Am"
+              - "Em                Am"
+              - "Em                Am"
+              - "Em                Am"
+
+          - type: lyrics
+            title: "Pre-Chorus"
+            instruments: ["guitar", "synth"]
+            content:
+              - "And now he's here to stay"
+              - "Oh, what a shame"
+              - "What a shame, what a shame"
+          
+          - type: lyrics
+            title: "Chorus"
+            instruments: ["keyboard"]
+            content:
+              - "If you ever were alone"
+              - "Forget about it now"
+              - "'Cause everybody knows"
+              - "What you wanted"
+              - "I know what you wanted"
+          
+          - type: chord_chart
+            title: "Chorus Chords"
+            instruments: ["keyboard"]
+            content:
+              - "F        Bb  F  C  Bb  F  C"
+              - "F        Bb  F  C  Bb  F  C"
+      
+          - type: lyrics
+            title: "Verse 2"
+            instruments: ["guitar"]
+            content:
+              - "And God rest your soul"
+              - "I loved you so much"
+              - "I told you to be patient"
+              - "I told you to be fine"
+              - "I told you to be balanced"
+              - "You waited for a sign"
+          
+          - type: chord_chart
+            title: "Verse 2 Chords"
+            instruments: ["guitar"]
+            content:
+              - "Em                Am"
+              - "Em                Am"
+          
+          - type: lyrics
+            title: "Bridge"
+            instruments: ["keyboard"]
+            content:
+              - "Oh, and what did you think"
+              - "I would say to that?"
+              - "Does a scorpion sting"
+              - "When it's backed in a corner?"
+          
+          - type: chord_chart
+            title: "Bridge Chords"
+            instruments: ["keyboard"]
+            content:
+              - "Dm  Bb  F"
+              - "Dm  Bb  F"
+      
+          - type: lyrics
+            title: "Final Chorus"
+            instruments: ["keyboard"]
+            content:
+              - "If you ever were alone"
+              - "Forget about it now"
+              - "'Cause everybody knows"
+              - "What you wanted"
+              - "I know what you wanted"
+          
+          - type: lyrics
+            title: "Outro"
+            instruments: ["guitar"]
+            content:
+              - "Oh, what a shame"
+              - "What a shame"
+              - "What a shame"
+          
+          - type: chord_chart
+            title: "Outro Chords"
+            instruments: ["guitar"]
+            content:
+              - "Em      Am"
+              - "Em      Am"
+              - "Em      Am"
