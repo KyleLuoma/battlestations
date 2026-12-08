@@ -1,10 +1,11 @@
 # Before You Build or Deploy - Critical Checklist
 
-## ⚠️ Always Remember These Three Things
+## ⚠️ Always Remember These Four Things
 
 1. **Use `./deploy.sh` for Raspberry Pi deployment** (not manual installation)
 2. **Pi has pre-configured Rust at `/udata/battlestations-build/env.sh`** (don't install Rust)
 3. **YAML channels are 1-indexed (1-16) but MIDI protocol is 0-indexed (0-15)**
+4. **Config schema changes must be synced: YAML examples ↔ Rust structs ↔ Parser logic**
 
 ---
 
@@ -89,6 +90,85 @@ arrangements:
 
 ❌ **Wrong**: Only bank_msb defined, no bank_lsb
    - Fix: Must have both or neither. Code checks: `if let (Some(msb), Some(lsb))`
+
+---
+
+## 🔄 Configuration Schema Synchronization
+
+### The Rule: Always Keep These Three in Sync
+
+When making ANY change to configuration structure, you MUST update all three:
+
+#### 1. YAML Examples (examples/*.yaml)
+- Update example files to match new structure
+- Ensure all examples are valid according to new schema
+- These are documentation AND tests
+
+#### 2. Rust Structs (src/domain.rs, src/midi_domain.rs)
+- Update struct definitions to match YAML changes
+- Update serde derive attributes (#[serde(default)], etc.)
+- Change field names, add new fields, remove deprecated ones
+
+#### 3. Parser Logic (src/midi_service.rs, src/main.rs)
+- Update any code that reads from YAML
+- Handle new optional fields with serde(default)
+- Update any hardcoded assumptions about structure
+- Verify error messages match new field names
+
+### Example: Adding a New MIDI Device Field
+
+**Step 1: Update Rust Struct**
+```rust
+// src/midi_domain.rs
+pub struct MidiDevice {
+    pub id: String,
+    pub name: String,
+    pub channel: u8,
+    pub patches: HashMap<String, PatchInfo>,
+    pub new_field: Option<String>,  // ← NEW
+}
+```
+
+**Step 2: Update YAML Examples**
+```yaml
+# examples/midi-devices.yaml
+devices:
+  - id: rd700
+    name: "Roland RD-700"
+    channel: 1
+    patches: {...}
+    new_field: "some_value"  # ← NEW
+```
+
+**Step 3: Update Parser Logic**
+```rust
+// src/midi_service.rs - if any manual parsing needed
+// or verify serde(default) handles it correctly
+```
+
+**Step 4: Verify**
+```bash
+cargo check --no-default-features  # Syntax check
+# Manually test YAML still loads correctly
+```
+
+### Common Schema Drift Problems (Avoid These)
+
+❌ **Added field to Rust struct but forgot to update YAML examples**
+   - Result: Examples won't load with new code
+   - Fix: Always update examples first
+
+❌ **Updated YAML but forgot to add field to Rust struct**
+   - Result: Compiler error or serde error at runtime
+   - Fix: Run cargo check to catch this immediately
+
+❌ **Added optional field without #[serde(default)]**
+   - Result: Old YAML files fail to load
+   - Fix: Use #[serde(default)] for backward compatibility
+
+❌ **Changed field name but forgot to update parser logic that reads it**
+   - Result: Subtle bugs where values aren't read
+   - Fix: Grep for old field name throughout codebase
 
 ---
 
