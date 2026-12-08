@@ -112,69 +112,67 @@ fn handle_program_change_for_song(session: &mut Session, device_service: &MidiDe
     debug_log(&format!("[DEBUG]   Active patch: {:?}", session.active_patch));
     
     // Check if device or patch changed (legacy single-device mode)
-    if !session.has_device_changed() && session.active_patch == arrangement.midi.auto_patch {
-        // But still need to check if we have per-instrument patches to load
-        if arrangement.midi.instrument_patches.is_empty() {
-            debug_log("[DEBUG]   Returning: Nothing changed and no instrument patches");
-            return;
-        }
+    // Skip legacy device/patch handling if nothing changed, but still process instrument patches
+    let skip_legacy = !session.has_device_changed() && session.active_patch == arrangement.midi.auto_patch;
+    if skip_legacy && arrangement.midi.instrument_patches.is_empty() {
+        debug_log("[DEBUG]   Returning: Nothing changed and no instrument patches");
+        return;
     }
 
     debug_log("[DEBUG]   Proceeding with program change...");
 
     // Legacy single-device program change (device + auto_patch)
-    if let Some(ref device_id) = arrangement.midi.device {
-        debug_log(&format!("[DEBUG]   Looking up device: {}", device_id));
-        if let Some(device) = device_service.get_device(device_id) {
-            debug_log(&format!("[DEBUG]   Found device: {} on channel {}", device.name, device.channel));
-            // Look up patch
-            if let Some(ref patch_name) = arrangement.midi.auto_patch {
-                debug_log(&format!("[DEBUG]   Looking up patch: {}", patch_name));
-                if let Some(patch) = device_service.get_patch(device_id, patch_name) {
-                    debug_log(&format!("[DEBUG]   Found patch: {} (program {})", patch.name, patch.program));
-                    // Generate and send program change
-                    #[cfg(feature = "midi")]
-                    {
-                    // Generate and send program change with bank select if available
-                    #[cfg(feature = "midi")]
-                    {
-                        debug_log("[DEBUG]   Logging program change...");
-                        let _ = midi_logger::log_program_change(device.channel, patch.program, patch_name, &device.name);
-                        debug_log(&format!("[DEBUG]   Sending MIDI message for patch: {}", patch_name));
-                        
-                        let send_result = if let (Some(msb), Some(lsb)) = (patch.bank_msb, patch.bank_lsb) {
-                            // Use bank select + program change for devices that need it (e.g., Roland)
-                            session.midi_output.send_program_change_with_bank(device.channel, msb, lsb, patch.program)
-                        } else {
-                            // Use simple program change for devices that don't need bank select (e.g., Korg)
-                            let pc_msg = midi::MidiOutputHelper::program_change(device.channel, patch.program);
-                            session.midi_output.send(&pc_msg)
-                        };
-                        
-                        if let Err(e) = send_result {
-                            debug_log(&format!("Error sending program change to {}: {}", device.name, e));
-                            let _ = midi_logger::log_midi_event(&format!("SEND_FAILED: {} - {}", device.name, e), None);
-                        } else {
-                            debug_log(&format!("Program Change: {} on {}, channel {} -> program {}", 
-                                     patch_name, device.name, device.channel, patch.program));
+    // Skip if nothing changed in legacy mode (but still process instrument patches below)
+    if !skip_legacy {
+        if let Some(ref device_id) = arrangement.midi.device {
+            debug_log(&format!("[DEBUG]   Looking up device: {}", device_id));
+            if let Some(device) = device_service.get_device(device_id) {
+                debug_log(&format!("[DEBUG]   Found device: {} on channel {}", device.name, device.channel));
+                // Look up patch
+                if let Some(ref patch_name) = arrangement.midi.auto_patch {
+                    debug_log(&format!("[DEBUG]   Looking up patch: {}", patch_name));
+                    if let Some(patch) = device_service.get_patch(device_id, patch_name) {
+                        debug_log(&format!("[DEBUG]   Found patch: {} (program {})", patch.name, patch.program));
+                        // Generate and send program change with bank select if available
+                        #[cfg(feature = "midi")]
+                        {
+                            debug_log("[DEBUG]   Logging program change...");
+                            let _ = midi_logger::log_program_change(device.channel, patch.program, patch_name, &device.name);
+                            debug_log(&format!("[DEBUG]   Sending MIDI message for patch: {}", patch_name));
+                            
+                            let send_result = if let (Some(msb), Some(lsb)) = (patch.bank_msb, patch.bank_lsb) {
+                                // Use bank select + program change for devices that need it (e.g., Roland)
+                                session.midi_output.send_program_change_with_bank(device.channel, msb, lsb, patch.program)
+                            } else {
+                                // Use simple program change for devices that don't need bank select (e.g., Korg)
+                                let pc_msg = midi::MidiOutputHelper::program_change(device.channel, patch.program);
+                                session.midi_output.send(&pc_msg)
+                            };
+                            
+                            if let Err(e) = send_result {
+                                debug_log(&format!("Error sending program change to {}: {}", device.name, e));
+                                let _ = midi_logger::log_midi_event(&format!("SEND_FAILED: {} - {}", device.name, e), None);
+                            } else {
+                                debug_log(&format!("Program Change: {} on {}, channel {} -> program {}", 
+                                         patch_name, device.name, device.channel, patch.program));
+                            }
                         }
-                    }
-                    }
-                    #[cfg(not(feature = "midi"))]
-                    {
-                        debug_log(&format!("Program Change (MIDI disabled): {} on {}", patch_name, device.name));
+                        #[cfg(not(feature = "midi"))]
+                        {
+                            debug_log(&format!("Program Change (MIDI disabled): {} on {}", patch_name, device.name));
+                        }
+                    } else {
+                        debug_log(&format!("[DEBUG]   Patch '{}' not found on device '{}'", patch_name, device_id));
                     }
                 } else {
-                    debug_log(&format!("[DEBUG]   Patch '{}' not found on device '{}'", patch_name, device_id));
+                    debug_log("[DEBUG]   No auto_patch defined");
                 }
             } else {
-                debug_log("[DEBUG]   No auto_patch defined");
+                debug_log(&format!("[DEBUG]   Device '{}' not found", device_id));
             }
         } else {
-            debug_log(&format!("[DEBUG]   Device '{}' not found", device_id));
+            debug_log("[DEBUG]   No MIDI device configured for this arrangement");
         }
-    } else {
-        debug_log("[DEBUG]   No MIDI device configured for this arrangement");
     }
 
     // Per-instrument MIDI configuration (new multi-device mode)
