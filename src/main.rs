@@ -236,6 +236,8 @@ fn open_patch_selection(session: &mut Session, device_service: &MidiDeviceServic
         debug_log("[WARN] No active device set for patch selection");
     }
 }
+
+fn run(mut session: Session, set_path: PathBuf, settings_path: PathBuf) -> Result<()> {
     enable_raw_mode().context("enabling raw terminal mode")?;
     if let Err(error) = execute!(io::stdout(), EnterAlternateScreen) {
         disable_raw_mode().context("restoring terminal after alternate-screen failure")?;
