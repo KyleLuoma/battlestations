@@ -248,7 +248,7 @@ pub fn draw(frame: &mut Frame<'_>, session: &mut Session) {
         ])
         .split(area);
     
-    // Build header with instrument legend
+    // Build header with instrument legend and MIDI device info
     let mut header_spans = vec![
         Span::raw(format!(
             "{}  |  song {}/{}  |  page {}/{}  |  [{}]",
@@ -260,6 +260,18 @@ pub fn draw(frame: &mut Frame<'_>, session: &mut Session) {
             session.view_manager.current().name
         )),
     ];
+    
+    // Add active MIDI device/patch display if available
+    if let Some(ref device) = session.active_device {
+        let patch_display = session.active_patch
+            .as_deref()
+            .unwrap_or("?");
+        header_spans.push(Span::raw("  |  "));
+        header_spans.push(Span::styled(
+            format!("[{}: {}]", device, patch_display),
+            theme.ui.selected.style()
+        ));
+    }
     
     // Add instrument legend if there are instruments
     let legend = instrument_legend(session);
@@ -483,6 +495,95 @@ fn draw_settings_fullpage(frame: &mut Frame<'_>, session: &Session, area: Rect) 
         Paragraph::new("[Space] Toggle   [Esc] Close   [q] Quit")
             .style(theme.ui.footer.style()),
         vertical[2],
+    );
+}
+
+/// Render the patch selection overlay UI
+pub fn draw_patch_selection(frame: &mut Frame<'_>, session: &Session) {
+    let area = frame.area();
+    
+    // Create centered popup (50% width, 50% height)
+    let popup_width = (area.width / 2).max(40).min(area.width - 4);
+    let popup_height = (area.height / 2).max(10).min(area.height - 4);
+    let popup_x = (area.width.saturating_sub(popup_width)) / 2;
+    let popup_y = (area.height.saturating_sub(popup_height)) / 2;
+    let popup_area = Rect {
+        x: popup_x,
+        y: popup_y,
+        width: popup_width,
+        height: popup_height,
+    };
+
+    let theme = &session.set.theme;
+    let patch = &session.patch_selection;
+
+    // Build title
+    let title = if patch.use_numeric {
+        "Enter Program Number (0-127)".to_string()
+    } else {
+        format!("Select Patch for: {}", patch.current_device)
+    };
+
+    // Build list items or numeric display
+    let items: Vec<ListItem> = if patch.use_numeric {
+        vec![
+            ListItem::new(format!("Program: {}", patch.numeric_input.clone()))
+        ]
+    } else {
+        patch.available_patches.iter()
+            .enumerate()
+            .map(|(i, (name, pc))| {
+                let prefix = if i == patch.selected_index { ">" } else { " " };
+                ListItem::new(format!("{} {} (PC: {})", prefix, name, pc))
+            })
+            .collect()
+    };
+
+    let list = List::new(items)
+        .block(
+            Block::default()
+                .borders(Borders::ALL)
+                .title(title)
+                .title_style(theme.ui.panel_title.style())
+                .style(theme.ui.background.style())
+                .border_style(theme.ui.border.style())
+        )
+        .style(theme.ui.set_item.style());
+
+    // Highlight the selected item
+    let list = if patch.use_numeric {
+        list
+    } else {
+        list.highlight_style(theme.ui.selected.style().add_modifier(Modifier::BOLD))
+            .highlight_symbol("> ")
+    };
+
+    // Render list with highlight state
+    if patch.use_numeric {
+        frame.render_widget(list, popup_area);
+    } else {
+        let mut list_state = ListState::default().with_selected(Some(patch.selected_index));
+        frame.render_stateful_widget(list, popup_area, &mut list_state);
+    }
+
+    // Render help text at bottom
+    let help_text = if patch.use_numeric {
+        "0-9: Input | Enter: Send | Esc: Cancel"
+    } else {
+        "↑/↓: Navigate | Enter: Select | 1-9: Quick Select | Esc: Cancel"
+    };
+    
+    let help_area = Rect {
+        x: popup_x,
+        y: popup_y + popup_height,
+        width: popup_width,
+        height: 1,
+    };
+    
+    frame.render_widget(
+        Paragraph::new(help_text)
+            .style(theme.ui.border.style()),
+        help_area,
     );
 }
 

@@ -184,7 +184,34 @@ fn handle_program_change_for_song(session: &mut Session, device_service: &MidiDe
     session.update_active_device();
 }
 
-fn run(mut session: Session, set_path: PathBuf, settings_path: PathBuf) -> Result<()> {
+/// Open the patch selection menu for the currently active MIDI device
+fn open_patch_selection(session: &mut Session, device_service: &MidiDeviceService) {
+    // Get the currently active device (from arrangement or active_device)
+    let device_id = session.active_device.clone().or_else(|| {
+        session.arrangement().midi.device.clone()
+    });
+
+    if let Some(device_id) = device_id {
+        if let Some(device) = device_service.get_device(&device_id) {
+            eprintln!("[DEBUG] Opening patch selection for device: {}", device.name);
+            
+            // Get available patches for this device
+            let patches: Vec<(String, u8)> = device.patches
+                .values()
+                .map(|p| (p.name.clone(), p.program))
+                .collect::<Vec<_>>()
+                .into_iter()
+                // Sort by program number for display
+                .collect();
+
+            session.patch_selection.open_for_device(device.name.clone(), patches);
+        } else {
+            eprintln!("[WARN] Device not found for patch selection");
+        }
+    } else {
+        eprintln!("[WARN] No active device set for patch selection");
+    }
+}
     enable_raw_mode().context("enabling raw terminal mode")?;
     if let Err(error) = execute!(io::stdout(), EnterAlternateScreen) {
         disable_raw_mode().context("restoring terminal after alternate-screen failure")?;
@@ -227,6 +254,9 @@ fn run(mut session: Session, set_path: PathBuf, settings_path: PathBuf) -> Resul
                     if let Some(generation) = &generation {
                         generation.draw(frame, &session.set.view.insets);
                     }
+                    if session.patch_selection.is_active {
+                        ui::draw_patch_selection(frame, &session);
+                    }
                 })?;
                 redraw = false;
             }
@@ -264,6 +294,70 @@ fn run(mut session: Session, set_path: PathBuf, settings_path: PathBuf) -> Resul
                     }
                     continue;
                 }
+
+                // Handle patch selection input
+                if session.patch_selection.is_active {
+                    match key.code {
+                        KeyCode::Esc => {
+                            session.apply(Command::ClosePatchSelection);
+                        }
+                        KeyCode::Up if !session.patch_selection.use_numeric => {
+                            if session.patch_selection.selected_index > 0 {
+                                session.patch_selection.selected_index -= 1;
+                            }
+                        }
+                        KeyCode::Down if !session.patch_selection.use_numeric => {
+                            if session.patch_selection.selected_index + 1 < session.patch_selection.available_patches.len() {
+                                session.patch_selection.selected_index += 1;
+                            }
+                        }
+                        KeyCode::Char(c) if session.patch_selection.use_numeric && c.is_ascii_digit() => {
+                            session.patch_selection.numeric_input.push(c);
+                            // Validate - keep only if <= 127
+                            if let Ok(num) = session.patch_selection.numeric_input.parse::<u8>() {
+                                if num > 127 {
+                                    session.patch_selection.numeric_input.pop();
+                                }
+                            }
+                        }
+                        KeyCode::Backspace if session.patch_selection.use_numeric => {
+                            session.patch_selection.numeric_input.pop();
+                        }
+                        KeyCode::Char(c) if !session.patch_selection.use_numeric && ('1'..='9').contains(&c) => {
+                            // Quick select: 1-9 for first 9 patches
+                            let index = (c as usize) - ('1' as usize);
+                            if index < session.patch_selection.available_patches.len() {
+                                if let Some(pc) = session.patch_selection.selected_patch() {
+                                    session.patch_selection.selected_index = index;
+                                    // Send and close
+                                    if let Some(pc) = session.patch_selection.selected_patch() {
+                                        #[cfg(feature = "midi")]
+                                        {
+                                            eprintln!("[DEBUG] Sending program change: {} via {}", pc, session.patch_selection.current_device);
+                                            session.midi_output.send_program_change(pc);
+                                            session.active_patch = session.patch_selection.selected_patch_name();
+                                        }
+                                    }
+                                    session.apply(Command::ClosePatchSelection);
+                                }
+                            }
+                        }
+                        KeyCode::Enter => {
+                            if let Some(pc) = session.patch_selection.selected_patch() {
+                                #[cfg(feature = "midi")]
+                                {
+                                    eprintln!("[DEBUG] Sending program change: {} via {}", pc, session.patch_selection.current_device);
+                                    session.midi_output.send_program_change(pc);
+                                    session.active_patch = session.patch_selection.selected_patch_name();
+                                }
+                            }
+                            session.apply(Command::ClosePatchSelection);
+                        }
+                        _ => {}
+                    }
+                    continue;
+                }
+
                 let command = match key.code {
                     // Handle settings close first, before general exit
                     KeyCode::Esc if session.settings_open => Some(Command::CloseSettings),
@@ -308,8 +402,9 @@ fn run(mut session: Session, set_path: PathBuf, settings_path: PathBuf) -> Resul
                         }
                         None
                     }
-                    KeyCode::Char('s') if !session.settings_open => Some(Command::OpenSettings),
-                    KeyCode::Char('p') if !session.settings_open => Some(Command::ResendProgramChange),
+                    KeyCode::Char('s') if !session.settings_open && !session.patch_selection.is_active => Some(Command::OpenSettings),
+                    KeyCode::Char('m') if !session.settings_open && !session.patch_selection.is_active => Some(Command::OpenPatchSelection),
+                    KeyCode::Char('p') if !session.settings_open && !session.patch_selection.is_active => Some(Command::ResendProgramChange),
                     KeyCode::Char(' ') if session.settings_open => {
                         // Toggle the auto program change setting
                         session.settings.midi.auto_program_change_on_load = !session.settings.midi.auto_program_change_on_load;
@@ -334,6 +429,11 @@ fn run(mut session: Session, set_path: PathBuf, settings_path: PathBuf) -> Resul
                     // Handle program changes for song/arrangement navigation
                     if matches!(command, Command::NextSong | Command::PreviousSong | Command::NextPage | Command::PreviousPage | Command::ResendProgramChange) {
                         handle_program_change_for_song(&mut session, &device_service);
+                    }
+                    
+                    // Handle patch selection mode open
+                    if matches!(command, Command::OpenPatchSelection) {
+                        open_patch_selection(&mut session, &device_service);
                     }
                 }
             } else {

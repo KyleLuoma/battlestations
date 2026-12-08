@@ -17,6 +17,76 @@ pub enum Command {
     OpenSettings,
     CloseSettings,
     ResendProgramChange,
+    OpenPatchSelection,
+    ClosePatchSelection,
+}
+
+/// State for manual patch/program selection interface
+#[derive(Clone, Debug)]
+pub struct PatchSelectionState {
+    /// Is patch selection mode active?
+    pub is_active: bool,
+    /// Current device being configured
+    pub current_device: String,
+    /// Available patches for device: (name, program_number)
+    pub available_patches: Vec<(String, u8)>,
+    /// Currently highlighted/selected patch index
+    pub selected_index: usize,
+    /// Numeric input mode (for devices without defined patches)
+    pub numeric_input: String,
+    pub use_numeric: bool,
+}
+
+impl PatchSelectionState {
+    pub fn new() -> Self {
+        Self {
+            is_active: false,
+            current_device: String::new(),
+            available_patches: Vec::new(),
+            selected_index: 0,
+            numeric_input: String::new(),
+            use_numeric: false,
+        }
+    }
+
+    pub fn open_for_device(&mut self, device_name: String, patches: Vec<(String, u8)>) {
+        self.is_active = true;
+        self.current_device = device_name;
+        self.selected_index = 0;
+        
+        if patches.is_empty() {
+            self.use_numeric = true;
+            self.numeric_input.clear();
+        } else {
+            self.use_numeric = false;
+            self.available_patches = patches;
+        }
+    }
+
+    pub fn close(&mut self) {
+        self.is_active = false;
+        self.numeric_input.clear();
+    }
+
+    pub fn selected_patch(&self) -> Option<u8> {
+        if self.use_numeric {
+            self.numeric_input.parse::<u8>().ok()
+        } else if self.selected_index < self.available_patches.len() {
+            Some(self.available_patches[self.selected_index].1)
+        } else {
+            None
+        }
+    }
+
+    pub fn selected_patch_name(&self) -> Option<String> {
+        if self.use_numeric {
+            None
+        } else if self.selected_index < self.available_patches.len() {
+            Some(self.available_patches[self.selected_index].0.clone())
+        } else {
+            None
+        }
+    }
 }
 
 pub struct Session {
@@ -30,6 +100,7 @@ pub struct Session {
     pub view_manager: ViewManager,
     pub active_device: Option<String>,  // Currently active MIDI device ID
     pub active_patch: Option<String>,   // Currently active patch name
+    pub patch_selection: PatchSelectionState,  // For manual patch selection
     #[cfg(feature = "midi")]
     pub midi_output: MidiOutputPort,    // MIDI output port for sending program changes
 }
@@ -47,6 +118,7 @@ impl Session {
             view_manager: ViewManager::new(),
             active_device: None,
             active_patch: None,
+            patch_selection: PatchSelectionState::new(),
             #[cfg(feature = "midi")]
             midi_output: MidiOutputPort::new(),
         }
@@ -64,6 +136,7 @@ impl Session {
             view_manager: ViewManager::new(),
             active_device: None,
             active_patch: None,
+            patch_selection: PatchSelectionState::new(),
             #[cfg(feature = "midi")]
             midi_output: MidiOutputPort::new(),
         }
@@ -99,6 +172,13 @@ impl Session {
             }
             Command::CloseSettings => {
                 self.settings_open = false;
+            }
+            Command::OpenPatchSelection => {
+                // This will be fully handled with device context elsewhere
+                self.patch_selection.is_active = true;
+            }
+            Command::ClosePatchSelection => {
+                self.patch_selection.close();
             }
             Command::PreviousSong if self.song > 0 => {
                 self.song -= 1;
