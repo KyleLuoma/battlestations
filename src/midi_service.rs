@@ -51,12 +51,27 @@ impl MidiDeviceService {
 
     /// Create a new device service, loading from default location if available
     pub fn new() -> Self {
-        // Try to load from default location
-        let default_path = dirs::config_dir()
-            .unwrap_or_else(|| std::path::PathBuf::from("."))
-            .join("battlestations/midi-devices.yaml");
+        // Try loading from multiple locations in priority order
+        let paths = vec![
+            // 1. Project examples directory (for development)
+            std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/examples/midi-devices.yaml")),
+            // 2. User config directory
+            dirs::config_dir()
+                .unwrap_or_else(|| std::path::PathBuf::from("."))
+                .join("battlestations/midi-devices.yaml"),
+            // 3. Current directory
+            std::path::PathBuf::from("examples/midi-devices.yaml"),
+        ];
         
-        Self::from_file(&default_path).unwrap_or_else(|_| Self::empty())
+        for path in paths {
+            if let Ok(service) = Self::from_file(&path) {
+                eprintln!("[INFO] Loaded MIDI device config from: {}", path.display());
+                return service;
+            }
+        }
+        
+        eprintln!("[WARN] Could not load MIDI device config from any location, using empty config");
+        Self::empty()
     }
 
     /// Get a device by ID

@@ -27,7 +27,7 @@ pub fn init() -> anyhow::Result<()> {
     
     // Try /var/log first (requires root), fall back to home directory
     let log_paths = vec![
-        "/var/log/battlestations-midi.log".to_string(),
+        // "/var/log/battlestations-midi.log".to_string(), commented out by user
         dirs::home_dir()
             .map(|p| p.join(".battlestations/midi.log").to_string_lossy().to_string())
             .unwrap_or_else(|| "/tmp/battlestations-midi.log".to_string()),
