@@ -1,11 +1,11 @@
 use std::collections::HashMap;
 
 use ratatui::style::{Color, Style};
-use serde::{Deserialize, Deserializer, de::Error};
+use serde::{Deserialize, Deserializer, Serialize, Serializer, de::Error};
 
 use crate::domain::SectionKind;
 
-#[derive(Debug, Default, Deserialize)]
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Theme {
     pub schema_version: u32,
@@ -15,7 +15,7 @@ pub struct Theme {
     pub sections: HashMap<SectionKind, SectionStyles>,
 }
 
-#[derive(Debug, Default, Deserialize)]
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct UiStyles {
     pub background: ColorStyle,
@@ -31,14 +31,15 @@ pub struct UiStyles {
     pub warning: ColorStyle,
 }
 
-#[derive(Debug, Default, Deserialize)]
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct SectionStyles {
     pub title: ColorStyle,
     pub content: ColorStyle,
+    pub events: ColorStyle,
 }
 
-#[derive(Clone, Copy, Debug, Default, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct ColorStyle {
     pub foreground: Option<ThemeColor>,
@@ -100,5 +101,33 @@ impl<'de> Deserialize<'de> for ThemeColor {
         Err(D::Error::custom(format!(
             "invalid color {value:?}; use a supported name or #RRGGBB"
         )))
+    }
+}
+
+impl Serialize for ThemeColor {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        match self.0 {
+            Color::Black => serializer.serialize_str("black"),
+            Color::Red => serializer.serialize_str("red"),
+            Color::Green => serializer.serialize_str("green"),
+            Color::Yellow => serializer.serialize_str("yellow"),
+            Color::Blue => serializer.serialize_str("blue"),
+            Color::Magenta => serializer.serialize_str("magenta"),
+            Color::Cyan => serializer.serialize_str("cyan"),
+            Color::Gray => serializer.serialize_str("gray"),
+            Color::DarkGray => serializer.serialize_str("dark_gray"),
+            Color::LightRed => serializer.serialize_str("light_red"),
+            Color::LightGreen => serializer.serialize_str("light_green"),
+            Color::LightYellow => serializer.serialize_str("light_yellow"),
+            Color::LightBlue => serializer.serialize_str("light_blue"),
+            Color::LightMagenta => serializer.serialize_str("light_magenta"),
+            Color::LightCyan => serializer.serialize_str("light_cyan"),
+            Color::White => serializer.serialize_str("white"),
+            Color::Rgb(r, g, b) => serializer.serialize_str(&format!("#{r:02x}{g:02x}{b:02x}")),
+            _ => serializer.serialize_str("reset"),
+        }
     }
 }

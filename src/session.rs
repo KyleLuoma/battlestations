@@ -1,7 +1,8 @@
 use crate::domain::{Arrangement, Page, Set};
+use crate::midi_domain::PatchInfo;
 use crate::settings::Settings;
 use crate::view_manager::ViewManager;
-use crate::midi_domain::PatchInfo;
+use std::collections::HashMap;
 
 #[cfg(feature = "midi")]
 use crate::midi::MidiOutputPort;
@@ -24,6 +25,12 @@ pub enum Command {
 
 /// State for manual patch/program selection interface
 #[derive(Clone, Debug)]
+pub struct SelectedPatch {
+    pub id: String,
+    pub info: PatchInfo,
+}
+
+#[derive(Clone, Debug)]
 pub struct PatchSelectionState {
     /// Is patch selection mode active?
     pub is_active: bool,
@@ -31,10 +38,10 @@ pub struct PatchSelectionState {
     pub available_devices: Vec<(String, String)>,
     /// Current device index in available_devices
     pub current_device_index: usize,
-    /// Patches for each device: device_id → [PatchInfo]
-    pub device_patches: std::collections::HashMap<String, Vec<PatchInfo>>,
+    /// Patches for each device, including their configuration IDs.
+    pub device_patches: HashMap<String, Vec<SelectedPatch>>,
     /// Available patches for currently selected device
-    pub available_patches: Vec<PatchInfo>,
+    pub available_patches: Vec<SelectedPatch>,
     /// Currently highlighted/selected patch index
     pub selected_index: usize,
     /// Numeric input mode (for devices without defined patches)
@@ -59,7 +66,7 @@ impl PatchSelectionState {
     pub fn open_for_devices(
         &mut self,
         devices: Vec<(String, String)>,
-        device_patches: std::collections::HashMap<String, Vec<PatchInfo>>,
+        device_patches: HashMap<String, Vec<SelectedPatch>>,
     ) {
         self.is_active = true;
         self.available_devices = devices;
@@ -70,7 +77,7 @@ impl PatchSelectionState {
         self.update_patches_for_current_device();
     }
 
-    pub fn open_for_device(&mut self, device_id: String, patches: Vec<PatchInfo>) {
+    pub fn open_for_device(&mut self, device_id: String, patches: Vec<SelectedPatch>) {
         // Legacy single-device mode - convert to multi-device
         let mut device_patches = std::collections::HashMap::new();
         device_patches.insert(device_id.clone(), patches);
@@ -86,7 +93,7 @@ impl PatchSelectionState {
                 .cloned()
                 .unwrap_or_default();
             self.selected_index = 0;
-            
+
             if self.available_patches.is_empty() {
                 self.use_numeric = true;
                 self.numeric_input.clear();
@@ -98,7 +105,8 @@ impl PatchSelectionState {
 
     pub fn next_device(&mut self) {
         if !self.available_devices.is_empty() {
-            self.current_device_index = (self.current_device_index + 1) % self.available_devices.len();
+            self.current_device_index =
+                (self.current_device_index + 1) % self.available_devices.len();
             self.update_patches_for_current_device();
         }
     }
@@ -135,7 +143,7 @@ impl PatchSelectionState {
         self.numeric_input.clear();
     }
 
-    pub fn selected_patch_info(&self) -> Option<PatchInfo> {
+    pub fn selected_patch(&self) -> Option<SelectedPatch> {
         if self.use_numeric {
             None
         } else if self.selected_index < self.available_patches.len() {
@@ -151,15 +159,18 @@ pub struct Session {
     pub settings: Settings,
     pub song: usize,
     pub page: usize,
-    pub display_page_offset: u16,  // For scrolling within long pages when card is expanded
+    pub display_page_offset: u16, // For scrolling within long pages when card is expanded
     pub card_expanded: bool,
     pub settings_open: bool,
     pub view_manager: ViewManager,
-    pub active_device: Option<String>,  // Currently active MIDI device ID
-    pub active_patch: Option<String>,   // Currently active patch name
-    pub patch_selection: PatchSelectionState,  // For manual patch selection
+    pub active_device: Option<String>, // Current arrangement's primary device ID
+    pub active_device_name: Option<String>,
+    pub active_patches: HashMap<String, SelectedPatch>, // Device ID -> last successfully sent patch
+    pub midi_error: Option<String>,
+    pub active_effects: Vec<(String, u8)>, // Effects last sent to effects devices (device id, preset)
+    pub patch_selection: PatchSelectionState, // For manual patch selection
     #[cfg(feature = "midi")]
-    pub midi_output: MidiOutputPort,    // MIDI output port for sending program changes
+    pub midi_output: MidiOutputPort, // MIDI output port for sending program changes
 }
 
 impl Session {
@@ -174,7 +185,10 @@ impl Session {
             settings_open: false,
             view_manager: ViewManager::new(),
             active_device: None,
-            active_patch: None,
+            active_device_name: None,
+            active_patches: HashMap::new(),
+            midi_error: None,
+            active_effects: Vec::new(),
             patch_selection: PatchSelectionState::new(),
             #[cfg(feature = "midi")]
             midi_output: MidiOutputPort::new(),
@@ -192,7 +206,10 @@ impl Session {
             settings_open: false,
             view_manager: ViewManager::new(),
             active_device: None,
-            active_patch: None,
+            active_device_name: None,
+            active_patches: HashMap::new(),
+            midi_error: None,
+            active_effects: Vec::new(),
             patch_selection: PatchSelectionState::new(),
             #[cfg(feature = "midi")]
             midi_output: MidiOutputPort::new(),
@@ -206,20 +223,6 @@ impl Session {
 
     pub fn page(&self) -> &Page {
         &self.arrangement().pages[self.page]
-    }
-
-    /// Update active device and patch from current arrangement's MIDI routing
-    pub fn update_active_device(&mut self) {
-        let device = self.arrangement().midi.device.clone();
-        let patch = self.arrangement().midi.auto_patch.clone();
-        self.active_device = device;
-        self.active_patch = patch;
-    }
-
-    /// Check if the MIDI device has changed from the previously active device
-    pub fn has_device_changed(&self) -> bool {
-        let arrangement = self.arrangement();
-        arrangement.midi.device != self.active_device
     }
 
     pub fn apply(&mut self, command: Command) {

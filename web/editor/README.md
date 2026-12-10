@@ -1,0 +1,47 @@
+# Battlestations web editor
+
+This directory is a dependency-free static single-page application. There is no
+asset build or package installation step: serve these files from a static web
+server (or embed them into the backend) and open `index.html`.
+
+The frontend expects same-origin endpoints:
+
+- `GET /api/catalog`
+- `GET /api/documents/{URL-encoded path}`
+- `PUT /api/documents/{URL-encoded path}`
+- `POST /api/validate`
+- `POST /api/downloads`
+- `GET /api/health`
+
+Every request includes `Authorization: Bearer <token>` when a token has been
+entered. The token is stored only in `sessionStorage`; it is never placed in
+local storage, URLs, or request bodies.
+
+## API assumptions
+
+- Catalog is a JSON array with at least `kind`, `path`, `revision`, and `bytes`.
+  Kinds are `song`, `set`, `midi_devices`, `patch_bank`, `theme`, and
+  `settings`.
+- `LoadedDocument` contains `kind`, `path`, `revision`, and a tagged `document`:
+  `{ "kind": "...", "content": { ... } }`. An optional `yaml` field is ignored.
+- The document path is encoded with `encodeURIComponent`, including slashes, as
+  one wildcard route parameter.
+- Save sends `{ "expected_revision": "<revision>", "document": {...} }`.
+  Stale revisions are expected to return `409`. A successful save may return a
+  body containing the new `revision`.
+- Validate sends `{ "path": "...", "document": {...} }` and returns `valid`,
+  `errors`, and `warnings`.
+- Downloads send `{ "paths": [...] }`. The response is a file blob. A filename
+  from `Content-Disposition` is preferred; otherwise the UI uses `.yaml` for
+  one document and `.zip` for multiple documents.
+- The backend must permit browser requests for these same-origin URLs and
+  expose `Content-Disposition` when downloads use a custom name.
+- Stale saves return `409 Conflict`.
+- New documents use the same `PUT` endpoint with `expected_revision: null`.
+- Creation and map-key additions use native HTML dialogs rather than browser
+  prompt dialogs.
+
+JSON is edited recursively with type-preserving primitive controls, object
+cards, and reorderable arrays. Raw JSON is a read-only view of the tagged
+document. The TUI preview is derived from `lyric_cues` sections and is
+display-only.

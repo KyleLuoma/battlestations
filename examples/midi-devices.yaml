@@ -34,11 +34,11 @@ devices:
         bank_msb: 0
         bank_lsb: 0
         description: "Classic organ"
-      Strings:
+      strings:
         name: "Strings"
-        program: 48
-        bank_msb: 0
-        bank_lsb: 0
+        program: 9
+        bank_msb: 87
+        bank_lsb: 68
         description: "String ensemble patch"
 
   - id: korg-microkorg

@@ -9,25 +9,49 @@ arrangements:
     pages:
       - id: verse
         sections:
-          - type: chord_chart
+          - type: lyric_cues
             title: Verse
-            content:
-              - "| Am | F | C | G |"
-          - type: lyrics
-            title: Lyrics
-            content:
-              - "Example verse lyrics"
+            lines:
+              - segments:
+                  - events:
+                      - type: chord
+                        value: Am
+                    lyrics: "Example verse "
+                  - events:
+                      - type: chord
+                        value: F
+                    lyrics: ""
+                  - events:
+                      - type: chord
+                        value: C
+                    lyrics: ""
+                  - events:
+                      - type: chord
+                        value: G
+                    lyrics: "lyrics"
       - id: chorus
         sections:
           - type: synth_patch
             title: Patch note
             content:
               - "Example synth patch info"
-          - type: chord_chart
+          - type: lyric_cues
             title: Chorus
-            content:
-              - "| C | F | G | C |"
-          - type: lyrics
-            title: Chorus Lyrics
-            content:
-              - "Example chorus lyrics"
+            lines:
+              - segments:
+                  - events:
+                      - type: chord
+                        value: C
+                    lyrics: "Example chorus "
+                  - events:
+                      - type: chord
+                        value: F
+                    lyrics: "lyrics"
+                  - events:
+                      - type: chord
+                        value: G
+                    lyrics: ""
+                  - events:
+                      - type: chord
+                        value: C
+                    lyrics: ""

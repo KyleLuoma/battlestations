@@ -6,7 +6,7 @@ artist: The Killers
 arrangements:
   - id: lead-full
     role: Lead (Full Performance - Multi-Instrument)
-    
+
     # MIDI Configuration
     # When this arrangement is loaded, automatically send program change
     # to each instrument's configured device to load the specified patch
@@ -18,9 +18,10 @@ arrangements:
     midi:
       # Optional: Primary device for backward compatibility
       # Can be used alongside instrument_patches
+      # Also used for manual patch selection (press 'M')
       device: roland-rd700
-      auto_patch: "Strings"
-      
+      auto_patch: strings
+
       # NEW: Per-instrument MIDI configuration
       # Each instrument can load its own patch automatically
       instrument_patches:
@@ -29,12 +30,19 @@ arrangements:
           auto_patch: "Pad"
         - instrument_id: keyboard
           device: roland-rd700
-          auto_patch: "Strings"
-      
+          auto_patch: strings
+
       # Other MIDI features
       through_enabled: false
       arpeggiator_enabled: false
-    
+
+    # Effects Configuration - supports multiple devices
+    # When this arrangement is loaded, activate specified effects on each device
+    # auto_effect is the preset number as shown on the pedal display (1-based)
+    effects:
+      - device: rp360x
+        auto_effect: 4  # "Young" effect (pedal preset 4)
+
     # Define all instruments played in this arrangement
     # Instruments have optional MIDI routing and color-coding
     instruments:
@@ -42,127 +50,213 @@ arrangements:
         name: "Guitar"
         color: "#FF8C00"           # Orange
         # No midi_device - this is an acoustic guitar (no MIDI control)
-      
+
       - id: synth
         name: "microKorg Synth"
         color: "#00BFFF"           # Deep sky blue
         midi_device: korg-microkorg
-      
+
       - id: keyboard
         name: "Roland RD-700"
         color: "#FF1493"           # Deep pink
         midi_device: roland-rd700
-    
+
     pages:
       - id: full-song
         sections:
-          - type: chord_chart
+          - type: lyric_cues
             title: "Intro"
             instruments: ["guitar"]
-            content:
-              - "Em      Am"
-              - "Em      Am"
-          
-          - type: lyrics
+            lines:
+              - segments:
+                  - events:
+                      - type: chord
+                        value: Em
+                    lyrics: ""
+                  - events:
+                      - type: chord
+                        value: Am
+                    lyrics: ""
+              - segments:
+                  - events:
+                      - type: chord
+                        value: Em
+                    lyrics: ""
+                  - events:
+                      - type: chord
+                        value: Am
+                    lyrics: ""
+
+          - type: lyric_cues
             title: "Verse 1"
             instruments: ["guitar", "synth"]
-            content:
-              - "You sit there in your heartache"
-              - "Waiting on some beautiful boy to"
-              - "To save you from your ways"
-              - "You play forgiveness"
-              - "Watch it now, here he comes"
-          
-          - type: chord_chart
-            title: "Verse Chords"
-            instruments: ["guitar", "synth"]
-            content:
-              - "Em                Am"
-              - "Em                Am"
-              - "Em                Am"
-              - "Em                Am"
+            lines:
+              - segments:
+                  - events: [{ type: chord, value: Em }]
+                    lyrics: "You sit there "
+                  - events: [{ type: chord, value: Am }]
+                    lyrics: "in your heartache"
+              - segments:
+                  - events: [{ type: chord, value: Em }]
+                    lyrics: "Waiting on some beautiful "
+                  - events: [{ type: chord, value: Am }]
+                    lyrics: "boy to"
+              - segments:
+                  - events: [{ type: chord, value: Em }]
+                    lyrics: "To save you from "
+                  - events: [{ type: chord, value: Am }]
+                    lyrics: "your ways"
+              - segments:
+                  - events: [{ type: chord, value: Em }]
+                    lyrics: "You play "
+                  - events: [{ type: chord, value: Am }]
+                    lyrics: "forgiveness"
+              - segments:
+                  - events: [{ type: chord, value: Em }]
+                    lyrics: "Watch it now, here he comes"
 
-          - type: lyrics
+          - type: lyric_cues
             title: "Pre-Chorus"
             instruments: ["guitar", "synth"]
-            content:
-              - "And now he's here to stay"
-              - "Oh, what a shame"
-              - "What a shame, what a shame"
-          
-          - type: lyrics
+            lines:
+              - segments:
+                  - events: []
+                    lyrics: "And now he's here to stay"
+              - segments:
+                  - events: []
+                    lyrics: "Oh, what a shame"
+              - segments:
+                  - events: []
+                    lyrics: "What a shame, what a shame"
+
+          - type: lyric_cues
             title: "Chorus"
             instruments: ["keyboard"]
-            content:
-              - "If you ever were alone"
-              - "Forget about it now"
-              - "'Cause everybody knows"
-              - "What you wanted"
-              - "I know what you wanted"
-          
-          - type: chord_chart
-            title: "Chorus Chords"
-            instruments: ["keyboard"]
-            content:
-              - "F        Bb  F  C  Bb  F  C"
-              - "F        Bb  F  C  Bb  F  C"
-      
-          - type: lyrics
+            lines:
+              - segments:
+                  - events: [{ type: chord, value: F }]
+                    lyrics: "If you "
+                  - events: [{ type: chord, value: Bb }]
+                    lyrics: "ever "
+                  - events: [{ type: chord, value: F }]
+                    lyrics: "were alone"
+              - segments:
+                  - events: [{ type: chord, value: C }]
+                    lyrics: "Forget about "
+                  - events: [{ type: chord, value: Bb }]
+                    lyrics: "it "
+                  - events: [{ type: chord, value: F }]
+                    lyrics: "now"
+                  - events: [{ type: chord, value: C }]
+                    lyrics: ""
+              - segments:
+                  - events: [{ type: chord, value: F }]
+                    lyrics: "'Cause everybody knows"
+              - segments:
+                  - events: [{ type: chord, value: Bb }]
+                    lyrics: "What you wanted"
+              - segments:
+                  - events: [{ type: chord, value: F }]
+                    lyrics: "I know what you wanted"
+                  - events: [{ type: chord, value: C }]
+                    lyrics: ""
+
+          - type: lyric_cues
             title: "Verse 2"
             instruments: ["guitar"]
-            content:
-              - "And God rest your soul"
-              - "I loved you so much"
-              - "I told you to be patient"
-              - "I told you to be fine"
-              - "I told you to be balanced"
-              - "You waited for a sign"
-          
-          - type: chord_chart
-            title: "Verse 2 Chords"
-            instruments: ["guitar"]
-            content:
-              - "Em                Am"
-              - "Em                Am"
-          
-          - type: lyrics
+            lines:
+              - segments:
+                  - events: [{ type: chord, value: Em }]
+                    lyrics: "And God rest your "
+                  - events: [{ type: chord, value: Am }]
+                    lyrics: "soul"
+              - segments:
+                  - events: []
+                    lyrics: "I loved you so much"
+              - segments:
+                  - events: [{ type: chord, value: Em }]
+                    lyrics: "I told you to be "
+                  - events: [{ type: chord, value: Am }]
+                    lyrics: "patient"
+              - segments:
+                  - events: []
+                    lyrics: "I told you to be fine"
+              - segments:
+                  - events: []
+                    lyrics: "I told you to be balanced"
+              - segments:
+                  - events: []
+                    lyrics: "You waited for a sign"
+
+          - type: lyric_cues
             title: "Bridge"
             instruments: ["keyboard"]
-            content:
-              - "Oh, and what did you think"
-              - "I would say to that?"
-              - "Does a scorpion sting"
-              - "When it's backed in a corner?"
-          
-          - type: chord_chart
-            title: "Bridge Chords"
-            instruments: ["keyboard"]
-            content:
-              - "Dm  Bb  F"
-              - "Dm  Bb  F"
-      
-          - type: lyrics
+            lines:
+              - segments:
+                  - events: [{ type: chord, value: Dm }]
+                    lyrics: "Oh, and what "
+                  - events: [{ type: chord, value: Bb }]
+                    lyrics: "did you "
+                  - events: [{ type: chord, value: F }]
+                    lyrics: "think"
+              - segments:
+                  - events: []
+                    lyrics: "I would say to that?"
+              - segments:
+                  - events: [{ type: chord, value: Dm }]
+                    lyrics: "Does a scorpion "
+                  - events: [{ type: chord, value: Bb }]
+                    lyrics: "sting"
+                  - events: [{ type: chord, value: F }]
+                    lyrics: ""
+              - segments:
+                  - events: []
+                    lyrics: "When it's backed in a corner?"
+
+          - type: lyric_cues
             title: "Final Chorus"
             instruments: ["keyboard"]
-            content:
-              - "If you ever were alone"
-              - "Forget about it now"
-              - "'Cause everybody knows"
-              - "What you wanted"
-              - "I know what you wanted"
-          
-          - type: lyrics
+            lines:
+              - segments:
+                  - events: [{ type: chord, value: F }]
+                    lyrics: "If you "
+                  - events: [{ type: chord, value: Bb }]
+                    lyrics: "ever "
+                  - events: [{ type: chord, value: F }]
+                    lyrics: "were alone"
+              - segments:
+                  - events: [{ type: chord, value: C }]
+                    lyrics: "Forget about it now"
+              - segments:
+                  - events: []
+                    lyrics: "'Cause everybody knows"
+              - segments:
+                  - events: [{ type: chord, value: Bb }]
+                    lyrics: "What you wanted"
+                  - events: [{ type: chord, value: F }]
+                    lyrics: ""
+                  - events: [{ type: chord, value: C }]
+                    lyrics: ""
+              - segments:
+                  - events: []
+                    lyrics: "I know what you wanted"
+
+          - type: lyric_cues
             title: "Outro"
             instruments: ["guitar"]
-            content:
-              - "Oh, what a shame"
-              - "What a shame"
-              - "What a shame"
-          
-          - type: chord_chart
-            title: "Outro Chords"
-            instruments: ["guitar"]
-            content:
-              - "Em      Am"
-              - "Em      Am"
-              - "Em      Am"
+            lines:
+              - segments:
+                  - events: [{ type: chord, value: Em }]
+                    lyrics: "Oh, what a "
+                  - events: [{ type: chord, value: Am }]
+                    lyrics: "shame"
+              - segments:
+                  - events: [{ type: chord, value: Em }]
+                    lyrics: "What a "
+                  - events: [{ type: chord, value: Am }]
+                    lyrics: "shame"
+              - segments:
+                  - events: [{ type: chord, value: Em }]
+                    lyrics: "What a "
+                  - events: [{ type: chord, value: Am }]
+                    lyrics: "shame"

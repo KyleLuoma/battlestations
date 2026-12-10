@@ -70,12 +70,16 @@ arrangements:
     pages:
       - id: full
         sections:
-          - type: lyrics
+          - type: lyric_cues
             title: "Verse"
             instruments: ["keyboard"]
-            content:
-              - "Line 1"
-              - "Line 2"
+            lines:
+              - segments:
+                  - events: []
+                    lyrics: "Line 1"
+              - segments:
+                  - events: []
+                    lyrics: "Line 2"
 ```
 
 ### Device File Template

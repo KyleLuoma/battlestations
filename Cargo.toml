@@ -8,17 +8,37 @@ publish = false
 default = ["midi"]
 midi = ["midir"]
 
+[[bin]]
+name = "battlestations-editor"
+path = "src/bin/battlestations-editor.rs"
+
+# midi_test uses midir directly; exclude it from --no-default-features builds
+# (ALSA is unavailable in WSL, so local testing uses --no-default-features)
+[[bin]]
+name = "midi_test"
+path = "src/bin/midi_test.rs"
+required-features = ["midi"]
+
 [dependencies]
 anyhow = "1"
+axum = "0.8"
 chrono = "0.4"
 crossterm = "0.28"
 dirs = "5"
 midir = { version = "0.9", optional = true }
+mime_guess = "2"
 once_cell = "1"
 ratatui = "0.29"
 reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls"] }
+rust-embed = "8"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 serde_yaml_ng = "0.10"
+serialport = { version = "4", default-features = false }
+sha2 = "0.10"
+subtle = "2"
 tempfile = "3"
 textwrap = { version = "0.16", default-features = false, features = ["std", "unicode-width"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal"] }
+tower-http = { version = "0.6", features = ["limit"] }
+zip = { version = "2", default-features = false, features = ["deflate"] }

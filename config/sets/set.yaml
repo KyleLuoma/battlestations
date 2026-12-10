@@ -2,7 +2,7 @@ schema_version: 1
 id: rehearsal
 title: Rehearsal
 view:
-  theme: theme.yaml
+  theme: themes/theme.yaml
   insets:
     top: 3
     right: 6
@@ -10,21 +10,20 @@ view:
     left: 6
   ascii_borders: true
   visible_sections:
-  - chord_chart
+  - lyric_cues
   - cue
   - guitar_effects
   - synth_patch
   - melody
-  - lyrics
   - sample
 entries:
-- song: song-card.yaml
+- song: songs/song-card.yaml
   arrangement: rhythm-guitar
-- song: practice-song.yaml
+- song: songs/practice-song.yaml
   arrangement: keys
-- song: Hangingaround.yaml
+- song: songs/Hangingaround.yaml
   arrangement: keyboard
-- song: when-you-were-young-multi.yaml
+- song: songs/when-you-were-young-multi.yaml
   arrangement: lead-full
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -50,15 +49,15 @@ entries:
 #   when-you-were-young-multi.yaml
 #      ↓
 #   arrangements → midi.device: "roland-rd700"
-#   arrangements → midi.auto_patch: "Strings"
+#   arrangements → midi.auto_patch: strings
 #      ↓
 #   midi-devices.yaml
 #      ↓
 #   devices → id: "roland-rd700"
 #      ↓
-#   patches → Strings → program: 48
+#   patches → strings → program: 9
 #      ↓
-#   MIDI Program Change: 48 on channel 0 sent to Roland RD-700
+#   Bank select and MIDI Program Change: 9 on channel 0 sent to Roland RD-700
 #
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 #

@@ -151,11 +151,13 @@ view:
 4. **Add sections with active instruments**:
    ```yaml
    sections:
-     - type: lyrics
+     - type: lyric_cues
        title: Verse
        instruments: ["guitar", "synth"]
-       content:
-         - "Your lyrics here"
+       lines:
+         - segments:
+             - events: []
+               lyrics: "Your lyrics here"
    ```
 
 5. **Add to your setlist** (`set.yaml`):
@@ -202,8 +204,8 @@ view:
   theme: theme.yaml          # Color scheme
   ascii_borders: true        # Use ASCII or unicode borders
   visible_sections:          # Only show these section types
-    - chord_chart
-    - lyrics
+    - lyric_cues
+    - cue
   insets:                    # Safe area margins
     top: 3
     right: 6
@@ -237,13 +239,18 @@ arrangements:
     pages:
       - id: page-id
         sections:
-          - type: chord_chart      # or lyrics, melody, etc.
+          - type: lyric_cues
             title: Section Title
             instruments:           # Phase 1.5: Mark active instruments
               - instrument-id
-            content:
-              - "Line 1"
-              - "Line 2"
+            lines:
+              - segments:
+                  - events: []
+                    lyrics: "Line 1"
+                  - events:
+                      - type: chord
+                        value: C
+                    lyrics: "Line 2"
 ```
 
 ### Set File Structure

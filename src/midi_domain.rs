@@ -1,6 +1,51 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct MidiDeviceFile {
+    pub schema_version: u32,
+    pub devices: Vec<MidiDevice>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct PatchBankFile {
+    pub schema_version: u32,
+    pub bank_info: PatchBankInfo,
+    pub patch_groups: HashMap<String, PatchGroup>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct PatchBankInfo {
+    pub device_id: String,
+    pub bank_name: String,
+    pub bank_msb: u8,
+    pub bank_lsb: u8,
+    #[serde(default)]
+    pub description: String,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct PatchGroup {
+    pub group_name: String,
+    pub program_base: u8,
+    pub bank_msb: u8,
+    pub bank_lsb: u8,
+    pub patch_count: usize,
+    pub patches: Vec<BankPatch>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct BankPatch {
+    pub id: String,
+    pub name: String,
+    pub program: u8,
+}
+
 /// MIDI device definition with patches and routing information
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -56,7 +101,7 @@ pub struct InstrumentPatchMapping {
     pub instrument_id: String,
     /// Device ID from midi-devices.yaml
     pub device: String,
-    /// Patch name to load automatically
+    /// Case-sensitive key in the device's patches map
     pub auto_patch: String,
 }
 
@@ -72,7 +117,7 @@ pub struct MidiRouting {
     /// Whether to enable MIDI through (pass through input notes)
     #[serde(default)]
     pub through_enabled: bool,
-    /// Auto-load patch on entering this arrangement (legacy, single-device)
+    /// Case-sensitive patch key to load for the primary device
     pub auto_patch: Option<String>,
     /// Per-instrument MIDI device and patch configuration
     /// Each entry loads a patch on a specific device when arrangement loads
@@ -191,7 +236,7 @@ mod tests {
                 auto_patch: "Strings".to_string(),
             },
         ];
-        
+
         assert_eq!(routing.instrument_patches.len(), 2);
         assert_eq!(routing.instrument_patches[0].instrument_id, "synth");
         assert_eq!(routing.instrument_patches[1].instrument_id, "keyboard");
@@ -205,7 +250,7 @@ mod tests {
             instrument_patches: Vec::new(),
             ..Default::default()
         };
-        
+
         assert_eq!(routing.device, Some("roland-rd700".to_string()));
         assert_eq!(routing.auto_patch, Some("Strings".to_string()));
         assert!(routing.instrument_patches.is_empty());
@@ -216,16 +261,14 @@ mod tests {
         let routing = MidiRouting {
             device: Some("roland-rd700".to_string()),
             auto_patch: Some("Strings".to_string()),
-            instrument_patches: vec![
-                InstrumentPatchMapping {
-                    instrument_id: "synth".to_string(),
-                    device: "korg-microkorg".to_string(),
-                    auto_patch: "Pad".to_string(),
-                },
-            ],
+            instrument_patches: vec![InstrumentPatchMapping {
+                instrument_id: "synth".to_string(),
+                device: "korg-microkorg".to_string(),
+                auto_patch: "Pad".to_string(),
+            }],
             ..Default::default()
         };
-        
+
         // Both configurations present
         assert!(routing.device.is_some());
         assert!(!routing.instrument_patches.is_empty());

@@ -1,29 +1,33 @@
-use std::{collections::HashSet, fs, path::Path};
+use std::{
+    collections::HashSet,
+    fs,
+    path::{Component, Path, PathBuf},
+};
 
 use anyhow::{Context, Result, bail, ensure};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::{
     domain::{Set, SetEntry, Song, View},
     theme::Theme,
 };
 
-#[derive(Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
-struct SetFile {
-    schema_version: u32,
-    id: String,
-    title: String,
+pub struct SetFile {
+    pub schema_version: u32,
+    pub id: String,
+    pub title: String,
     #[serde(default)]
-    view: View,
-    entries: Vec<EntryFile>,
+    pub view: View,
+    pub entries: Vec<EntryFile>,
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
-struct EntryFile {
-    song: String,
-    arrangement: String,
+pub struct EntryFile {
+    pub song: String,
+    pub arrangement: String,
 }
 
 fn read_yaml<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T> {
@@ -45,6 +49,27 @@ fn unique_id(ids: &mut HashSet<String>, value: &str, field: &str) -> Result<()> 
     required(value, field)?;
     ensure!(ids.insert(value.to_owned()), "duplicate {field}: {value}");
     Ok(())
+}
+
+pub(crate) fn config_root_for_set(path: &Path) -> PathBuf {
+    let parent = path.parent().unwrap_or_else(|| Path::new("."));
+    if parent.file_name().is_some_and(|name| name == "sets") {
+        parent.parent().unwrap_or(parent).to_path_buf()
+    } else {
+        parent.to_path_buf()
+    }
+}
+
+pub(crate) fn resolve_config_path(root: &Path, value: &str, field: &str) -> Result<PathBuf> {
+    let path = Path::new(value);
+    ensure!(
+        !path.is_absolute()
+            && path
+                .components()
+                .all(|component| matches!(component, Component::Normal(_) | Component::CurDir)),
+        "{field} must be a path relative to the configuration root"
+    );
+    Ok(root.join(path))
 }
 
 pub(crate) fn validate_song(song: &Song) -> Result<()> {
@@ -74,14 +99,77 @@ pub(crate) fn validate_song(song: &Song) -> Result<()> {
             "{prefix}.pages must not be empty"
         );
         let mut page_ids = HashSet::new();
+        let instrument_ids: HashSet<&str> = arrangement
+            .instruments
+            .iter()
+            .map(|instrument| instrument.id.as_str())
+            .collect();
+        ensure!(
+            instrument_ids.len() == arrangement.instruments.len(),
+            "{prefix}.instruments contains duplicate IDs"
+        );
+        for (mapping_index, mapping) in arrangement.midi.instrument_patches.iter().enumerate() {
+            ensure!(
+                instrument_ids.contains(mapping.instrument_id.as_str()),
+                "{prefix}.midi.instrument_patches[{mapping_index}].instrument_id references unknown instrument {:?}",
+                mapping.instrument_id
+            );
+        }
         for (j, page) in arrangement.pages.iter().enumerate() {
             let page_prefix = format!("{prefix}.pages[{j}]");
             unique_id(&mut page_ids, &page.id, &format!("{page_prefix}.id"))?;
             for (k, section) in page.sections.iter().enumerate() {
-                required(
-                    &section.title,
-                    &format!("{page_prefix}.sections[{k}].title"),
-                )?;
+                let section_prefix = format!("{page_prefix}.sections[{k}]");
+                required(section.title(), &format!("{section_prefix}.title"))?;
+                for instrument in section.instruments() {
+                    ensure!(
+                        instrument_ids.contains(instrument.as_str()),
+                        "{section_prefix}.instruments references unknown instrument {instrument:?}"
+                    );
+                }
+                if let crate::domain::Section::LyricCues { lines, .. } = section {
+                    ensure!(
+                        !lines.is_empty(),
+                        "{section_prefix}.lines must not be empty"
+                    );
+                    for (line_index, line) in lines.iter().enumerate() {
+                        ensure!(
+                            !line.segments.is_empty(),
+                            "{section_prefix}.lines[{line_index}].segments must not be empty"
+                        );
+                        for (segment_index, segment) in line.segments.iter().enumerate() {
+                            let segment_prefix = format!(
+                                "{section_prefix}.lines[{line_index}].segments[{segment_index}]"
+                            );
+                            ensure!(
+                                !segment.lyrics.is_empty() || !segment.events.is_empty(),
+                                "{segment_prefix} must contain lyrics or events"
+                            );
+                            for (event_index, event) in segment.events.iter().enumerate() {
+                                let event_prefix =
+                                    format!("{segment_prefix}.events[{event_index}]");
+                                match event {
+                                    crate::domain::LyricEvent::Chord { value }
+                                    | crate::domain::LyricEvent::Sample { value }
+                                    | crate::domain::LyricEvent::Cue { value } => {
+                                        required(value, &format!("{event_prefix}.value"))?;
+                                    }
+                                    crate::domain::LyricEvent::MidiPatch { device, patch } => {
+                                        required(device, &format!("{event_prefix}.device"))?;
+                                        required(patch, &format!("{event_prefix}.patch"))?;
+                                    }
+                                    crate::domain::LyricEvent::Effect { device, preset } => {
+                                        required(device, &format!("{event_prefix}.device"))?;
+                                        ensure!(
+                                            *preset > 0,
+                                            "{event_prefix}.preset must be 1 or greater"
+                                        );
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -100,11 +188,12 @@ pub fn load_set(path: &Path) -> Result<Set> {
         path.display()
     );
 
-    let parent = path.parent().unwrap_or_else(|| Path::new("."));
+    let root = config_root_for_set(path);
     let theme = match &file.view.theme {
         Some(theme_path) => {
             required(theme_path, "view.theme").with_context(context)?;
-            let theme_path = parent.join(theme_path);
+            let theme_path =
+                resolve_config_path(&root, theme_path, "view.theme").with_context(context)?;
             let theme: Theme = read_yaml(&theme_path)?;
             version(theme.schema_version)
                 .with_context(|| format!("validating {}", theme_path.display()))?;
@@ -117,7 +206,8 @@ pub fn load_set(path: &Path) -> Result<Set> {
         required(&entry.song, &format!("entries[{index}].song")).with_context(context)?;
         required(&entry.arrangement, &format!("entries[{index}].arrangement"))
             .with_context(context)?;
-        let song_path = parent.join(&entry.song);
+        let song_path = resolve_config_path(&root, &entry.song, &format!("entries[{index}].song"))
+            .with_context(context)?;
         let song: Song = read_yaml(&song_path)?;
         validate_song(&song).with_context(|| format!("validating {}", song_path.display()))?;
         let Some(arrangement) = song

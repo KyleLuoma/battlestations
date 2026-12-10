@@ -224,9 +224,8 @@ arrangements:
     pages:
       - sections: [...]
     views:  # Optional: customize view names
-      - [chord_chart, lyrics]  # Only show chords and lyrics
-      - [chord_chart]          # Only chords
-      - [lyrics]               # Only lyrics
+      - [lyric_cues, cue]      # Song sheet and performance cues
+      - [lyric_cues]           # Song sheet only
 ```
 
 ### Customizing Display

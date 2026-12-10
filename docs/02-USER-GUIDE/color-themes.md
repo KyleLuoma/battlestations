@@ -423,6 +423,23 @@ Test in different lighting:
 
 ## Advanced Theme Configuration
 
+### Lyric Event Colors
+
+`lyric_cues` event annotations use the section's `events` style independently
+from lyric text. If omitted, annotations default to white.
+
+```yaml
+sections:
+  lyric_cues:
+    content:
+      foreground: light_green
+    events:
+      foreground: white
+```
+
+This keeps event labels such as `[Em]` visually distinct when the lyric text
+uses an instrument-specific color.
+
 ### Per-Section Theme Override
 
 **Planned feature**: Override theme colors for specific sections

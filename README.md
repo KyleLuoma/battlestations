@@ -2,7 +2,7 @@
 
 🎵 **Battlestations** is a Rust-based TUI (Terminal User Interface) for musicians and performers. Navigate songs, manage MIDI devices, and perform with real-time control of synthesizers and effects from the command line.
 
-**Status**: Phase 2 Complete ✅ | 31/31 Tests Passing | Ready for Production
+**Status**: Phase 3 Complete ✅
 
 ---
 
@@ -21,6 +21,21 @@ cargo build --release
 # Run with example songs (uses config/ directory)
 ./target/release/battlestations config/sets/set.yaml
 ```
+
+### Web Configuration Editor
+
+The editor is embedded in a separate Pi-friendly binary:
+
+```bash
+export BATTLESTATIONS_EDITOR_TOKEN="$(openssl rand -hex 32)"
+./target/release/battlestations-editor \
+  --config-root config \
+  --bind 127.0.0.1:8080
+```
+
+Open `http://127.0.0.1:8080` and enter the same bearer token. To use it on the
+Pi LAN, configure a token file and the authenticated `battlestations-editor`
+systemd service as described in [deploy/README.md](deploy/README.md).
 
 For detailed setup: [Getting Started Guide](docs/00-GETTING-STARTED.md)
 

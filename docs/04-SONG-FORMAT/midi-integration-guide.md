@@ -51,6 +51,12 @@ You perform with the right sounds (plural!)
 
 ## Three Levels of Configuration
 
+Device and patch references are case-sensitive IDs, not display names. For a
+patch, the ID is the key under `patches`; its `name` is only the human-facing
+label. Patch IDs are scoped to a device. For example, `auto_patch: strings`
+references the key `strings` even when its label is `Strings`. Existing IDs
+retain their case; there is no automatic conversion from a label to an ID.
+
 ### Level 1: Set File (set.yaml)
 Defines which songs you're performing.
 
@@ -72,7 +78,7 @@ arrangements:
     midi:
       # Legacy mode (single device - still supported)
       device: roland-rd700         # ← Which device (from midi-devices.yaml)
-      auto_patch: "Strings"        # ← Which patch to load
+      auto_patch: strings          # ← Patch ID to load
       
       # NEW: Per-instrument mode (multiple devices)
       instrument_patches:
@@ -81,7 +87,7 @@ arrangements:
           auto_patch: "Pad"         # ← Its patch to load
         - instrument_id: keyboard
           device: roland-rd700
-          auto_patch: "Strings"
+          auto_patch: strings
     
     instruments:
       - id: synth
@@ -95,9 +101,9 @@ arrangements:
     pages:
       - id: full
         sections:
-          - type: lyrics
+          - type: lyric_cues
             instruments: ["keyboard"]  # ← For color-coding display only
-            content: [...]
+            lines: [...]
 ```
 
 ### Level 3: Device File (midi-devices.yaml)
@@ -107,18 +113,20 @@ Defines what patches are available on each device.
 devices:
   - id: roland-rd700          # ← Referenced by song's midi.device or instrument_patches[].device
     name: "Roland RD-700"
-    channel: 0
+    channel: 1
     patches:
-      Strings:                # ← Referenced by song's midi.auto_patch or instrument_patches[].auto_patch
-        program: 48
+      strings:                # ← Patch ID referenced by auto_patch
+        program: 9
+        bank_msb: 87
+        bank_lsb: 68
         name: "Strings"
   
   - id: korg-microkorg        # ← Referenced by instrument_patches[].device
     name: "Korg microKorg"
-    channel: 1                # Different channel
+    channel: 2                # Different channel (YAML channels are 1-16)
     patches:
       Pad:                    # ← Referenced by instrument_patches[].auto_patch
-        program: 25
+        program: 32
         name: "Pad"
 ```
 
@@ -131,7 +139,7 @@ devices:
 ```yaml
 midi:
   device: roland-rd700         # Field 1: Which device?
-  auto_patch: "Strings"        # Field 2: Which patch?
+  auto_patch: strings          # Field 2: Which patch ID?
 ```
 
 ### In Device File
@@ -140,16 +148,17 @@ midi:
 devices:
   - id: roland-rd700           # Field 3A: Device ID must match!
     patches:
-      Strings:                 # Field 3B: Patch name must match!
-        program: 48
+      strings:                 # Field 3B: Patch ID must match!
+        name: "Strings"        # Display label, not a lookup key
+        program: 9
 ```
 
 **The Match:**
 - Song says: `device: roland-rd700`
 - Device file has: `id: roland-rd700` ✅ MATCH
-- Song says: `auto_patch: "Strings"`
-- Device has patch: `Strings: ...` ✅ MATCH
-- Result: Send Program Change 48
+- Song says: `auto_patch: strings`
+- Device has patch key: `strings: ...` ✅ MATCH
+- Result: Send Program Change 9 with the configured bank select
 
 ---
 
@@ -269,10 +278,16 @@ arrangements:
     pages:
       - id: full
         sections:
-          - type: lyrics
+          - type: lyric_cues
             title: "Verse"
             instruments: ["keyboard"]
-            content: ["Line 1", "Line 2"]
+            lines:
+              - segments:
+                  - events: []
+                    lyrics: "Line 1"
+              - segments:
+                  - events: []
+                    lyrics: "Line 2"
 ```
 
 ### Step 3: Reference in set.yaml
@@ -485,7 +500,7 @@ devices:
   - id: roland-rd700      # ← ID is "roland-rd700" - MATCH!
 ```
 
-### Mistake 3: Patch Name Case Mismatch
+### Mistake 3: Patch ID Case Mismatch
 
 ❌ **Wrong** - Case doesn't match:
 ```yaml

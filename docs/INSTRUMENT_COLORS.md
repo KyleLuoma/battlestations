@@ -29,23 +29,29 @@ arrangements:
     pages:
       - id: full-song
         sections:
-          - type: lyrics
+          - type: lyric_cues
             title: "Verse 1"
             instruments: ["guitar"]  # This section in orange
-            content:
-              - "Guitar lyrics here"
+            lines:
+              - segments:
+                  - events: []
+                    lyrics: "Guitar lyrics here"
           
-          - type: lyrics
+          - type: lyric_cues
             title: "Chorus"
             instruments: ["synth"]    # This section in deep sky blue
-            content:
-              - "Synth lyrics here"
+            lines:
+              - segments:
+                  - events: []
+                    lyrics: "Synth lyrics here"
           
-          - type: lyrics
+          - type: lyric_cues
             title: "Bridge"
             instruments: ["keys"]     # This section in deep pink
-            content:
-              - "Keys lyrics here"
+            lines:
+              - segments:
+                  - events: []
+                    lyrics: "Keys lyrics here"
 ```
 
 ## Color Specification
@@ -95,27 +101,33 @@ I would say to that?
 If a section uses multiple instruments, the first instrument's color is applied:
 
 ```yaml
-- type: lyrics
+- type: lyric_cues
   title: "Layered Section"
   instruments: ["guitar", "synth"]  # First instrument (guitar) color used
-  content:
-    - "Both instruments playing"
+  lines:
+    - segments:
+        - events: []
+          lyrics: "Both instruments playing"
 ```
 
 If you need different colors for different phrases within a section, create separate sections:
 
 ```yaml
-- type: lyrics
+- type: lyric_cues
   title: "Guitar Solo"
   instruments: ["guitar"]
-  content:
-    - "Solo phrase"
+  lines:
+    - segments:
+        - events: []
+          lyrics: "Solo phrase"
 
-- type: lyrics
+- type: lyric_cues
   title: "Synth Response"
   instruments: ["synth"]
-  content:
-    - "Response phrase"
+  lines:
+    - segments:
+        - events: []
+          lyrics: "Response phrase"
 ```
 
 ## Terminal Considerations

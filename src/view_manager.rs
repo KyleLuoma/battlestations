@@ -26,8 +26,7 @@ impl ViewManager {
                     name: "All".to_string(),
                     description: Some("Show all available sections".to_string()),
                     visible_sections: vec![
-                        SectionKind::ChordChart,
-                        SectionKind::Lyrics,
+                        SectionKind::LyricCues,
                         SectionKind::Melody,
                         SectionKind::GuitarEffects,
                         SectionKind::SynthPatch,
@@ -39,8 +38,7 @@ impl ViewManager {
                     name: "Keyboard".to_string(),
                     description: Some("Optimized for keyboard player".to_string()),
                     visible_sections: vec![
-                        SectionKind::ChordChart,
-                        SectionKind::Lyrics,
+                        SectionKind::LyricCues,
                         SectionKind::Melody,
                         SectionKind::SynthPatch,
                         SectionKind::Cue,
@@ -50,25 +48,20 @@ impl ViewManager {
                     name: "Guitar".to_string(),
                     description: Some("Optimized for guitar player".to_string()),
                     visible_sections: vec![
-                        SectionKind::ChordChart,
-                        SectionKind::Lyrics,
+                        SectionKind::LyricCues,
                         SectionKind::GuitarEffects,
                         SectionKind::Cue,
                     ],
                 },
                 NamedView {
-                    name: "Chords Only".to_string(),
-                    description: Some("Minimal view - just chords".to_string()),
-                    visible_sections: vec![SectionKind::ChordChart, SectionKind::Cue],
+                    name: "Song Sheet".to_string(),
+                    description: Some("Minimal view - lyric cues and performance cues".to_string()),
+                    visible_sections: vec![SectionKind::LyricCues, SectionKind::Cue],
                 },
                 NamedView {
-                    name: "Lyrics".to_string(),
-                    description: Some("Lyrics with chords".to_string()),
-                    visible_sections: vec![
-                        SectionKind::Lyrics,
-                        SectionKind::ChordChart,
-                        SectionKind::Cue,
-                    ],
+                    name: "Cues".to_string(),
+                    description: Some("Lyric and performance cues".to_string()),
+                    visible_sections: vec![SectionKind::LyricCues, SectionKind::Cue],
                 },
             ],
             current_view: 0,
@@ -87,8 +80,7 @@ impl ViewManager {
 
     /// Switch to previous view
     pub fn previous_view(&mut self) {
-        self.current_view =
-            (self.current_view + self.views.len() - 1) % self.views.len();
+        self.current_view = (self.current_view + self.views.len() - 1) % self.views.len();
     }
 
     /// Find view by name (case-insensitive)
@@ -110,13 +102,16 @@ impl ViewManager {
 
     /// Check if a section should be visible in current view
     pub fn is_visible(&self, section: SectionKind) -> bool {
-        self.current()
-            .visible_sections
-            .contains(&section)
+        self.current().visible_sections.contains(&section)
     }
 
     /// Add a new custom view
-    pub fn add_view(&mut self, name: String, description: Option<String>, sections: Vec<SectionKind>) {
+    pub fn add_view(
+        &mut self,
+        name: String,
+        description: Option<String>,
+        sections: Vec<SectionKind>,
+    ) {
         self.views.push(NamedView {
             name,
             description,
@@ -183,7 +178,7 @@ mod tests {
         vm.add_view(
             "Custom".to_string(),
             Some("Custom view".to_string()),
-            vec![SectionKind::Lyrics],
+            vec![SectionKind::LyricCues],
         );
         assert_eq!(vm.views.len(), initial_count + 1);
         assert!(vm.switch_view_by_name("Custom"));
@@ -192,22 +187,30 @@ mod tests {
     #[test]
     fn view_visibility_filtering() {
         let mut vm = ViewManager::new();
-        vm.switch_view_by_name("Chords Only");
+        vm.switch_view_by_name("Song Sheet");
         // Note: This would need to be tested after switching, but current() is immutable
-        let chords_view = &vm.views[vm.find_view("Chords Only").unwrap()];
-        assert!(chords_view.visible_sections.contains(&SectionKind::ChordChart));
-        assert!(!chords_view.visible_sections.contains(&SectionKind::Lyrics));
+        let song_sheet_view = &vm.views[vm.find_view("Song Sheet").unwrap()];
+        assert!(
+            song_sheet_view
+                .visible_sections
+                .contains(&SectionKind::LyricCues)
+        );
+        assert!(
+            !song_sheet_view
+                .visible_sections
+                .contains(&SectionKind::SynthPatch)
+        );
     }
 
     #[test]
     fn cannot_remove_last_or_current_view() {
         let mut vm = ViewManager::new();
         let count = vm.views.len();
-        
+
         // Try to remove current view - should fail
         assert!(!vm.remove_view(vm.current_view));
         assert_eq!(vm.views.len(), count);
-        
+
         // Switch to a non-current view and remove it - should succeed
         vm.next_view();
         let other_idx = (vm.current_view + 1) % vm.views.len();

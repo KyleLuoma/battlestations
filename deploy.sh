@@ -70,9 +70,11 @@ if [ "$TRANSFER_ONLY" = true ]; then
     
     if [ -f "target/aarch64-unknown-linux-gnu/release/battlestations" ]; then
         BINARY="target/aarch64-unknown-linux-gnu/release/battlestations"
+        EDITOR_BINARY="target/aarch64-unknown-linux-gnu/release/battlestations-editor"
         echo -e "      ${GREEN}✓ Found ARM64 build: $BINARY${NC}"
     elif [ -f "target/release/battlestations" ]; then
         BINARY="target/release/battlestations"
+        EDITOR_BINARY="target/release/battlestations-editor"
         echo -e "      ${YELLOW}⚠ Found x86_64 build (may not work on Pi)${NC}"
     else
         echo -e "${RED}[ERROR] No binary found!${NC}"
@@ -90,8 +92,11 @@ if [ "$TRANSFER_ONLY" = true ]; then
     
     echo -e "${GREEN}[2/2] Transferring to $HOST...${NC}"
     
-    # Transfer binary to Pi
-    scp "$BINARY" "$HOST:/home/mind/target/release/battlestations"
+    if [ ! -f "$EDITOR_BINARY" ]; then
+        echo -e "${RED}[ERROR] Editor binary not found at $EDITOR_BINARY${NC}"
+        exit 1
+    fi
+    scp "$BINARY" "$EDITOR_BINARY" "$HOST:/home/mind/target/release/"
     
     echo -e "      ${GREEN}✓ Binary transferred${NC}"
     
@@ -101,6 +106,7 @@ if [ "$TRANSFER_ONLY" = true ]; then
     echo "To run:"
     echo -e "  ${YELLOW}ssh $HOST${NC}"
     echo -e "  ${YELLOW}./target/release/battlestations examples/set.yaml${NC}"
+    echo -e "  ${YELLOW}./target/release/battlestations-editor --help${NC}"
     exit 0
 fi
 
@@ -163,9 +169,13 @@ BUILD_END=\$(date +%s)
 BUILD_TIME=\$((BUILD_END - BUILD_START))
 BUILD_MINS=\$((BUILD_TIME / 60))
 
-# Verify binary exists
+# Verify binaries exist
 if [ ! -f target/release/battlestations ]; then
     echo "Error: Binary not found after build!"
+    exit 1
+fi
+if [ ! -f target/release/battlestations-editor ]; then
+    echo "Error: Editor binary not found!"
     exit 1
 fi
 
@@ -178,7 +188,7 @@ EOSSH
 echo -e "${GREEN}[3/3] Verification...${NC}"
 
 # Verify binary exists on Pi
-ssh "$HOST" "ls -lh /home/mind/target/release/battlestations" | sed 's/^/  /'
+ssh "$HOST" "ls -lh /home/mind/target/release/battlestations /home/mind/target/release/battlestations-editor" | sed 's/^/  /'
 
 echo ""
 echo -e "${GREEN}✅ Deploy complete!${NC}"
@@ -189,3 +199,6 @@ echo -e "  ${YELLOW}./target/release/battlestations examples/set.yaml${NC}"
 echo ""
 echo "Or directly:"
 echo -e "  ${YELLOW}ssh $HOST /home/mind/target/release/battlestations examples/set.yaml${NC}"
+echo ""
+echo "Editor:"
+echo -e "  ${YELLOW}See deploy/README.md for the systemd service and token setup.${NC}"

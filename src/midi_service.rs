@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
 
-use crate::midi_domain::{MidiDevice, PatchInfo};
+use crate::midi_domain::{MidiDevice, MidiDeviceFile, PatchInfo};
 
 /// Service for managing MIDI device configurations
 pub struct MidiDeviceService {
@@ -15,14 +15,8 @@ impl MidiDeviceService {
     pub fn from_file(path: &Path) -> Result<Self> {
         let content = fs::read_to_string(path)
             .with_context(|| format!("reading MIDI devices from {}", path.display()))?;
-        
-        #[derive(serde::Deserialize)]
-        struct DeviceFile {
-            schema_version: u32,
-            devices: Vec<MidiDevice>,
-        }
 
-        let file: DeviceFile = serde_yaml_ng::from_str(&content)
+        let file: MidiDeviceFile = serde_yaml_ng::from_str(&content)
             .with_context(|| format!("parsing MIDI devices from {}", path.display()))?;
 
         if file.schema_version != 1 {
@@ -58,7 +52,10 @@ impl MidiDeviceService {
         // Try loading from multiple locations in priority order
         let paths = vec![
             // 1. Project config directory (for development)
-            std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/config/midi-devices.yaml")),
+            std::path::PathBuf::from(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/config/midi-devices.yaml"
+            )),
             // 2. User config directory
             dirs::config_dir()
                 .unwrap_or_else(|| std::path::PathBuf::from("."))
@@ -66,13 +63,13 @@ impl MidiDeviceService {
             // 3. Current directory config
             std::path::PathBuf::from("config/midi-devices.yaml"),
         ];
-        
+
         for path in paths {
             if let Ok(service) = Self::from_file(&path) {
                 return service;
             }
         }
-        
+
         Self::empty()
     }
 
@@ -86,26 +83,32 @@ impl MidiDeviceService {
         self.devices.values()
     }
 
-    /// Get a patch from a device
-    pub fn get_patch(&self, device_id: &str, patch_name: &str) -> Option<&PatchInfo> {
-        self.devices.get(device_id)?
-            .patches.get(patch_name)
+    /// Get a patch by its case-sensitive configuration ID, not its display name.
+    pub fn get_patch(&self, device_id: &str, patch_id: &str) -> Option<&PatchInfo> {
+        self.devices.get(device_id)?.patches.get(patch_id)
     }
 
-    /// Get patch information by device and patch name
-    pub fn find_patch(&self, device_id: &str, patch_name: &str) -> Result<&PatchInfo> {
-        let device = self.get_device(device_id)
+    /// Get patch information by device ID and patch ID.
+    pub fn find_patch(&self, device_id: &str, patch_id: &str) -> Result<&PatchInfo> {
+        let device = self
+            .get_device(device_id)
             .ok_or_else(|| anyhow!("device '{}' not found", device_id))?;
-        
-        device.patches.get(patch_name)
-            .ok_or_else(|| anyhow!("patch '{}' not found on device '{}'", patch_name, device_id))
+
+        device.patches.get(patch_id).ok_or_else(|| {
+            anyhow!(
+                "patch ID '{}' not found on device '{}'",
+                patch_id,
+                device_id
+            )
+        })
     }
 
-    /// Get all patch names for a device
+    /// Get all patch IDs for a device.
     pub fn list_patches(&self, device_id: &str) -> Result<Vec<String>> {
-        let device = self.get_device(device_id)
+        let device = self
+            .get_device(device_id)
             .ok_or_else(|| anyhow!("device '{}' not found", device_id))?;
-        
+
         Ok(device.patches.keys().cloned().collect())
     }
 
@@ -121,7 +124,7 @@ impl MidiDeviceService {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::midi_domain::{PatchInfo, MidiRouting};
+    use crate::midi_domain::PatchInfo;
     use std::collections::HashMap;
 
     #[test]
@@ -163,14 +166,17 @@ mod tests {
     fn test_patch_lookup() {
         let mut service = MidiDeviceService::empty();
         let mut patches = HashMap::new();
-        patches.insert("piano".to_string(), PatchInfo {
-            name: "Piano".to_string(),
-            program: 0,
-            bank_msb: None,
-            bank_lsb: None,
-            description: "Grand piano".to_string(),
-        });
-        
+        patches.insert(
+            "piano".to_string(),
+            PatchInfo {
+                name: "Piano".to_string(),
+                program: 0,
+                bank_msb: None,
+                bank_lsb: None,
+                description: "Grand piano".to_string(),
+            },
+        );
+
         let device = MidiDevice {
             id: "test".to_string(),
             name: "Test Device".to_string(),
@@ -179,7 +185,7 @@ mod tests {
             banks: HashMap::new(),
         };
         service.add_device(device).unwrap();
-        
+
         let patch = service.get_patch("test", "piano");
         assert!(patch.is_some());
         assert_eq!(patch.unwrap().program, 0);
@@ -189,21 +195,27 @@ mod tests {
     fn test_list_patches() {
         let mut service = MidiDeviceService::empty();
         let mut patches = HashMap::new();
-        patches.insert("piano".to_string(), PatchInfo {
-            name: "Piano".to_string(),
-            program: 0,
-            bank_msb: None,
-            bank_lsb: None,
-            description: "".to_string(),
-        });
-        patches.insert("organ".to_string(), PatchInfo {
-            name: "Organ".to_string(),
-            program: 16,
-            bank_msb: None,
-            bank_lsb: None,
-            description: "".to_string(),
-        });
-        
+        patches.insert(
+            "piano".to_string(),
+            PatchInfo {
+                name: "Piano".to_string(),
+                program: 0,
+                bank_msb: None,
+                bank_lsb: None,
+                description: "".to_string(),
+            },
+        );
+        patches.insert(
+            "organ".to_string(),
+            PatchInfo {
+                name: "Organ".to_string(),
+                program: 16,
+                bank_msb: None,
+                bank_lsb: None,
+                description: "".to_string(),
+            },
+        );
+
         let device = MidiDevice {
             id: "test".to_string(),
             name: "Test Device".to_string(),
@@ -212,7 +224,7 @@ mod tests {
             banks: HashMap::new(),
         };
         service.add_device(device).unwrap();
-        
+
         let patches = service.list_patches("test").unwrap();
         assert_eq!(patches.len(), 2);
         assert!(patches.contains(&"piano".to_string()));

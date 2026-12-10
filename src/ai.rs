@@ -193,10 +193,10 @@ fn validate_draft(yaml: &str) -> Result<Draft> {
                     && safe_text(&arrangement.role)
                     && arrangement.pages.iter().all(|page| {
                         safe_text(&page.id)
-                            && page.sections.iter().all(|section| {
-                                safe_text(&section.title)
-                                    && section.content.iter().all(|line| safe_text(line))
-                            })
+                            && page
+                                .sections
+                                .iter()
+                                .all(|section| section.text_values().into_iter().all(safe_text))
                     })
             }),
         "generated song contains unsupported control characters"
@@ -247,18 +247,22 @@ pub fn add_to_set(
         .and_then(Value::as_sequence_mut)
         .context("set entries must be a list")?;
     let mut entry = Mapping::new();
-    entry.insert(Value::String("song".into()), Value::String(filename.into()));
+    let song_reference = format!("songs/{filename}");
+    entry.insert(Value::String("song".into()), Value::String(song_reference));
     entry.insert(
         Value::String("arrangement".into()),
         Value::String(draft.arrangement.clone()),
     );
     entries.push(Value::Mapping(entry));
     let serialized = serde_yaml_ng::to_string(&set).context("serializing set")?;
+    let root = config::config_root_for_set(set_path);
+    let songs_dir = root.join("songs");
+    fs::create_dir_all(&songs_dir).context("creating songs directory")?;
+    let card_path = songs_dir.join(filename);
     let parent = set_path
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or_else(|| Path::new("."));
-    let card_path = parent.join(filename);
     let mut card = fs::OpenOptions::new()
         .write(true)
         .create_new(true)
@@ -397,12 +401,13 @@ mod tests {
     fn saves_new_card_and_adds_it_without_overwriting_existing_data() {
         let dir = tempfile::tempdir().unwrap();
         let set_path = dir.path().join("set.yaml");
+        fs::create_dir(dir.path().join("songs")).unwrap();
         fs::copy(
             concat!(env!("CARGO_MANIFEST_DIR"), "/examples/practice-song.yaml"),
-            dir.path().join("old.yaml"),
+            dir.path().join("songs/old.yaml"),
         )
         .unwrap();
-        let original = "schema_version: 1\nid: test\ntitle: Test\nentries:\n  - song: old.yaml\n    arrangement: keys\n";
+        let original = "schema_version: 1\nid: test\ntitle: Test\nentries:\n  - song: songs/old.yaml\n    arrangement: keys\n";
         fs::write(&set_path, original).unwrap();
         let draft = example_draft();
         assert!(add_to_set(&set_path, original, "../outside.yaml", &draft).is_err());
@@ -410,13 +415,13 @@ mod tests {
         assert_eq!(fs::read_to_string(&set_path).unwrap(), original);
         fs::write(&set_path, format!("{original}# edited\n")).unwrap();
         assert!(add_to_set(&set_path, original, "new.yaml", &draft).is_err());
-        assert!(!dir.path().join("new.yaml").exists());
+        assert!(!dir.path().join("songs/new.yaml").exists());
         fs::write(&set_path, original).unwrap();
         let updated = add_to_set(&set_path, original, "new.yaml", &draft).unwrap();
         assert_eq!(updated.entries.len(), 2);
         assert_eq!(config::load_set(&set_path).unwrap().entries.len(), 2);
         assert_eq!(
-            fs::read_to_string(dir.path().join("new.yaml")).unwrap(),
+            fs::read_to_string(dir.path().join("songs/new.yaml")).unwrap(),
             draft.yaml
         );
     }

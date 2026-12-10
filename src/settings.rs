@@ -2,12 +2,14 @@ use serde::{Deserialize, Serialize};
 use std::path::Path;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Settings {
     pub schema_version: u32,
     pub midi: MidiSettings,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct MidiSettings {
     /// Auto program change on song load
     #[serde(default)]
@@ -58,11 +60,11 @@ mod tests {
     fn settings_persist_to_yaml() {
         let dir = TempDir::new().unwrap();
         let path = dir.path().join("settings.yaml");
-        
+
         let mut settings = Settings::default();
         settings.midi.auto_program_change_on_load = true;
         settings.save(&path).unwrap();
-        
+
         let loaded = Settings::load_or_default(&path).unwrap();
         assert!(loaded.midi.auto_program_change_on_load);
     }
@@ -71,7 +73,7 @@ mod tests {
     fn missing_settings_file_returns_defaults() {
         let dir = TempDir::new().unwrap();
         let path = dir.path().join("nonexistent.yaml");
-        
+
         let settings = Settings::load_or_default(&path).unwrap();
         assert!(!settings.midi.auto_program_change_on_load);
     }

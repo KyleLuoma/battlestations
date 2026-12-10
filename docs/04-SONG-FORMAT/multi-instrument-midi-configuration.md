@@ -1,5 +1,9 @@
 # Multi-Instrument MIDI Configuration
 
+`auto_patch` values are case-sensitive patch IDs (keys in the device's
+`patches` map), not the human-facing `name` field. IDs in the examples below
+are illustrative; match the IDs in your own device configuration exactly.
+
 **Status**: Design Phase (Architecture Update Required)  
 **Priority**: High  
 **Impact**: Phase 2.5 - Song Structure Update

@@ -8,19 +8,37 @@ arrangements:
     pages:
       - id: page-1
         sections:
-          - type: chord_chart
-            title: Chords
-            content:
-              - "Dm  Dm  F  G"
-              - "Dm  Dm  F  G"
-          - type: lyrics
+          - type: lyric_cues
             title: Verse
-            content:
-              - "Show me how you do that trick"
+            lines:
+              - segments:
+                  - events:
+                      - type: chord
+                        value: Dm
+                    lyrics: "Show me how you "
+                  - events:
+                      - type: chord
+                        value: F
+                    lyrics: "do that trick"
+              - segments:
+                  - events:
+                      - type: chord
+                        value: Dm
+                    lyrics: ""
+                  - events:
+                      - type: chord
+                        value: F
+                    lyrics: ""
+                  - events:
+                      - type: chord
+                        value: G
+                    lyrics: ""
       - id: page-2
         sections:
-          - type: lyrics
+          - type: lyric_cues
             title: Chorus
-            content:
-              - "If you smile at me I will understand"
+            lines:
+              - segments:
+                  - events: []
+                    lyrics: "If you smile at me I will understand"
     actions: []

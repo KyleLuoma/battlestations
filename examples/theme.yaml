@@ -25,11 +25,13 @@ ui:
   warning:
     foreground: light_red
 sections:
-  chord_chart:
+  lyric_cues:
     title:
       foreground: light_yellow
     content:
       foreground: light_green
+    events:
+      foreground: white
   cue:
     title:
       foreground: light_magenta

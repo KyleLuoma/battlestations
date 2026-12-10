@@ -41,18 +41,28 @@ impl FileBrowser {
                 let mut paths: Vec<_> = dir
                     .filter_map(|e| e.ok())
                     .map(|e| e.path())
-                    .filter(|p| !p.file_name().map_or(false, |n| n.to_string_lossy().starts_with('.')))
+                    .filter(|p| {
+                        !p.file_name()
+                            .map_or(false, |n| n.to_string_lossy().starts_with('.'))
+                    })
                     .collect();
                 paths.sort();
                 Some(paths)
             })
             .unwrap_or_default();
-        Self { cwd, files, selected: 0, target_field: field }
+        Self {
+            cwd,
+            files,
+            selected: 0,
+            target_field: field,
+        }
     }
 
     fn handle(&mut self, key: KeyEvent) -> Option<PathBuf> {
         match key.code {
-            KeyCode::Down => self.selected = (self.selected + 1).min(self.files.len().saturating_sub(1)),
+            KeyCode::Down => {
+                self.selected = (self.selected + 1).min(self.files.len().saturating_sub(1))
+            }
             KeyCode::Up => self.selected = self.selected.saturating_sub(1),
             KeyCode::Enter if self.selected < self.files.len() => {
                 let selected = self.files[self.selected].clone();
@@ -72,21 +82,22 @@ impl FileBrowser {
     }
 
     fn draw(&self, frame: &mut Frame<'_>, area: ratatui::layout::Rect) {
-        let entries: Vec<_> = self.files
+        let entries: Vec<_> = self
+            .files
             .iter()
             .take(area.height.saturating_sub(3) as usize)
             .enumerate()
             .map(|(i, path)| {
                 let marker = if i == self.selected { "> " } else { "  " };
-                let name = path.file_name().map(|n| n.to_string_lossy()).unwrap_or_default();
+                let name = path
+                    .file_name()
+                    .map(|n| n.to_string_lossy())
+                    .unwrap_or_default();
                 let suffix = if path.is_dir() { "/" } else { "" };
                 ratatui::text::Line::from(format!("{marker}{name}{suffix}"))
             })
             .collect();
-        frame.render_widget(
-            Paragraph::new(entries).wrap(Wrap { trim: false }),
-            area,
-        );
+        frame.render_widget(Paragraph::new(entries).wrap(Wrap { trim: false }), area);
     }
 }
 
@@ -189,10 +200,15 @@ impl Generation {
     pub fn handle(&mut self, key: KeyEvent, set_path: &Path) -> Option<Set> {
         match &mut self.stage {
             Stage::Editing => match key.code {
-                KeyCode::Tab | KeyCode::Down => self.selected = (self.selected + 1) % self.fields.len(),
-                KeyCode::BackTab | KeyCode::Up => self.selected = (self.selected + self.fields.len() - 1) % self.fields.len(),
+                KeyCode::Tab | KeyCode::Down => {
+                    self.selected = (self.selected + 1) % self.fields.len()
+                }
+                KeyCode::BackTab | KeyCode::Up => {
+                    self.selected = (self.selected + self.fields.len() - 1) % self.fields.len()
+                }
                 KeyCode::Char('l') if key.modifiers.contains(KeyModifiers::CONTROL) => {
-                    self.stage = Stage::FileBrowser(FileBrowser::new(PathBuf::from("."), self.selected));
+                    self.stage =
+                        Stage::FileBrowser(FileBrowser::new(PathBuf::from("."), self.selected));
                 }
                 KeyCode::Enter if self.selected + 1 == self.fields.len() => self.start(set_path),
                 KeyCode::Enter => self.selected += 1,
@@ -209,14 +225,24 @@ impl Generation {
                         self.fields[self.selected].remove(pos);
                     }
                 }
-                KeyCode::Left => self.field_cursors[self.selected] = self.field_cursors[self.selected].saturating_sub(1),
-                KeyCode::Right => {
+                KeyCode::Left => {
                     self.field_cursors[self.selected] =
-                        (self.field_cursors[self.selected] + 1).min(self.fields[self.selected].len())
+                        self.field_cursors[self.selected].saturating_sub(1)
+                }
+                KeyCode::Right => {
+                    self.field_cursors[self.selected] = (self.field_cursors[self.selected] + 1)
+                        .min(self.fields[self.selected].len())
                 }
                 KeyCode::Home => self.field_cursors[self.selected] = 0,
-                KeyCode::End => self.field_cursors[self.selected] = self.fields[self.selected].len(),
-                KeyCode::Char(c) if !key.modifiers.intersects(KeyModifiers::CONTROL | KeyModifiers::ALT) && !c.is_control() => {
+                KeyCode::End => {
+                    self.field_cursors[self.selected] = self.fields[self.selected].len()
+                }
+                KeyCode::Char(c)
+                    if !key
+                        .modifiers
+                        .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT)
+                        && !c.is_control() =>
+                {
                     let pos = self.field_cursors[self.selected];
                     self.fields[self.selected].insert(pos, c);
                     self.field_cursors[self.selected] += 1;
@@ -240,7 +266,8 @@ impl Generation {
                     self.stage = Stage::Editing;
                 } else if let Some(selected) = browser.handle(key) {
                     self.fields[browser.target_field] = selected.to_string_lossy().to_string();
-                    self.field_cursors[browser.target_field] = self.fields[browser.target_field].len();
+                    self.field_cursors[browser.target_field] =
+                        self.fields[browser.target_field].len();
                     self.stage = Stage::Editing;
                 }
             }
@@ -332,7 +359,11 @@ impl Generation {
             Stage::Review(draft) => {
                 let layout = Layout::default()
                     .direction(Direction::Vertical)
-                    .constraints([Constraint::Min(1), Constraint::Length(3), Constraint::Length(3)])
+                    .constraints([
+                        Constraint::Min(1),
+                        Constraint::Length(3),
+                        Constraint::Length(3),
+                    ])
                     .split(inner);
                 frame.render_widget(
                     Paragraph::new(draft.yaml.as_str())
@@ -344,7 +375,10 @@ impl Generation {
                     Paragraph::new("Review carefully. s: save and add to set  Esc: discard  Up/Down: scroll\nSet comments and formatting will be lost.").wrap(Wrap { trim: false }),
                     layout[1],
                 );
-                frame.render_widget(Paragraph::new(self.status.as_str()).wrap(Wrap { trim: false }), layout[2]);
+                frame.render_widget(
+                    Paragraph::new(self.status.as_str()).wrap(Wrap { trim: false }),
+                    layout[2],
+                );
             }
             Stage::FileBrowser(browser) => {
                 let layout = Layout::default()
@@ -352,8 +386,11 @@ impl Generation {
                     .constraints([Constraint::Min(1), Constraint::Length(2)])
                     .split(inner);
                 frame.render_widget(
-                    Paragraph::new(format!("{}  (Up/Down: navigate  Enter: select  Backspace: up  Esc: cancel)", browser.cwd.display()))
-                        .wrap(Wrap { trim: false }),
+                    Paragraph::new(format!(
+                        "{}  (Up/Down: navigate  Enter: select  Backspace: up  Esc: cancel)",
+                        browser.cwd.display()
+                    ))
+                    .wrap(Wrap { trim: false }),
                     layout[1],
                 );
                 browser.draw(frame, layout[0]);

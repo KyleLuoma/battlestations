@@ -30,9 +30,11 @@ Each page MUST contain:
 - sections: array of one or more sections
 
 Each section MUST contain:
-- type: one of: chord_chart, lyrics, melody, guitar_effects, synth_patch, sample, cue
+- type: one of: lyric_cues, melody, guitar_effects, synth_patch, sample, cue
 - title: descriptive section name (never empty)
-- content: array of strings (each string is one line; never empty)
+- instruments: optional array of instrument IDs from the arrangement
+- lyric_cues sections use lines
+- all other section types use content: array of strings
 
 PAGINATION RULES:
 - Break content into multiple pages only if total lines exceed 50
@@ -40,15 +42,25 @@ PAGINATION RULES:
 - Use "page-1", "page-2", "page-3", etc. for ids
 
 SECTION TYPE GUIDELINES:
-- chord_chart: chord notations with lyrics (most common)
-- lyrics: standalone lyrics lines
+- lyric_cues: lyric lines with typed musical/performance events anchored to lyric positions
 - melody: melodic patterns or notes
 - guitar_effects: guitar pedal settings or effects
 - synth_patch: synthesizer preset descriptions
 - sample: sample information or references
 - cue: performance cues, reminders, or transitions
 
-CONTENT FORMAT:
+LYRIC_CUES FORMAT:
+- lines is an array of lines
+- each line contains a nonempty segments array
+- each segment contains lyrics and optional events
+- an event starts at the beginning of the segment's lyrics
+- a segment may have empty lyrics for an instrumental passage
+- initial supported event types are chord, sample, midi_patch, effect, and cue
+- chord, sample, and cue events contain type and value
+- midi_patch contains type, device, and patch
+- effect contains type, device, and preset
+
+OTHER SECTION CONTENT FORMAT:
 - Each content item is a single line
 - No special formatting or indentation
 - Keep lines concise and readable
@@ -80,12 +92,24 @@ arrangements:
   pages:
   - id: page-1
     sections:
-    - type: chord_chart
+    - type: lyric_cues
       title: Main Changes
-      content:
-      - "Gm"
-      - "Bb"
-      - "Eb"
+      lines:
+      - segments:
+        - events:
+          - type: chord
+            value: Gm
+          lyrics: ""
+      - segments:
+        - events:
+          - type: chord
+            value: Bb
+          lyrics: ""
+      - segments:
+        - events:
+          - type: chord
+            value: Eb
+          lyrics: ""
     - type: cue
       title: Left Hand Pattern
       content:
@@ -110,12 +134,24 @@ arrangements:
   pages:
   - id: page-1
     sections:
-    - type: chord_chart
+    - type: lyric_cues
       title: Main Riff
-      content:
-      - "F"
-      - "C"
-      - "G"
+      lines:
+      - segments:
+        - events:
+          - type: chord
+            value: F
+          lyrics: ""
+      - segments:
+        - events:
+          - type: chord
+            value: C
+          lyrics: ""
+      - segments:
+        - events:
+          - type: chord
+            value: G
+          lyrics: ""
     - type: guitar_effects
       title: Effects Chain
       content:

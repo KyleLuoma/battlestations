@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <title>Battlestations Configuration Editor</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <header class="app-header">
+      <div>
+        <p class="eyebrow">BATTLESTATIONS</p>
+        <h1>Configuration console</h1>
+      </div>
+      <div class="header-tools">
+        <span id="health-indicator" class="health-indicator" aria-live="polite">API unchecked</span>
+        <button id="health-button" class="button subtle" type="button">Check API</button>
+      </div>
+    </header>
+
+    <div class="auth-bar">
+      <label for="token-input">Bearer token</label>
+      <input id="token-input" type="password" autocomplete="off" spellcheck="false"
+             placeholder="Stored only for this browser tab">
+      <button id="save-token" class="button subtle" type="button">Use token</button>
+      <button id="clear-token" class="button ghost" type="button">Clear</button>
+    </div>
+
+    <main class="app-shell">
+      <aside class="sidebar">
+        <nav id="entity-nav" class="entity-nav" aria-label="Configuration types"></nav>
+        <section class="catalog-panel" aria-labelledby="catalog-title">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">CATALOG</p>
+              <h2 id="catalog-title">Documents</h2>
+            </div>
+            <button id="refresh-button" class="icon-button" type="button" title="Refresh catalog"
+                    aria-label="Refresh catalog">↻</button>
+          </div>
+          <label class="search-label" for="catalog-search">Filter documents</label>
+          <input id="catalog-search" type="search" placeholder="Search path or kind">
+          <div id="catalog-list" class="catalog-list" role="list"></div>
+        </section>
+        <div class="sidebar-actions">
+          <button id="new-document" class="button primary wide" type="button">New document</button>
+          <button id="download-all" class="button subtle wide" type="button">Download all</button>
+        </div>
+      </aside>
+
+      <section class="workspace" aria-live="polite">
+        <div id="empty-state" class="empty-state">
+          <div class="terminal-mark" aria-hidden="true">&gt;_</div>
+          <h2>Select a configuration</h2>
+          <p>Choose a song, set, MIDI file, patch bank, theme, or settings document.</p>
+        </div>
+
+        <div id="editor" class="editor" hidden>
+          <div class="editor-header">
+            <div>
+              <p id="document-kind" class="eyebrow"></p>
+              <h2 id="document-path"></h2>
+              <p id="document-meta" class="document-meta"></p>
+            </div>
+            <div class="editor-actions">
+              <button id="validate-button" class="button subtle" type="button">Validate</button>
+              <button id="download-selected" class="button subtle" type="button">Download</button>
+              <button id="save-button" class="button primary" type="button">Save</button>
+            </div>
+          </div>
+
+          <div class="view-tabs" role="tablist" aria-label="Editor view">
+            <button class="tab active" id="form-tab" type="button" role="tab"
+                    aria-selected="true" data-view="form">Form</button>
+            <button class="tab" id="preview-tab" type="button" role="tab"
+                    aria-selected="false" data-view="preview">TUI preview</button>
+            <button class="tab" id="json-tab" type="button" role="tab"
+                    aria-selected="false" data-view="json">Raw JSON</button>
+          </div>
+
+          <div id="form-view" class="view-panel"></div>
+          <div id="preview-view" class="view-panel" hidden></div>
+          <div id="json-view" class="view-panel" hidden>
+            <p class="helper-text">Review the complete document envelope. Edit values in the Form view.</p>
+            <textarea id="raw-json" class="raw-json" readonly spellcheck="false"
+                      aria-label="Raw document JSON"></textarea>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer id="status-bar" class="status-bar">
+      <span id="status-message" role="status">Ready</span>
+      <button id="clear-status" class="status-clear" type="button">Clear</button>
+    </footer>
+    <dialog id="text-dialog">
+      <form id="text-dialog-form" method="dialog">
+        <label id="text-dialog-label" for="text-dialog-input">Value</label>
+        <input id="text-dialog-input" type="text" autocomplete="off">
+        <div class="dialog-actions">
+          <button id="text-dialog-cancel" class="button ghost" type="button">Cancel</button>
+          <button id="text-dialog-confirm" class="button primary" type="submit">Continue</button>
+        </div>
+      </form>
+    </dialog>
+    <script src="app.js" defer></script>
+  </body>
+</html>

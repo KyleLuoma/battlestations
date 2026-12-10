@@ -19,10 +19,16 @@ arrangements:
     pages:
       - id: page-1
         sections:
-          - type: lyrics
+          - type: lyric_cues
             title: "Verse"
             instruments: ["keyboard"]
-            content: ["Line 1", "Line 2"]
+            lines:
+              - segments:
+                  - events: []
+                    lyrics: "Line 1"
+              - segments:
+                  - events: []
+                    lyrics: "Line 2"
 ```
 
 ---
@@ -243,13 +249,22 @@ A **Section** is a content block containing lyrics, chords, cues, etc.
 
 ```yaml
 sections:
-  - type: lyrics
+  - type: lyric_cues
     title: "Verse 1"
     instruments: ["keyboard", "synth"]
-    content:
-      - "Lyric line 1"
-      - "Lyric line 2"
-      - "Lyric line 3"
+    lines:
+      - segments:
+          - events:
+              - type: chord
+                value: C
+            lyrics: "Lyric line "
+          - events:
+              - type: chord
+                value: G
+            lyrics: "1"
+      - segments:
+          - events: []
+            lyrics: "Lyric line 2"
 ```
 
 ### Section Fields
@@ -258,8 +273,7 @@ sections:
 Content type. Determines how content is displayed.
 
 **Allowed values:**
-- `lyrics` - Lyric text
-- `chord_chart` - Chord notations
+- `lyric_cues` - Lyric text with events anchored to lyric positions
 - `melody` - Melodic notation
 - `guitar_effects` - Effect settings
 - `synth_patch` - Synth patch information
@@ -287,15 +301,41 @@ If empty or omitted:
 - Use to highlight which instrument plays which part
 - Enables color-coded display of instrument changes
 
-#### `content` (required)
-List of content lines. Can be empty.
+#### `lines` (`lyric_cues` only, required)
+Ordered lyric lines. Each line contains one or more ordered segments.
 
 ```yaml
-content:
-  - "First line"
-  - "Second line"
-  - "Third line"
+lines:
+  - segments:
+      - events:
+          - type: chord
+            value: Em
+        lyrics: "You sit there "
+      - events:
+          - type: chord
+            value: Am
+        lyrics: "in your heartache"
 ```
+
+An event starts when its segment begins. A segment can have no events, or
+empty lyrics for an instrumental event.
+
+Supported initial event kinds:
+
+- `chord`: `type` and `value`
+- `sample`: `type` and `value`
+- `cue`: `type` and `value`
+- `midi_patch`: `type`, `device`, and `patch`
+- `effect`: `type`, `device`, and `preset`
+
+The first event marker is displayed inline, for example:
+
+```text
+[Em] You sit there [Am] in your heartache
+```
+
+#### `content` (other section types only, required)
+List of plain content lines.
 
 ---
 
@@ -350,46 +390,71 @@ arrangements:
       - id: full-song
         sections:
           # Intro - guitar only
-          - type: chord_chart
+          - type: lyric_cues
             title: "Intro"
             instruments: ["guitar"]
-            content:
-              - "Em   Am"
-              - "Em   Am"
+            lines:
+              - segments:
+                  - events: [{ type: chord, value: Em }]
+                    lyrics: ""
+                  - events: [{ type: chord, value: Am }]
+                    lyrics: ""
           
           # Verse - guitar and synth
-          - type: lyrics
+          - type: lyric_cues
             title: "Verse 1"
             instruments: ["guitar", "synth"]
-            content:
-              - "You sit there in your heartache"
-              - "Waiting on some beautiful boy to"
-              - "To save you from your ways"
+            lines:
+              - segments:
+                  - events: [{ type: chord, value: Em }]
+                    lyrics: "You sit there "
+                  - events: [{ type: chord, value: Am }]
+                    lyrics: "in your heartache"
+              - segments:
+                  - events: []
+                    lyrics: "Waiting on some beautiful boy to"
+              - segments:
+                  - events: []
+                    lyrics: "To save you from your ways"
           
           # Chorus - keyboard takes the lead
-          - type: lyrics
+          - type: lyric_cues
             title: "Chorus"
             instruments: ["keyboard"]
-            content:
-              - "If you ever were alone"
-              - "Forget about it now"
-              - "'Cause everybody knows"
+            lines:
+              - segments:
+                  - events: [{ type: chord, value: F }]
+                    lyrics: "If you ever were alone"
+              - segments:
+                  - events: [{ type: chord, value: Bb }]
+                    lyrics: "Forget about it now"
+              - segments:
+                  - events: [{ type: chord, value: F }]
+                    lyrics: "'Cause everybody knows"
           
           # Verse 2 - back to guitar and synth
-          - type: lyrics
+          - type: lyric_cues
             title: "Verse 2"
             instruments: ["guitar", "synth"]
-            content:
-              - "And God rest your soul"
-              - "I loved you so much"
+            lines:
+              - segments:
+                  - events: []
+                    lyrics: "And God rest your soul"
+              - segments:
+                  - events: []
+                    lyrics: "I loved you so much"
           
           # Bridge - all three instruments
-          - type: lyrics
+          - type: lyric_cues
             title: "Bridge"
             instruments: ["guitar", "keyboard", "synth"]
-            content:
-              - "Oh, and what did you think"
-              - "I would say to that?"
+            lines:
+              - segments:
+                  - events: [{ type: chord, value: Dm }]
+                    lyrics: "Oh, and what did you think"
+              - segments:
+                  - events: [{ type: chord, value: Bb }]
+                    lyrics: "I would say to that?"
 ```
 
 **Key Features Demonstrated:**
@@ -445,23 +510,27 @@ arrangements:
     pages:
       - id: full-song
         sections:
-          - type: chord_chart
+          - type: lyric_cues
             title: "Verse"
-            content:
-              - "Em   Am"
-              - "Em   Am"
+            lines:
+              - segments:
+                  - events: [{ type: chord, value: Em }]
+                    lyrics: "Oh when you "
+                  - events: [{ type: chord, value: Am }]
+                    lyrics: "hear this song"
+              - segments:
+                  - events: []
+                    lyrics: "Remember to play along"
           
-          - type: lyrics
-            title: "Verse Lyrics"
-            content:
-              - "Oh when you hear this song"
-              - "Remember to play along"
-          
-          - type: lyrics
+          - type: lyric_cues
             title: "Chorus"
-            content:
-              - "Na na na na"
-              - "Na na na na"
+            lines:
+              - segments:
+                  - events: []
+                    lyrics: "Na na na na"
+              - segments:
+                  - events: []
+                    lyrics: "Na na na na"
 ```
 
 ---
@@ -548,10 +617,10 @@ arrangements:
     pages:
       - id: full
         sections:
-          - type: lyrics
+          - type: lyric_cues
             title: "Verse"
             instruments: ["keyboard"]  # ← Color-codes section
-            content: [...]
+            lines: [...]
 ```
 
 ---
@@ -584,15 +653,15 @@ pages:
 ### 3. Use Section Instruments to Mark Changes
 ```yaml
 sections:
-  - type: lyrics
+  - type: lyric_cues
     title: "Verse"
     instruments: ["guitar", "bass"]  # Both playing
-    content: [...]
+    lines: [...]
   
-  - type: lyrics
+  - type: lyric_cues
     title: "Chorus"
     instruments: ["keyboard"]         # Instrument changes!
-    content: [...]
+    lines: [...]
 ```
 
 ### 4. Provide Complete Patch Information
@@ -651,15 +720,15 @@ arrangements:
     pages:
       - id: full
         sections:
-          - type: lyrics
+          - type: lyric_cues
             title: "Verse"
             instruments: ["keyboard", "synth"]
-            content: [...]
+            lines: [...]
           
-          - type: lyrics
+          - type: lyric_cues
             title: "Chorus"
             instruments: ["keyboard"]
-            content: [...]
+            lines: [...]
 ```
 
 ### Pattern 2: Multiple Arrangements of Same Song
@@ -683,33 +752,33 @@ Each arrangement is a separate entry in the song list.
 pages:
   - id: intro-verse-chorus-1
     sections:
-      - type: chord_chart
+      - type: lyric_cues
         title: "Intro"
-        content: [...]
-      - type: lyrics
+        lines: [...]
+      - type: lyric_cues
         title: "Verse 1"
-        content: [...]
-      - type: lyrics
+        lines: [...]
+      - type: lyric_cues
         title: "Chorus"
-        content: [...]
+        lines: [...]
   
   - id: verse-2-bridge
     sections:
-      - type: lyrics
+      - type: lyric_cues
         title: "Verse 2"
-        content: [...]
-      - type: lyrics
+        lines: [...]
+      - type: lyric_cues
         title: "Bridge"
-        content: [...]
+        lines: [...]
   
   - id: final-chorus-outro
     sections:
-      - type: lyrics
+      - type: lyric_cues
         title: "Chorus"
-        content: [...]
-      - type: lyrics
+        lines: [...]
+      - type: lyric_cues
         title: "Outro"
-        content: [...]
+        lines: [...]
 ```
 
 ---

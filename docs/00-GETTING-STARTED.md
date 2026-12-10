@@ -92,14 +92,20 @@ title: "Song Title"
 artist: "Artist Name"
 
 arrangements:
-  - name: main
+  - id: main
+    role: Main
     pages:
-      - sections:
-          - type: lyrics
+      - id: page-1
+        sections:
+          - type: lyric_cues
             title: "Verse"
-            content:
-              - "Lyric line 1"
-              - "Lyric line 2"
+            lines:
+              - segments:
+                  - events: []
+                    lyrics: "Lyric line 1"
+              - segments:
+                  - events: []
+                    lyrics: "Lyric line 2"
 ```
 
 For more details, see [Song Structure](../04-SONG-FORMAT/song-structure.md).
@@ -141,19 +147,28 @@ title: "My Song"
 artist: "Me"
 
 arrangements:
-  - name: main
+  - id: main
+    role: Main
     pages:
-      - sections:
-          - type: lyrics
+      - id: page-1
+        sections:
+          - type: lyric_cues
             title: "Verse"
-            content:
-              - "Line 1"
-              - "Line 2"
-          - type: chord_chart
-            title: "Chords"
-            content:
-              - "C  F  G"
-              - "C  F  G"
+            lines:
+              - segments:
+                  - events:
+                      - type: chord
+                        value: C
+                    lyrics: "Line "
+                  - events:
+                      - type: chord
+                        value: F
+                    lyrics: "1"
+              - segments:
+                  - events:
+                      - type: chord
+                        value: G
+                    lyrics: "Line 2"
 EOF
 ```
 
@@ -264,12 +279,11 @@ ui:
   section_title: yellow
 
 sections:
-  lyrics:
-    title: cyan
-    content: white
-  chord_chart:
+  lyric_cues:
     title: green
     content: green
+    events:
+      foreground: white
 ```
 
 Then reference it in your set:

@@ -1,22 +1,32 @@
-use anyhow::{anyhow, Result};
+use anyhow::{Result, anyhow};
 use midir::{MidiInput, MidiOutput};
-use std::sync::mpsc::{channel, Receiver};
+use std::sync::mpsc::{Receiver, channel};
 use std::sync::{Arc, Mutex};
 use std::thread;
 
-use crate::session::Command;
 use crate::midi_logger;
+use crate::session::Command;
 
 /// MIDI note numbers and control messages that map to application commands
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MidiMessage {
     /// Note On/Off for navigation
-    NoteOn { note: u8, velocity: u8 },
-    NoteOff { note: u8 },
+    NoteOn {
+        note: u8,
+        velocity: u8,
+    },
+    NoteOff {
+        note: u8,
+    },
     /// Control change messages
-    ControlChange { controller: u8, value: u8 },
+    ControlChange {
+        controller: u8,
+        value: u8,
+    },
     /// Program change messages
-    ProgramChange { program: u8 },
+    ProgramChange {
+        program: u8,
+    },
 }
 
 impl MidiMessage {
@@ -61,9 +71,7 @@ impl MidiMessage {
             0xC0 => {
                 // Program Change
                 if bytes.len() >= 2 {
-                    Some(MidiMessage::ProgramChange {
-                        program: bytes[1],
-                    })
+                    Some(MidiMessage::ProgramChange { program: bytes[1] })
                 } else {
                     None
                 }
@@ -80,11 +88,7 @@ impl MidiMessage {
             }
             MidiMessage::ControlChange { controller, value } => {
                 config.cc_map.get(controller).and_then(|&(threshold, cmd)| {
-                    if *value > threshold {
-                        Some(cmd)
-                    } else {
-                        None
-                    }
+                    if *value > threshold { Some(cmd) } else { None }
                 })
             }
             _ => None,
@@ -198,7 +202,7 @@ impl MidiOutputHelper {
     /// All notes off message to ensure clean state
     pub fn all_notes_off(channel: u8) -> Vec<u8> {
         let status = 0xB0 | (channel & 0x0F);
-        vec![status, 0x7B, 0x00]  // CC 123, value 0
+        vec![status, 0x7B, 0x00] // CC 123, value 0
     }
 
     /// Format a program change message for a device
@@ -218,25 +222,30 @@ impl MidiOutputHelper {
     /// Format bank select + program change sequence
     /// Some devices (like Roland RD-700) require bank selection before program change
     /// Returns all bytes needed: [CC0 (MSB), CC32 (LSB), Program Change]
-    pub fn program_change_with_bank(channel: u8, bank_msb: u8, bank_lsb: u8, program: u8) -> Vec<u8> {
+    pub fn program_change_with_bank(
+        channel: u8,
+        bank_msb: u8,
+        bank_lsb: u8,
+        program: u8,
+    ) -> Vec<u8> {
         let mut bytes = Vec::new();
-        
+
         // CC 0 (Bank Select MSB)
         let cc_status = 0xB0 | (channel & 0x0F);
         bytes.push(cc_status);
-        bytes.push(0x00);  // CC 0
+        bytes.push(0x00); // CC 0
         bytes.push(bank_msb & 0x7F);
-        
+
         // CC 32 (Bank Select LSB)
         bytes.push(cc_status);
-        bytes.push(0x20);  // CC 32
+        bytes.push(0x20); // CC 32
         bytes.push(bank_lsb & 0x7F);
-        
+
         // Program Change
         let pc_status = 0xC0 | (channel & 0x0F);
         bytes.push(pc_status);
         bytes.push(program & 0x7F);
-        
+
         bytes
     }
 
@@ -275,30 +284,40 @@ impl MidiOutputPort {
     /// Returns Ok(()) on success or error if connection failed
     pub fn connect(&mut self, port_name: &str) -> Result<()> {
         let midi_out = MidiOutput::new("battlestations-output")?;
-        
+
         // Log available ports for debugging
         let ports = midi_out.ports();
-        let _ = midi_logger::log_midi_event(&format!("Available MIDI output ports: {}", ports.len()), None);
+        let _ = midi_logger::log_midi_event(
+            &format!("Available MIDI output ports: {}", ports.len()),
+            None,
+        );
         for (i, port) in ports.iter().enumerate() {
             if let Ok(name) = midi_out.port_name(port) {
                 let _ = midi_logger::log_midi_event(&format!("  Port {}: {}", i, name), None);
             }
         }
-        
+
         // Find port by name
-        let port = ports.iter().position(|p| {
-            midi_out.port_name(p).map(|name| name.contains(port_name)).unwrap_or(false)
-        }).ok_or_else(|| anyhow!("MIDI output port '{}' not found", port_name))?;
-        
+        let port = ports
+            .iter()
+            .position(|p| {
+                midi_out
+                    .port_name(p)
+                    .map(|name| name.contains(port_name))
+                    .unwrap_or(false)
+            })
+            .ok_or_else(|| anyhow!("MIDI output port '{}' not found", port_name))?;
+
         let _ = midi_logger::log_port_connection(port_name, "attempting_connection");
-        
-        let connection = midi_out.connect(&ports[port], "battlestations-output")
+
+        let connection = midi_out
+            .connect(&ports[port], "battlestations-output")
             .map_err(|e| anyhow!("Failed to connect to MIDI port: {}", e))?;
         self.connection = Some(Arc::new(Mutex::new(connection)));
         self.port_name = Some(port_name.to_string());
-        
+
         let _ = midi_logger::log_port_connection(port_name, "connected_successfully");
-        
+
         // Send device initialization sequence to wake up the MIDI interface
         // This ensures power is available on the MIDI Out connector
         let init_msg = MidiOutputHelper::device_initialization();
@@ -306,7 +325,10 @@ impl MidiOutputPort {
             if let Err(e) = self.send(&init_msg) {
                 let _ = midi_logger::log_midi_event(&format!("DEVICE_INIT_FAILED: {}", e), None);
             } else {
-                let _ = midi_logger::log_midi_event("DEVICE_INITIALIZATION: SysEx reset sent", Some(&init_msg));
+                let _ = midi_logger::log_midi_event(
+                    "DEVICE_INITIALIZATION: SysEx reset sent",
+                    Some(&init_msg),
+                );
             }
         }
         Ok(())
@@ -316,7 +338,9 @@ impl MidiOutputPort {
     /// Returns Ok(()) on success or error if not connected
     pub fn send(&self, bytes: &[u8]) -> Result<()> {
         if let Some(conn) = &self.connection {
-            let mut connection = conn.lock().map_err(|e| anyhow!("Failed to acquire MIDI lock: {}", e))?;
+            let mut connection = conn
+                .lock()
+                .map_err(|e| anyhow!("Failed to acquire MIDI lock: {}", e))?;
             let _ = midi_logger::log_raw_send(&format!("Sending {} bytes", bytes.len()), bytes);
             connection.send(bytes).map_err(|e| {
                 let _ = midi_logger::log_midi_event(&format!("SEND_ERROR: {}", e), None);
@@ -324,7 +348,10 @@ impl MidiOutputPort {
             })?;
             Ok(())
         } else {
-            let _ = midi_logger::log_midi_event("SEND_ERROR: Not connected to any MIDI output port", None);
+            let _ = midi_logger::log_midi_event(
+                "SEND_ERROR: Not connected to any MIDI output port",
+                None,
+            );
             Err(anyhow!("Not connected to any MIDI output port"))
         }
     }
@@ -332,25 +359,31 @@ impl MidiOutputPort {
     /// Send bank select (CC 0 and CC 32) followed by program change with delays
     /// This sends three separate MIDI messages with 20ms delay between each
     /// Returns Ok(()) on success or error if not connected
-    pub fn send_program_change_with_bank(&self, channel: u8, bank_msb: u8, bank_lsb: u8, program: u8) -> Result<()> {
+    pub fn send_program_change_with_bank(
+        &self,
+        channel: u8,
+        bank_msb: u8,
+        bank_lsb: u8,
+        program: u8,
+    ) -> Result<()> {
         // Send CC 0 (Bank Select MSB)
         let cc0_msg = MidiOutputHelper::control_change(channel, 0x00, bank_msb);
         self.send(&cc0_msg)?;
-        
+
         // Wait 20ms before sending CC 32
         thread::sleep(std::time::Duration::from_millis(20));
-        
+
         // Send CC 32 (Bank Select LSB)
         let cc32_msg = MidiOutputHelper::control_change(channel, 0x20, bank_lsb);
         self.send(&cc32_msg)?;
-        
+
         // Wait 20ms before sending Program Change
         thread::sleep(std::time::Duration::from_millis(20));
-        
+
         // Send Program Change
         let pc_msg = MidiOutputHelper::program_change(channel, program);
         self.send(&pc_msg)?;
-        
+
         Ok(())
     }
 
@@ -414,10 +447,7 @@ mod tests {
             config.note_map.get(&48).copied(),
             Some(Command::PreviousSong)
         );
-        assert_eq!(
-            config.note_map.get(&60).copied(),
-            Some(Command::NextSong)
-        );
+        assert_eq!(config.note_map.get(&60).copied(), Some(Command::NextSong));
 
         // Test CC mapping
         assert!(config.cc_map.contains_key(&7));
@@ -499,4 +529,3 @@ mod tests {
         assert_eq!(anof_ch3, vec![0xB3, 0x7B, 0x00]);
     }
 }
-

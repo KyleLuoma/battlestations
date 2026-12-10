@@ -1,20 +1,24 @@
 mod ai;
 mod config;
+#[allow(dead_code)]
+mod config_repository;
 mod domain;
 mod generation;
 #[cfg(feature = "midi")]
 mod midi;
+mod midi_domain;
 #[cfg(feature = "midi")]
 mod midi_logger;
-mod midi_domain;
 mod midi_service;
+#[allow(dead_code)] // some helper APIs are only used by the rp360x_test bin
+mod rp360x;
 mod session;
 mod settings;
 mod theme;
 mod ui;
 mod view_manager;
 
-use std::{env, io, path::PathBuf, fs::OpenOptions, io::Write, sync::Mutex};
+use std::{env, fs::OpenOptions, io, io::Write, path::PathBuf, sync::Mutex};
 
 use anyhow::{Context, Result, bail};
 use crossterm::{
@@ -23,13 +27,13 @@ use crossterm::{
     execute,
     terminal::{EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode},
 };
-use ratatui::{Terminal, backend::CrosstermBackend};
 use once_cell::sync::Lazy;
+use ratatui::{Terminal, backend::CrosstermBackend};
 
 use crate::{
     generation::Generation,
     midi_service::MidiDeviceService,
-    session::{Command, Session},
+    session::{Command, SelectedPatch, Session},
     settings::Settings,
 };
 
@@ -37,11 +41,7 @@ static DEBUG_LOG: Lazy<Mutex<Option<std::fs::File>>> = Lazy::new(|| Mutex::new(N
 
 fn init_debug_log() {
     let log_path = "/tmp/battlestations-debug.log";
-    if let Ok(file) = OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(log_path)
-    {
+    if let Ok(file) = OpenOptions::new().create(true).append(true).open(log_path) {
         *DEBUG_LOG.lock().unwrap() = Some(file);
     }
 }
@@ -58,14 +58,17 @@ fn debug_log(msg: &str) {
 fn main() -> Result<()> {
     init_debug_log();
     debug_log("[DEBUG] Battlestations starting...");
-    
+
     // Initialize MIDI logger if feature enabled
     #[cfg(feature = "midi")]
     {
         debug_log("[DEBUG] MIDI feature is enabled");
         match midi_logger::init() {
             Ok(_) => debug_log("[OK] MIDI logger initialized"),
-            Err(e) => debug_log(&format!("[WARN] MIDI logger initialization failed (non-critical): {}", e)),
+            Err(e) => debug_log(&format!(
+                "[WARN] MIDI logger initialization failed (non-critical): {}",
+                e
+            )),
         }
     }
 
@@ -83,197 +86,280 @@ fn main() -> Result<()> {
         bail!("usage: battlestations [set.yaml]");
     }
     let set = config::load_set(&path)?;
-    
+
     // Load settings from default location
     let settings_path = dirs::config_dir()
         .unwrap_or_else(|| PathBuf::from("."))
         .join("battlestations/settings.yaml");
     let settings = Settings::load_or_default(&settings_path).unwrap_or_default();
-    
-    run(Session::new_with_settings(set, settings), path, settings_path)
-        .context("running the terminal interface")
+
+    run(
+        Session::new_with_settings(set, settings),
+        path,
+        settings_path,
+    )
+    .context("running the terminal interface")
 }
 
-/// Handle sending program change when song/arrangement changes
-fn handle_program_change_for_song(session: &mut Session, device_service: &MidiDeviceService) {
-    debug_log("[DEBUG] handle_program_change_for_song called");
-    debug_log(&format!("[DEBUG]   auto_program_change_on_load: {}", session.settings.midi.auto_program_change_on_load));
-    
+/// Handle activating effects devices when song/arrangement changes.
+/// Currently supports the DigiTech RP360XP ("rp360x"), which is controlled
+/// over its CDC serial port rather than MIDI (see src/rp360x.rs).
+/// `auto_effect` is the preset number as shown on the pedal display (1-based).
+fn handle_effects_for_song(session: &mut Session, force: bool) {
     if !session.settings.midi.auto_program_change_on_load {
-        debug_log("[DEBUG]   Returning: auto_program_change_on_load is disabled");
         return;
     }
 
-    let arrangement = session.arrangement();
-    debug_log(&format!("[DEBUG]   Current arrangement: id={}", arrangement.id));
-    debug_log(&format!("[DEBUG]   Arrangement MIDI device: {:?}", arrangement.midi.device));
-    debug_log(&format!("[DEBUG]   Arrangement MIDI auto_patch: {:?}", arrangement.midi.auto_patch));
-    debug_log(&format!("[DEBUG]   Active device: {:?}", session.active_device));
-    debug_log(&format!("[DEBUG]   Active patch: {:?}", session.active_patch));
-    
-    // Check if device or patch changed (legacy single-device mode)
-    // Skip legacy device/patch handling if nothing changed, but still process instrument patches
-    let skip_legacy = !session.has_device_changed() && session.active_patch == arrangement.midi.auto_patch;
-    if skip_legacy && arrangement.midi.instrument_patches.is_empty() {
-        debug_log("[DEBUG]   Returning: Nothing changed and no instrument patches");
+    let effects: Vec<(String, u8)> = session
+        .arrangement()
+        .effects
+        .iter()
+        .map(|e| (e.device.clone(), e.auto_effect))
+        .collect();
+
+    // Skip if the same effects were already sent (e.g. page navigation
+    // within the same arrangement), unless an explicit resend was requested.
+    if !force && effects == session.active_effects {
         return;
     }
 
-    debug_log("[DEBUG]   Proceeding with program change...");
-
-    // Legacy single-device program change (device + auto_patch)
-    // Skip if nothing changed in legacy mode (but still process instrument patches below)
-    if !skip_legacy {
-        if let Some(ref device_id) = arrangement.midi.device {
-            debug_log(&format!("[DEBUG]   Looking up device: {}", device_id));
-            if let Some(device) = device_service.get_device(device_id) {
-                debug_log(&format!("[DEBUG]   Found device: {} on channel {}", device.name, device.channel));
-                // Look up patch
-                if let Some(ref patch_name) = arrangement.midi.auto_patch {
-                    debug_log(&format!("[DEBUG]   Looking up patch: {}", patch_name));
-                    if let Some(patch) = device_service.get_patch(device_id, patch_name) {
-                        debug_log(&format!("[DEBUG]   Found patch: {} (program {})", patch.name, patch.program));
-                        // Generate and send program change with bank select if available
-                        #[cfg(feature = "midi")]
-                        {
-                            debug_log("[DEBUG]   Logging program change...");
-                            let _ = midi_logger::log_program_change(device.channel, patch.program, patch_name, &device.name);
-                            debug_log(&format!("[DEBUG]   Sending MIDI message for patch: {}", patch_name));
-                            
-                            let send_result = if let (Some(msb), Some(lsb)) = (patch.bank_msb, patch.bank_lsb) {
-                                // Use bank select + program change for devices that need it (e.g., Roland)
-                                session.midi_output.send_program_change_with_bank(device.channel, msb, lsb, patch.program)
-                            } else {
-                                // Use simple program change for devices that don't need bank select (e.g., Korg)
-                                let pc_msg = midi::MidiOutputHelper::program_change(device.channel, patch.program);
-                                session.midi_output.send(&pc_msg)
-                            };
-                            
-                            if let Err(e) = send_result {
-                                debug_log(&format!("Error sending program change to {}: {}", device.name, e));
-                                let _ = midi_logger::log_midi_event(&format!("SEND_FAILED: {} - {}", device.name, e), None);
-                            } else {
-                                debug_log(&format!("Program Change: {} on {}, channel {} -> program {}", 
-                                         patch_name, device.name, device.channel, patch.program));
-                            }
-                        }
-                        #[cfg(not(feature = "midi"))]
-                        {
-                            debug_log(&format!("Program Change (MIDI disabled): {} on {}", patch_name, device.name));
-                        }
-                    } else {
-                        debug_log(&format!("[DEBUG]   Patch '{}' not found on device '{}'", patch_name, device_id));
-                    }
-                } else {
-                    debug_log("[DEBUG]   No auto_patch defined");
-                }
-            } else {
-                debug_log(&format!("[DEBUG]   Device '{}' not found", device_id));
-            }
-        } else {
-            debug_log("[DEBUG]   No MIDI device configured for this arrangement");
+    for (device, preset) in &effects {
+        match device.as_str() {
+            "rp360x" => match rp360x::send_effect_to_rp360x(*preset, None) {
+                Ok(()) => debug_log(&format!(
+                    "[DEBUG] RP360XP: switched to pedal preset {preset}"
+                )),
+                Err(e) => debug_log(&format!("[ERROR] RP360XP: {e:#}")),
+            },
+            other => debug_log(&format!(
+                "[WARN] Unknown effects device '{other}' (effect {preset} not sent)"
+            )),
         }
     }
 
-    // Per-instrument MIDI configuration (new multi-device mode)
-    debug_log(&format!("[DEBUG]   Processing {} instrument patches", arrangement.midi.instrument_patches.len()));
-    for instrument_patch in &arrangement.midi.instrument_patches {
-        debug_log(&format!("[DEBUG]   Looking up device: {} for instrument: {}", instrument_patch.device, instrument_patch.instrument_id));
-        if let Some(device) = device_service.get_device(&instrument_patch.device) {
-            debug_log(&format!("[DEBUG]   Device found: {} on channel {}", device.name, device.channel));
-            debug_log(&format!("[DEBUG]   Looking up patch: {}", instrument_patch.auto_patch));
-            if let Some(patch) = device_service.get_patch(&instrument_patch.device, &instrument_patch.auto_patch) {
-                debug_log(&format!("[DEBUG]   Patch found: {} (program {})", patch.name, patch.program));
-                // Generate and send program change with bank select if available
-                #[cfg(feature = "midi")]
-                {
-                    let _ = midi_logger::log_program_change(device.channel, patch.program, &instrument_patch.auto_patch, &device.name);
-                    
-                    let send_result = if let (Some(msb), Some(lsb)) = (patch.bank_msb, patch.bank_lsb) {
-                        // Use bank select + program change for devices that need it (e.g., Roland)
-                        session.midi_output.send_program_change_with_bank(device.channel, msb, lsb, patch.program)
-                    } else {
-                        // Use simple program change for devices that don't need bank select (e.g., Korg)
-                        let pc_msg = midi::MidiOutputHelper::program_change(device.channel, patch.program);
-                        session.midi_output.send(&pc_msg)
-                    };
-                    
-                    if let Err(e) = send_result {
-                        debug_log(&format!("Error sending program change to {} ({}): {}", device.name, instrument_patch.instrument_id, e));
-                        let _ = midi_logger::log_midi_event(&format!("SEND_FAILED: {} ({}) - {}", device.name, instrument_patch.instrument_id, e), None);
-                    } else {
-                        debug_log(&format!("Program Change ({}): {} on {}, channel {} -> program {}", 
-                                 instrument_patch.instrument_id, 
-                                 instrument_patch.auto_patch, 
-                                 device.name, 
-                                 device.channel,
-                                 patch.program));
-                    }
-                }
-                #[cfg(not(feature = "midi"))]
-                {
-                    debug_log(&format!("Program Change (MIDI disabled, {}): {} on {}", 
-                             instrument_patch.instrument_id,
-                             instrument_patch.auto_patch, 
-                             device.name));
-                }
-            } else {
-                debug_log(&format!("[DEBUG]   Patch '{}' not found on device {}", instrument_patch.auto_patch, instrument_patch.device));
-            }
+    session.active_effects = effects;
+}
+
+fn apply_patch<F>(
+    session: &mut Session,
+    device_service: &MidiDeviceService,
+    device_id: &str,
+    patch_id: &str,
+    send: &mut F,
+) -> Result<()>
+where
+    F: FnMut(
+        &mut Session,
+        &crate::midi_domain::MidiDevice,
+        &crate::midi_domain::PatchInfo,
+    ) -> Result<()>,
+{
+    let patch = device_service.find_patch(device_id, patch_id)?;
+    let device = device_service
+        .get_device(device_id)
+        .ok_or_else(|| anyhow::anyhow!("device '{}' not found", device_id))?;
+    if let Err(error) = send(session, device, patch) {
+        session.active_patches.remove(device_id);
+        return Err(error)
+            .with_context(|| format!("sending patch ID '{}' to device '{}'", patch_id, device_id));
+    }
+    session.active_patches.insert(
+        device_id.to_owned(),
+        SelectedPatch {
+            id: patch_id.to_owned(),
+            info: patch.clone(),
+        },
+    );
+    Ok(())
+}
+
+fn send_midi_patch(
+    session: &mut Session,
+    device: &crate::midi_domain::MidiDevice,
+    patch: &crate::midi_domain::PatchInfo,
+) -> Result<()> {
+    #[cfg(feature = "midi")]
+    {
+        let _ = midi_logger::log_program_change(
+            device.channel,
+            patch.program,
+            &patch.name,
+            &device.name,
+        );
+        if let (Some(msb), Some(lsb)) = (patch.bank_msb, patch.bank_lsb) {
+            session.midi_output.send_program_change_with_bank(
+                device.channel,
+                msb,
+                lsb,
+                patch.program,
+            )
         } else {
-            debug_log(&format!("[DEBUG]   Device '{}' not found", instrument_patch.device));
+            let message = midi::MidiOutputHelper::program_change(device.channel, patch.program);
+            session.midi_output.send(&message)
+        }
+    }
+    #[cfg(not(feature = "midi"))]
+    {
+        let _ = (session, device, patch);
+        bail!("MIDI support is disabled")
+    }
+}
+
+fn report_midi_error(session: &mut Session, error: &anyhow::Error) {
+    let message = format!("{error:#}");
+    debug_log(&format!("[ERROR] MIDI: {message}"));
+    #[cfg(feature = "midi")]
+    let _ = midi_logger::log_midi_event(&format!("SEND_FAILED: {message}"), None);
+    match &mut session.midi_error {
+        Some(existing) => {
+            existing.push_str("; ");
+            existing.push_str(&message);
+        }
+        None => session.midi_error = Some(message),
+    }
+}
+
+fn handle_program_change_for_song_with<F>(
+    session: &mut Session,
+    device_service: &MidiDeviceService,
+    mut send: F,
+) where
+    F: FnMut(
+        &mut Session,
+        &crate::midi_domain::MidiDevice,
+        &crate::midi_domain::PatchInfo,
+    ) -> Result<()>,
+{
+    if !session.settings.midi.auto_program_change_on_load {
+        return;
+    }
+
+    let routing = session.arrangement().midi.clone();
+    let previous_device = session.active_device.clone();
+    session.active_device = routing.device.clone();
+    session.active_device_name = routing
+        .device
+        .as_deref()
+        .and_then(|id| device_service.get_device(id))
+        .map(|device| device.name.clone());
+    session.midi_error = None;
+
+    if let (Some(device_id), Some(patch_id)) = (&routing.device, &routing.auto_patch) {
+        let already_active = previous_device.as_deref() == Some(device_id)
+            && session
+                .active_patches
+                .get(device_id)
+                .is_some_and(|patch| patch.id == *patch_id);
+        if !already_active {
+            if let Err(error) = apply_patch(session, device_service, device_id, patch_id, &mut send)
+            {
+                report_midi_error(session, &error);
+            }
         }
     }
 
-    // Update active tracking
-    session.update_active_device();
+    for mapping in &routing.instrument_patches {
+        if let Err(error) = apply_patch(
+            session,
+            device_service,
+            &mapping.device,
+            &mapping.auto_patch,
+            &mut send,
+        ) {
+            report_midi_error(
+                session,
+                &error.context(format!("instrument '{}'", mapping.instrument_id)),
+            );
+        }
+    }
+}
+
+/// Handle sending program change when song/arrangement changes.
+fn handle_program_change_for_song(session: &mut Session, device_service: &MidiDeviceService) {
+    handle_program_change_for_song_with(session, device_service, send_midi_patch);
 }
 
 /// Open the patch selection menu for the currently active MIDI device
 fn open_patch_selection(session: &mut Session, device_service: &MidiDeviceService) {
     let arrangement = session.arrangement();
-    
+
     // Collect all MIDI devices from the arrangement
     let mut devices: Vec<(String, String)> = Vec::new();
-    let mut device_patches: std::collections::HashMap<String, Vec<crate::midi_domain::PatchInfo>> = std::collections::HashMap::new();
-    
+    let mut device_patches: std::collections::HashMap<String, Vec<SelectedPatch>> =
+        std::collections::HashMap::new();
+
     // Add legacy device (primary)
     if let Some(device_id) = &arrangement.midi.device {
         if let Some(device) = device_service.get_device(device_id) {
-            let patches: Vec<crate::midi_domain::PatchInfo> = device.patches
-                .values()
-                .cloned()
+            let patches: Vec<SelectedPatch> = device
+                .patches
+                .iter()
+                .map(|(id, info)| SelectedPatch {
+                    id: id.clone(),
+                    info: info.clone(),
+                })
                 .collect();
             devices.push((device_id.clone(), device.name.clone()));
             device_patches.insert(device_id.clone(), patches);
-            debug_log(&format!("[DEBUG] Added device: {} (id: {})", device.name, device_id));
+            debug_log(&format!(
+                "[DEBUG] Added device: {} (id: {})",
+                device.name, device_id
+            ));
         }
     }
-    
+
     // Add all per-instrument devices (avoid duplicates)
     for instrument_patch in &arrangement.midi.instrument_patches {
         let device_id = &instrument_patch.device;
         // Avoid duplicates
         if !devices.iter().any(|(id, _)| id == device_id) {
             if let Some(device) = device_service.get_device(device_id) {
-                let patches: Vec<crate::midi_domain::PatchInfo> = device.patches
-                    .values()
-                    .cloned()
+                let patches: Vec<SelectedPatch> = device
+                    .patches
+                    .iter()
+                    .map(|(id, info)| SelectedPatch {
+                        id: id.clone(),
+                        info: info.clone(),
+                    })
                     .collect();
                 devices.push((device_id.clone(), device.name.clone()));
                 device_patches.insert(device_id.clone(), patches);
-                debug_log(&format!("[DEBUG] Added device: {} (id: {})", device.name, device_id));
+                debug_log(&format!(
+                    "[DEBUG] Added device: {} (id: {})",
+                    device.name, device_id
+                ));
             }
         }
     }
-    
+
     if devices.is_empty() {
         debug_log("[WARN] No MIDI devices configured for patch selection");
         return;
     }
-    
-    debug_log(&format!("[DEBUG] Opening patch selection with {} devices", devices.len()));
-    session.patch_selection.open_for_devices(devices, device_patches);
+
+    debug_log(&format!(
+        "[DEBUG] Opening patch selection with {} devices",
+        devices.len()
+    ));
+    session
+        .patch_selection
+        .open_for_devices(devices, device_patches);
+}
+
+fn apply_selected_patch(session: &mut Session, device_service: &MidiDeviceService) {
+    if let Some(patch) = session.patch_selection.selected_patch() {
+        let device_id = session.patch_selection.current_device_id();
+        session.midi_error = None;
+        if let Err(error) = apply_patch(
+            session,
+            device_service,
+            &device_id,
+            &patch.id,
+            &mut send_midi_patch,
+        ) {
+            report_midi_error(session, &error);
+        }
+    }
 }
 
 fn run(mut session: Session, set_path: PathBuf, settings_path: PathBuf) -> Result<()> {
@@ -289,7 +375,7 @@ fn run(mut session: Session, set_path: PathBuf, settings_path: PathBuf) -> Resul
 
         // Initialize MIDI device service
         let device_service = MidiDeviceService::new();
-        
+
         // Attempt to initialize MIDI input (non-critical if it fails)
         #[cfg(feature = "midi")]
         let midi_handler = midi::MidiHandler::new().ok();
@@ -377,11 +463,17 @@ fn run(mut session: Session, set_path: PathBuf, settings_path: PathBuf) -> Resul
                         // Device navigation - Left/Right arrows
                         KeyCode::Left => {
                             session.patch_selection.prev_device();
-                            debug_log(&format!("[DEBUG] Switched to device: {}", session.patch_selection.current_device_name()));
+                            debug_log(&format!(
+                                "[DEBUG] Switched to device: {}",
+                                session.patch_selection.current_device_name()
+                            ));
                         }
                         KeyCode::Right => {
                             session.patch_selection.next_device();
-                            debug_log(&format!("[DEBUG] Switched to device: {}", session.patch_selection.current_device_name()));
+                            debug_log(&format!(
+                                "[DEBUG] Switched to device: {}",
+                                session.patch_selection.current_device_name()
+                            ));
                         }
                         // Patch navigation - Up/Down arrows
                         KeyCode::Up if !session.patch_selection.use_numeric => {
@@ -390,12 +482,16 @@ fn run(mut session: Session, set_path: PathBuf, settings_path: PathBuf) -> Resul
                             }
                         }
                         KeyCode::Down if !session.patch_selection.use_numeric => {
-                            if session.patch_selection.selected_index + 1 < session.patch_selection.available_patches.len() {
+                            if session.patch_selection.selected_index + 1
+                                < session.patch_selection.available_patches.len()
+                            {
                                 session.patch_selection.selected_index += 1;
                             }
                         }
                         // Numeric input mode
-                        KeyCode::Char(c) if session.patch_selection.use_numeric && c.is_ascii_digit() => {
+                        KeyCode::Char(c)
+                            if session.patch_selection.use_numeric && c.is_ascii_digit() =>
+                        {
                             session.patch_selection.numeric_input.push(c);
                             // Validate - keep only if <= 127
                             if let Ok(num) = session.patch_selection.numeric_input.parse::<u8>() {
@@ -408,66 +504,19 @@ fn run(mut session: Session, set_path: PathBuf, settings_path: PathBuf) -> Resul
                             session.patch_selection.numeric_input.pop();
                         }
                         // Quick select: 1-9 for first 9 patches
-                        KeyCode::Char(c) if !session.patch_selection.use_numeric && ('1'..='9').contains(&c) => {
+                        KeyCode::Char(c)
+                            if !session.patch_selection.use_numeric && ('1'..='9').contains(&c) =>
+                        {
                             let index = (c as usize) - ('1' as usize);
                             if index < session.patch_selection.available_patches.len() {
                                 session.patch_selection.selected_index = index;
-                                // Send and close
-                                if let Some(patch_info) = session.patch_selection.selected_patch_info() {
-                                    #[cfg(feature = "midi")]
-                                    {
-                                        let device_id = session.patch_selection.current_device_id();
-                                        debug_log(&format!("[DEBUG] Quick-select patch {} on device {}", patch_info.name, device_id));
-                                        if let Some(device) = device_service.get_device(&device_id) {
-                                            let send_result = if let (Some(msb), Some(lsb)) = (patch_info.bank_msb, patch_info.bank_lsb) {
-                                                session.midi_output.send_program_change_with_bank(device.channel, msb, lsb, patch_info.program)
-                                            } else {
-                                                let pc_msg = midi::MidiOutputHelper::program_change(device.channel, patch_info.program);
-                                                session.midi_output.send(&pc_msg)
-                                            };
-                                            let _ = send_result;
-                                        }
-                                        session.active_patch = Some(patch_info.name.clone());
-                                    }
-                                    #[cfg(not(feature = "midi"))]
-                                    {
-                                        // Patch info available but MIDI feature disabled
-                                        let _ = &patch_info;
-                                    }
-                                }
+                                apply_selected_patch(&mut session, &device_service);
                                 session.apply(Command::ClosePatchSelection);
                             }
                         }
                         // Apply selected patch
                         KeyCode::Enter => {
-                            if let Some(patch_info) = session.patch_selection.selected_patch_info() {
-                                #[cfg(feature = "midi")]
-                                {
-                                    let device_id = session.patch_selection.current_device_id();
-                                    debug_log(&format!("[DEBUG] Sending program change: {} via {}", patch_info.name, device_id));
-                                    if let Some(device) = device_service.get_device(&device_id) {
-                                        let send_result = if let (Some(msb), Some(lsb)) = (patch_info.bank_msb, patch_info.bank_lsb) {
-                                            session.midi_output.send_program_change_with_bank(device.channel, msb, lsb, patch_info.program)
-                                        } else {
-                                            let pc_msg = midi::MidiOutputHelper::program_change(device.channel, patch_info.program);
-                                            session.midi_output.send(&pc_msg)
-                                        };
-                                        if let Err(e) = send_result {
-                                            debug_log(&format!("Error sending patch to {}: {}", device.name, e));
-                                        } else {
-                                            debug_log(&format!("Successfully switched {} to program {}", device.name, patch_info.program));
-                                        }
-                                    } else {
-                                        debug_log(&format!("Device '{}' not found", device_id));
-                                    }
-                                    session.active_patch = Some(patch_info.name.clone());
-                                }
-                                #[cfg(not(feature = "midi"))]
-                                {
-                                    // Patch info available but MIDI feature disabled
-                                    let _ = &patch_info;
-                                }
-                            }
+                            apply_selected_patch(&mut session, &device_service);
                             session.apply(Command::ClosePatchSelection);
                         }
                         _ => {}
@@ -491,13 +540,18 @@ fn run(mut session: Session, set_path: PathBuf, settings_path: PathBuf) -> Resul
                             let size = terminal.size()?;
                             let safe_area = ui::safe_area(
                                 ratatui::layout::Rect::new(0, 0, size.width, size.height),
-                                &session.set.view.insets
+                                &session.set.view.insets,
                             );
                             // Account for header (3) and footer (2), and borders
-                            let content_height = safe_area.height.saturating_sub(5).saturating_sub(2) as usize;
+                            let content_height =
+                                safe_area.height.saturating_sub(5).saturating_sub(2) as usize;
                             let content_width = safe_area.width.saturating_sub(2) as u16;
                             let lines = ui::content_lines(&session, content_width);
-                            let new_offset = ui::prev_section_offset(&lines, session.display_page_offset as usize, content_height);
+                            let new_offset = ui::prev_section_offset(
+                                &lines,
+                                session.display_page_offset as usize,
+                                content_height,
+                            );
                             session.display_page_offset = new_offset as u16;
                         }
                         None
@@ -508,23 +562,41 @@ fn run(mut session: Session, set_path: PathBuf, settings_path: PathBuf) -> Resul
                             let size = terminal.size()?;
                             let safe_area = ui::safe_area(
                                 ratatui::layout::Rect::new(0, 0, size.width, size.height),
-                                &session.set.view.insets
+                                &session.set.view.insets,
                             );
                             // Account for header (3) and footer (2), and borders
-                            let content_height = safe_area.height.saturating_sub(5).saturating_sub(2) as usize;
+                            let content_height =
+                                safe_area.height.saturating_sub(5).saturating_sub(2) as usize;
                             let content_width = safe_area.width.saturating_sub(2) as u16;
                             let lines = ui::content_lines(&session, content_width);
-                            let new_offset = ui::next_section_offset(&lines, session.display_page_offset as usize, content_height);
+                            let new_offset = ui::next_section_offset(
+                                &lines,
+                                session.display_page_offset as usize,
+                                content_height,
+                            );
                             session.display_page_offset = new_offset as u16;
                         }
                         None
                     }
-                    KeyCode::Char('s') if !session.settings_open && !session.patch_selection.is_active => Some(Command::OpenSettings),
-                    KeyCode::Char('m') if !session.settings_open && !session.patch_selection.is_active => Some(Command::OpenPatchSelection),
-                    KeyCode::Char('p') if !session.settings_open && !session.patch_selection.is_active => Some(Command::ResendProgramChange),
+                    KeyCode::Char('s')
+                        if !session.settings_open && !session.patch_selection.is_active =>
+                    {
+                        Some(Command::OpenSettings)
+                    }
+                    KeyCode::Char('m')
+                        if !session.settings_open && !session.patch_selection.is_active =>
+                    {
+                        Some(Command::OpenPatchSelection)
+                    }
+                    KeyCode::Char('p')
+                        if !session.settings_open && !session.patch_selection.is_active =>
+                    {
+                        Some(Command::ResendProgramChange)
+                    }
                     KeyCode::Char(' ') if session.settings_open => {
                         // Toggle the auto program change setting
-                        session.settings.midi.auto_program_change_on_load = !session.settings.midi.auto_program_change_on_load;
+                        session.settings.midi.auto_program_change_on_load =
+                            !session.settings.midi.auto_program_change_on_load;
                         let _ = session.settings.save(&settings_path);
                         None
                     }
@@ -542,12 +614,23 @@ fn run(mut session: Session, set_path: PathBuf, settings_path: PathBuf) -> Resul
                 };
                 if let Some(command) = command {
                     session.apply(command);
-                    
+
                     // Handle program changes for song/arrangement navigation
-                    if matches!(command, Command::NextSong | Command::PreviousSong | Command::NextPage | Command::PreviousPage | Command::ResendProgramChange) {
+                    if matches!(
+                        command,
+                        Command::NextSong
+                            | Command::PreviousSong
+                            | Command::NextPage
+                            | Command::PreviousPage
+                            | Command::ResendProgramChange
+                    ) {
                         handle_program_change_for_song(&mut session, &device_service);
+                        handle_effects_for_song(
+                            &mut session,
+                            matches!(command, Command::ResendProgramChange),
+                        );
                     }
-                    
+
                     // Handle patch selection mode open
                     if matches!(command, Command::OpenPatchSelection) {
                         open_patch_selection(&mut session, &device_service);
@@ -564,4 +647,179 @@ fn run(mut session: Session, set_path: PathBuf, settings_path: PathBuf) -> Resul
     raw_result.context("disabling raw terminal mode")?;
     screen_result.context("leaving alternate screen")?;
     result
+}
+
+#[cfg(test)]
+mod patch_routing_tests {
+    use super::*;
+    use std::path::Path;
+
+    fn example_session() -> Session {
+        let set = config::load_set(Path::new(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/examples/set.yaml"
+        )))
+        .unwrap();
+        let mut session = Session::new(set);
+        session.song = 3;
+        session.settings.midi.auto_program_change_on_load = true;
+        session
+    }
+
+    fn service(path: &str) -> MidiDeviceService {
+        MidiDeviceService::from_file(Path::new(env!("CARGO_MANIFEST_DIR")).join(path).as_path())
+            .unwrap()
+    }
+
+    #[test]
+    fn song_patch_ids_resolve_and_send_to_both_devices() {
+        for device_file in ["config/midi-devices.yaml", "examples/midi-devices.yaml"] {
+            let service = service(device_file);
+            let mut session = example_session();
+            let mut sent = Vec::new();
+            handle_program_change_for_song_with(&mut session, &service, |_, device, patch| {
+                sent.push((
+                    device.id.clone(),
+                    patch.name.clone(),
+                    patch.bank_msb,
+                    patch.bank_lsb,
+                    patch.program,
+                ));
+                Ok(())
+            });
+            assert!(
+                session.midi_error.is_none(),
+                "{device_file}: {:?}",
+                session.midi_error
+            );
+            assert!(sent.contains(&(
+                "roland-rd700".into(),
+                "Strings".into(),
+                Some(87),
+                Some(68),
+                9
+            )));
+            assert!(
+                sent.iter()
+                    .any(|(id, name, _, _, program)| id == "korg-microkorg"
+                        && name == "Pad"
+                        && *program == 32)
+            );
+            assert_eq!(session.active_patches["roland-rd700"].id, "strings");
+            assert_eq!(session.active_patches["korg-microkorg"].id, "Pad");
+        }
+    }
+
+    #[test]
+    fn config_song_references_match_config_device_ids() {
+        let song: domain::Song = serde_yaml_ng::from_str(
+            &std::fs::read_to_string(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/config/songs/when-you-were-young-multi.yaml"
+            ))
+            .unwrap(),
+        )
+        .unwrap();
+        let routing = &song.arrangements[0].midi;
+        let service = service("config/midi-devices.yaml");
+        service
+            .find_patch(
+                routing.device.as_deref().unwrap(),
+                routing.auto_patch.as_deref().unwrap(),
+            )
+            .unwrap();
+        for mapping in &routing.instrument_patches {
+            service
+                .find_patch(&mapping.device, &mapping.auto_patch)
+                .unwrap();
+        }
+    }
+
+    #[test]
+    fn manual_selection_retains_patch_id_and_tracks_per_device() {
+        let service = service("config/midi-devices.yaml");
+        let mut session = example_session();
+        open_patch_selection(&mut session, &service);
+        let index = session
+            .patch_selection
+            .available_patches
+            .iter()
+            .position(|patch| patch.id == "strings")
+            .unwrap();
+        session.patch_selection.selected_index = index;
+        let selected = session.patch_selection.selected_patch().unwrap();
+        assert_eq!(selected.info.name, "Strings");
+
+        apply_patch(
+            &mut session,
+            &service,
+            "roland-rd700",
+            &selected.id,
+            &mut |_, _, _| Ok(()),
+        )
+        .unwrap();
+        apply_patch(
+            &mut session,
+            &service,
+            "korg-microkorg",
+            "Pad",
+            &mut |_, _, _| Ok(()),
+        )
+        .unwrap();
+        assert_eq!(session.active_patches["roland-rd700"].id, "strings");
+        assert_eq!(session.active_patches["korg-microkorg"].id, "Pad");
+    }
+
+    #[test]
+    fn missing_patch_id_is_reported_without_blocking_other_devices() {
+        let service = service("config/midi-devices.yaml");
+        let mut session = example_session();
+        let arrangement = &mut session.set.entries[3].song.arrangements[0];
+        arrangement.midi.auto_patch = Some("Strings".into());
+        arrangement.midi.instrument_patches[1].auto_patch = "Strings".into();
+        let mut sent = Vec::new();
+        handle_program_change_for_song_with(&mut session, &service, |_, device, _| {
+            sent.push(device.id.clone());
+            Ok(())
+        });
+        assert_eq!(sent, vec!["korg-microkorg"]);
+        assert!(
+            session
+                .midi_error
+                .as_deref()
+                .unwrap()
+                .contains("patch ID 'Strings' not found on device 'roland-rd700'")
+        );
+        assert!(!session.active_patches.contains_key("roland-rd700"));
+    }
+
+    #[test]
+    fn failed_send_is_not_recorded_and_legacy_patch_is_retried() {
+        let service = service("config/midi-devices.yaml");
+        let mut session = example_session();
+        session.set.entries[3].song.arrangements[0]
+            .midi
+            .instrument_patches
+            .clear();
+        let mut attempts = 0;
+        handle_program_change_for_song_with(&mut session, &service, |_, _, _| {
+            attempts += 1;
+            bail!("output disconnected")
+        });
+        assert!(
+            session
+                .midi_error
+                .as_deref()
+                .unwrap()
+                .contains("output disconnected")
+        );
+        assert!(!session.active_patches.contains_key("roland-rd700"));
+        handle_program_change_for_song_with(&mut session, &service, |_, _, _| {
+            attempts += 1;
+            Ok(())
+        });
+        assert_eq!(attempts, 2);
+        assert!(session.midi_error.is_none());
+        assert_eq!(session.active_patches["roland-rd700"].id, "strings");
+    }
 }

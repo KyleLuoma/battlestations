@@ -1,6 +1,6 @@
 /// Lightweight MIDI testing CLI tool
 /// Allows rapid testing of MIDI messages without rebuilding the main app
-/// 
+///
 /// Usage:
 ///   midi_test list                    # List available MIDI ports
 ///   midi_test <port_number> pc <ch> <prog>   # Send Program Change (channel 1-16, program 0-127)
@@ -8,7 +8,6 @@
 ///   midi_test <port_number> bank_select <ch> <msb> <lsb>  # Send bank select (3-message sequence)
 ///   midi_test <port_number> raw <bytes...>  # Send raw hex bytes (e.g., 0xC1 0x20)
 ///   midi_test <port_number> interactive     # Interactive mode
-
 use midir::{MidiOutput, MidiOutputPort};
 use std::env;
 use std::io::{self, Write};
@@ -59,18 +58,45 @@ fn print_usage(prog_name: &str) {
     eprintln!("MIDI Testing Tool - Rapid protocol debugging without rebuilds");
     eprintln!();
     eprintln!("Usage:");
-    eprintln!("  {} list                                      # List MIDI ports", prog_name);
-    eprintln!("  {} <port> pc <ch> <prog>                     # Program Change (ch 1-16, prog 0-127)", prog_name);
-    eprintln!("  {} <port> cc <ch> <cc> <val>                # Control Change (ch 1-16, cc/val 0-127)", prog_name);
-    eprintln!("  {} <port> bank_select <ch> <msb> <lsb>      # Bank Select sequence", prog_name);
-    eprintln!("  {} <port> raw <0xBB> <0xCC> ...             # Raw hex bytes", prog_name);
-    eprintln!("  {} <port> interactive                        # Interactive mode", prog_name);
+    eprintln!(
+        "  {} list                                      # List MIDI ports",
+        prog_name
+    );
+    eprintln!(
+        "  {} <port> pc <ch> <prog>                     # Program Change (ch 1-16, prog 0-127)",
+        prog_name
+    );
+    eprintln!(
+        "  {} <port> cc <ch> <cc> <val>                # Control Change (ch 1-16, cc/val 0-127)",
+        prog_name
+    );
+    eprintln!(
+        "  {} <port> bank_select <ch> <msb> <lsb>      # Bank Select sequence",
+        prog_name
+    );
+    eprintln!(
+        "  {} <port> raw <0xBB> <0xCC> ...             # Raw hex bytes",
+        prog_name
+    );
+    eprintln!(
+        "  {} <port> interactive                        # Interactive mode",
+        prog_name
+    );
     eprintln!();
     eprintln!("Examples:");
     eprintln!("  {} list", prog_name);
-    eprintln!("  {} 1 pc 1 32                # Send PC 32 to Roland (channel 1)", prog_name);
-    eprintln!("  {} 1 bank_select 1 0 1      # Send bank select MSB=0 LSB=1 to channel 1", prog_name);
-    eprintln!("  {} 1 raw 0xB1 0x00 0x01 0xC1 0x20  # Send 5 raw bytes", prog_name);
+    eprintln!(
+        "  {} 1 pc 1 32                # Send PC 32 to Roland (channel 1)",
+        prog_name
+    );
+    eprintln!(
+        "  {} 1 bank_select 1 0 1      # Send bank select MSB=0 LSB=1 to channel 1",
+        prog_name
+    );
+    eprintln!(
+        "  {} 1 raw 0xB1 0x00 0x01 0xC1 0x20  # Send 5 raw bytes",
+        prog_name
+    );
 }
 
 fn list_ports() {
@@ -200,13 +226,19 @@ fn send_bank_select(args: &[String], port_idx: usize) {
     // Bank select sequence: CC 0 (MSB), CC 32 (LSB), then typically PC
     let cc_status = 0xB0 | channel;
     let mut bytes = vec![
-        cc_status, 0x00, msb,      // CC 0 (bank MSB)
-        cc_status, 0x20, lsb,      // CC 32 (bank LSB)
+        cc_status, 0x00, msb, // CC 0 (bank MSB)
+        cc_status, 0x20, lsb, // CC 32 (bank LSB)
     ];
 
     println!("Bank select sequence:");
-    println!("  CC 0 (MSB):  {:02X} {:02X} {:02X}", bytes[0], bytes[1], bytes[2]);
-    println!("  CC 32 (LSB): {:02X} {:02X} {:02X}", bytes[3], bytes[4], bytes[5]);
+    println!(
+        "  CC 0 (MSB):  {:02X} {:02X} {:02X}",
+        bytes[0], bytes[1], bytes[2]
+    );
+    println!(
+        "  CC 32 (LSB): {:02X} {:02X} {:02X}",
+        bytes[3], bytes[4], bytes[5]
+    );
 
     send_midi_bytes(&bytes, port_idx);
 }
@@ -250,9 +282,12 @@ fn interactive_mode(port_idx: usize) {
     }
 
     let port = &ports[port_idx];
-    let port_name = midi_out.port_name(port).unwrap_or_else(|_| format!("Port {}", port_idx));
+    let port_name = midi_out
+        .port_name(port)
+        .unwrap_or_else(|_| format!("Port {}", port_idx));
 
-    let mut connection = match midi_out.connect(port, &format!("battlestations-test-{}", port_idx)) {
+    let mut connection = match midi_out.connect(port, &format!("battlestations-test-{}", port_idx))
+    {
         Ok(conn) => conn,
         Err(e) => {
             eprintln!("Error connecting to port: {}", e);
@@ -339,10 +374,7 @@ fn interactive_mode(port_idx: usize) {
                     {
                         if ch >= 1 && ch <= 16 && msb <= 127 && lsb <= 127 {
                             let cc_status = 0xB0 | (ch - 1);
-                            let bytes = vec![
-                                cc_status, 0x00, msb,
-                                cc_status, 0x20, lsb,
-                            ];
+                            let bytes = vec![cc_status, 0x00, msb, cc_status, 0x20, lsb];
                             send_on_connection(&mut connection, &bytes);
                             continue;
                         }
@@ -417,7 +449,10 @@ fn send_on_connection(connection: &mut midir::MidiOutputConnection, bytes: &[u8]
             0xC => {
                 let channel = (status & 0x0F) + 1;
                 let program = bytes[1];
-                println!("SEND: Program Change - Channel {} Program {} [{}]", channel, program, hex_string);
+                println!(
+                    "SEND: Program Change - Channel {} Program {} [{}]",
+                    channel, program, hex_string
+                );
             }
             0xB => {
                 let channel = (status & 0x0F) + 1;
@@ -425,11 +460,20 @@ fn send_on_connection(connection: &mut midir::MidiOutputConnection, bytes: &[u8]
                     let cc = bytes[1];
                     let val = bytes[2];
                     if cc == 0x00 {
-                        println!("SEND: Bank MSB - Channel {} Value {} [{}]", channel, val, hex_string);
+                        println!(
+                            "SEND: Bank MSB - Channel {} Value {} [{}]",
+                            channel, val, hex_string
+                        );
                     } else if cc == 0x20 {
-                        println!("SEND: Bank LSB - Channel {} Value {} [{}]", channel, val, hex_string);
+                        println!(
+                            "SEND: Bank LSB - Channel {} Value {} [{}]",
+                            channel, val, hex_string
+                        );
                     } else {
-                        println!("SEND: Control Change - Channel {} CC {} Value {} [{}]", channel, cc, val, hex_string);
+                        println!(
+                            "SEND: Control Change - Channel {} CC {} Value {} [{}]",
+                            channel, cc, val, hex_string
+                        );
                     }
                 }
             }
