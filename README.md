@@ -30,10 +30,10 @@ The editor is embedded in a separate Pi-friendly binary:
 export BATTLESTATIONS_EDITOR_TOKEN="$(openssl rand -hex 32)"
 ./target/release/battlestations-editor \
   --config-root config \
-  --bind 127.0.0.1:8080
+  --bind 127.0.0.1:8095
 ```
 
-Open `http://127.0.0.1:8080` and enter the same bearer token. To use it on the
+Open `http://127.0.0.1:8095` and enter the same bearer token. To use it on the
 Pi LAN, configure a token file and the authenticated `battlestations-editor`
 systemd service as described in [deploy/README.md](deploy/README.md).
 

@@ -136,7 +136,7 @@ impl Options {
     fn parse() -> Result<Self> {
         let mut args = std::env::args_os().skip(1);
         let mut config_root = PathBuf::from("config");
-        let mut bind = "127.0.0.1:8080".parse()?;
+        let mut bind = "127.0.0.1:8095".parse()?;
         let mut token_file = None;
         while let Some(argument) = args.next() {
             match argument.to_str() {

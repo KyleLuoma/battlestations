@@ -7,8 +7,7 @@ Wants=network-online.target
 Type=simple
 User=mind
 WorkingDirectory=/home/mind
-Environment=BATTLESTATIONS_EDITOR_BIND=0.0.0.0:8080
-ExecStart=/home/mind/target/release/battlestations-editor --config-root /home/mind/config --bind 0.0.0.0:8080 --token-file /home/mind/.config/battlestations/editor-token
+ExecStart=/home/mind/target/release/battlestations-editor --config-root /home/mind/config --bind 0.0.0.0:8095 --token-file /home/mind/.config/battlestations/editor-token
 Restart=on-failure
 RestartSec=3
 NoNewPrivileges=true

@@ -12,9 +12,10 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now battlestations-editor
 ```
 
-The service defaults to port 8080 on the LAN. Enter the token from
-`editor-token` in the browser. Use a trusted network only; terminate HTTPS
-through a reverse proxy before exposing the editor beyond it.
+The service defaults to port 8095 on the LAN. Open
+`http://<raspberry-pi-address>:8095` and enter the token from `editor-token`.
+Use a trusted network only; terminate HTTPS through a reverse proxy before
+exposing the editor beyond it.
 
 Operational commands:
 
