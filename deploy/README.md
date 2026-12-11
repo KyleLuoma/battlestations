@@ -32,6 +32,19 @@ that the TUI must be restarted.
 Backups are listed and restored from the editor's **Backups** dialog. Restore
 uses the same validation, revision, and TUI reload path as a normal save.
 
+An existing TUI process launched with an old `examples/set.yaml` command will
+not be reloaded from the editor. The TUI now defaults to the canonical set, so
+restart it once without an argument (or explicitly with
+`config/sets/set.yaml`) before using live reload:
+
+```bash
+cd /home/mind
+./target/release/battlestations config/sets/set.yaml
+```
+
+The control protocol includes the expected active set path and rejects a
+reload rather than updating the wrong tree.
+
 ## Updating an Existing Unit
 
 From the development machine, run `./deploy.sh` first so that

@@ -54,6 +54,8 @@ struct AppState {
     ai_jobs: Option<ai_jobs::AiJobManager>,
     #[cfg(unix)]
     tui_control: PathBuf,
+    #[cfg(unix)]
+    tui_set_path: PathBuf,
 }
 
 #[derive(Debug, Deserialize)]
@@ -147,6 +149,12 @@ async fn main() -> Result<()> {
         ai_jobs: options.ai_config.map(ai_jobs::AiJobManager::new),
         #[cfg(unix)]
         tui_control: options.tui_control,
+        #[cfg(unix)]
+        tui_set_path: options
+            .config_root
+            .join("sets/set.yaml")
+            .canonicalize()
+            .context("resolving active set path for TUI reload")?,
     };
     let api = Router::new()
         .route("/catalog", get(catalog))
@@ -322,7 +330,12 @@ async fn save_document(
 
 #[cfg(unix)]
 fn request_runtime_reload(state: &AppState) -> RuntimeReloadResponse {
-    match runtime_control::request(&state.tui_control, &runtime_control::ControlRequest::Reload) {
+    match runtime_control::request(
+        &state.tui_control,
+        &runtime_control::ControlRequest::Reload {
+            set_path: state.tui_set_path.display().to_string(),
+        },
+    ) {
         Ok(response) => RuntimeReloadResponse {
             available: true,
             reloaded: response.ok,

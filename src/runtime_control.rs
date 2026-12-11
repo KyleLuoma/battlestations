@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(tag = "command", rename_all = "snake_case")]
 pub enum ControlRequest {
-    Reload,
+    Reload { set_path: String },
     Status,
 }
 
@@ -138,7 +138,15 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let path = directory.path().join("runtime.sock");
         let listener = RuntimeControlListener::bind(&path).unwrap();
-        let worker = thread::spawn(move || request(&path, &ControlRequest::Reload).unwrap());
+        let worker = thread::spawn(move || {
+            request(
+                &path,
+                &ControlRequest::Reload {
+                    set_path: "config/sets/set.yaml".into(),
+                },
+            )
+            .unwrap()
+        });
         let mut accepted = None;
         for _ in 0..100 {
             if let Some(stream) = listener.accept().unwrap() {
@@ -148,7 +156,10 @@ mod tests {
             thread::sleep(Duration::from_millis(5));
         }
         let stream = accepted.expect("control request accepted");
-        assert!(matches!(receive(&stream).unwrap(), ControlRequest::Reload));
+        assert!(matches!(
+            receive(&stream).unwrap(),
+            ControlRequest::Reload { .. }
+        ));
         respond(
             stream,
             &ControlResponse {
