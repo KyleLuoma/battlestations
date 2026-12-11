@@ -15,9 +15,9 @@ use crate::{config, domain::Song};
 const MAX_SOURCE_BYTES: u64 = 512 * 1024;
 const MAX_RESPONSE_BYTES: u64 = 2 * 1024 * 1024;
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct ModelConfig {
+pub struct ModelConfig {
     base_url: String,
     api_key: String,
     model: String,
@@ -51,9 +51,17 @@ struct ResponseMessage {
     content: Option<String>,
 }
 
+#[derive(Clone, Debug)]
 pub struct Draft {
     pub yaml: String,
     arrangement: String,
+}
+
+impl Draft {
+    pub fn song(&self) -> Result<Song> {
+        validate_draft(&self.yaml)?;
+        serde_yaml_ng::from_str(&self.yaml).context("parsing validated draft")
+    }
 }
 
 fn nonempty(value: &str, name: &str) -> Result<()> {
@@ -103,16 +111,29 @@ fn load_system_prompt() -> Result<String> {
         .with_context(|| format!("loading system prompt from {}", prompt_path.display()))
 }
 
-pub fn generate(config_path: &Path, source_path: &Path, context: &str) -> Result<Draft> {
-    nonempty(context, "performance context")?;
+pub fn load_model_config(config_path: &Path) -> Result<ModelConfig> {
     let config_text = read_limited(config_path, 64 * 1024)?;
     let config: ModelConfig = serde_yaml_ng::from_str(&config_text)
         .with_context(|| format!("parsing model config {}", config_path.display()))?;
     nonempty(&config.model, "model")?;
     nonempty(&config.api_key, "api_key")?;
-    let url = completion_url(&config.base_url)?;
+    Ok(config)
+}
+
+pub fn generate(config_path: &Path, source_path: &Path, context: &str) -> Result<Draft> {
+    let config = load_model_config(config_path)?;
     let source = read_limited(source_path, MAX_SOURCE_BYTES)?;
-    nonempty(&source, "song source")?;
+    generate_from_text(&config, &source, context)
+}
+
+pub fn generate_from_text(config: &ModelConfig, source: &str, context: &str) -> Result<Draft> {
+    nonempty(context, "performance context")?;
+    ensure!(
+        source.len() as u64 <= MAX_SOURCE_BYTES,
+        "song source is too large"
+    );
+    let url = completion_url(&config.base_url)?;
+    nonempty(source, "song source")?;
     let system_prompt = load_system_prompt()?;
     let user_message = format!("Performance context:\n{context}\n\nSong source:\n{source}");
     let request = Request {
@@ -169,7 +190,7 @@ pub fn generate(config_path: &Path, source_path: &Path, context: &str) -> Result
     validate_draft(&yaml)
 }
 
-fn validate_draft(yaml: &str) -> Result<Draft> {
+pub fn validate_draft(yaml: &str) -> Result<Draft> {
     ensure!(
         !yaml
             .chars()

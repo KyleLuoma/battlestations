@@ -18,6 +18,14 @@ const state = {
   dirty: false,
   view: "form",
   busy: false,
+  history: [],
+  future: [],
+  lyricSelection: null,
+  lyricTextSnapshot: null,
+  songSelection: null,
+  aiJobId: null,
+  aiPollTimer: null,
+  aiDraft: null,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -70,6 +78,88 @@ function requestText(label, initialValue = "") {
       input.focus();
       input.select();
     });
+  });
+}
+
+function requestEvent(existing = null, allowDelete = false) {
+  const dialog = $("event-dialog");
+  const type = $("event-type");
+  const fields = $("event-fields");
+  const deleteButton = $("event-dialog-delete");
+  type.value = existing?.type || "chord";
+  deleteButton.hidden = !allowDelete;
+  const renderFields = () => {
+    fields.replaceChildren();
+    const definitions = {
+      chord: [["value", "Chord", "Em"]],
+      sample: [["value", "Sample ID", "intro-hit"]],
+      cue: [["value", "Cue", "Watch drummer"]],
+      midi_patch: [["device", "Device ID", "roland-rd700"], ["patch", "Patch ID", "strings"]],
+      effect: [["device", "Device ID", "rp360x"], ["preset", "Preset", "1"]],
+    }[type.value];
+    for (const [name, label, placeholder] of definitions) {
+      const wrapper = el("div", "event-field");
+      const fieldLabel = el("label", "", label);
+      fieldLabel.htmlFor = `event-${name}`;
+      const input = el("input");
+      input.id = `event-${name}`;
+      input.name = name;
+      input.placeholder = placeholder;
+      input.value = existing?.[name] ?? (name === "preset" ? 1 : "");
+      if (name === "preset") {
+        input.type = "number";
+        input.min = "1";
+        input.max = "255";
+      }
+      wrapper.append(fieldLabel, input);
+      fields.append(wrapper);
+    }
+  };
+  type.addEventListener("change", renderFields);
+  renderFields();
+  return new Promise((resolve) => {
+    const cleanup = () => {
+      $("event-dialog-form").removeEventListener("submit", submit);
+      $("event-dialog-cancel").removeEventListener("click", cancel);
+      deleteButton.removeEventListener("click", remove);
+      type.removeEventListener("change", renderFields);
+      dialog.removeEventListener("cancel", cancelEvent);
+    };
+    const submit = (formEvent) => {
+      formEvent.preventDefault();
+      const event = { type: type.value };
+      for (const input of fields.querySelectorAll("input")) {
+        if (!input.value.trim()) {
+          setStatus(`${input.previousElementSibling.textContent} is required.`, "error");
+          input.focus();
+          return;
+        }
+        event[input.name] = input.type === "number" ? Number(input.value) : input.value.trim();
+      }
+      cleanup();
+      dialog.close();
+      resolve(event);
+    };
+    const remove = () => {
+      cleanup();
+      dialog.close();
+      resolve(false);
+    };
+    const cancel = () => {
+      cleanup();
+      dialog.close();
+      resolve(null);
+    };
+    const cancelEvent = (event) => {
+      event.preventDefault();
+      cancel();
+    };
+    $("event-dialog-form").addEventListener("submit", submit);
+    $("event-dialog-cancel").addEventListener("click", cancel);
+    deleteButton.addEventListener("click", remove);
+    dialog.addEventListener("cancel", cancelEvent);
+    dialog.showModal();
+    requestAnimationFrame(() => fields.querySelector("input")?.focus());
   });
 }
 
@@ -144,11 +234,12 @@ async function apiJson(path, options) {
 
 function setBusy(busy) {
   state.busy = busy;
-  ["save-button", "validate-button", "download-selected", "download-all", "refresh-button", "new-document"].forEach((id) => {
+  ["save-button", "validate-button", "download-selected", "download-all", "refresh-button", "new-document", "ai-button"].forEach((id) => {
     $(id).disabled = busy;
   });
   if (!busy) elements.editor.setAttribute("aria-busy", "false");
   else elements.editor.setAttribute("aria-busy", "true");
+  updateHistoryButtons();
 }
 
 async function withBusy(label, operation) {
@@ -234,6 +325,7 @@ async function loadDocument(path) {
     state.selectedPath = loaded.path || path;
     state.activeKind = loaded.kind || loaded.document.kind;
     state.dirty = false;
+    resetHistory();
     renderNav();
     renderCatalog();
     renderEditor();
@@ -247,6 +339,58 @@ function markDirty() {
   renderRaw();
   if (state.view === "preview") renderPreview();
   setStatus("Unsaved changes");
+}
+
+function snapshotDocument() {
+  return structuredClone(state.loaded?.document);
+}
+
+function resetHistory() {
+  state.history = [];
+  state.future = [];
+  state.lyricSelection = null;
+  state.lyricTextSnapshot = null;
+  state.songSelection = null;
+  updateHistoryButtons();
+}
+
+function recordHistory() {
+  if (!state.loaded) return;
+  state.history.push(snapshotDocument());
+  if (state.history.length > 100) state.history.shift();
+  state.future = [];
+  updateHistoryButtons();
+}
+
+function mutateDocument(operation) {
+  recordHistory();
+  operation();
+  markDirty();
+}
+
+function updateHistoryButtons() {
+  $("undo-button").disabled = !state.history.length || state.busy;
+  $("redo-button").disabled = !state.future.length || state.busy;
+}
+
+function undoDocument() {
+  if (!state.history.length) return;
+  state.future.push(snapshotDocument());
+  state.loaded.document = state.history.pop();
+  state.dirty = true;
+  renderEditor();
+  updateHistoryButtons();
+  setStatus("Undid lyric edit.");
+}
+
+function redoDocument() {
+  if (!state.future.length) return;
+  state.history.push(snapshotDocument());
+  state.loaded.document = state.future.pop();
+  state.dirty = true;
+  renderEditor();
+  updateHistoryButtons();
+  setStatus("Redid lyric edit.");
 }
 
 function renderHeader() {
@@ -297,9 +441,194 @@ function schemaHint(path) {
 
 function renderForm() {
   elements.form.replaceChildren();
+  if (state.loaded?.document?.kind === "song") {
+    elements.form.append(renderSongWorkspace());
+    return;
+  }
   const root = renderValue(state.loaded.document.content, []);
   root.classList.add("root");
   elements.form.append(root);
+}
+
+function pathLabel(path) {
+  return path.map((part) => typeof part === "number" ? `[${part}]` : part).join(".");
+}
+
+function songSelectionExists(song) {
+  if (!state.songSelection) return false;
+  if (state.songSelection.path[0] === "__all_sections__") return Boolean(song);
+  if (!state.songSelection.path.length) return Boolean(song);
+  try {
+    return getAtPath(state.songSelection.path) !== undefined;
+  } catch {
+    return false;
+  }
+}
+
+function defaultSongSelection(song) {
+  const section = song.arrangements?.[0]?.pages?.[0]?.sections?.[0];
+  if (section) {
+    return {
+      label: section.title || "Section",
+      path: ["arrangements", 0, "pages", 0, "sections", 0],
+    };
+  }
+  return { label: "Song details", path: [] };
+}
+
+function selectSongNode(label, path) {
+  commitFocusedLyricText();
+  state.songSelection = { label, path: [...path] };
+  renderForm();
+}
+
+function renderSongWorkspace() {
+  const song = state.loaded.document.content;
+  if (!songSelectionExists(song)) state.songSelection = defaultSongSelection(song);
+  const workspace = el("div", "song-workspace");
+  const outline = renderSongOutline(song);
+  const detail = el("section", "song-detail");
+  const selectedPath = state.songSelection.path;
+  const allSectionsSelected = selectedPath[0] === "__all_sections__";
+  const selected = selectedPath.length && !allSectionsSelected ? getAtPath(selectedPath) : song;
+  const heading = el("div", "song-detail-heading");
+  heading.append(
+    el("p", "eyebrow", "SELECTED"),
+    el("h3", "", state.songSelection.label)
+  );
+  detail.append(heading);
+
+  if (allSectionsSelected) {
+    detail.append(renderAllSongSections(song));
+  } else if (!selectedPath.length) {
+    detail.append(renderObjectFields(song, [], new Set(["arrangements"]), "Song details"));
+  } else if (selected?.pages && selectedPath.length === 2 && selectedPath[0] === "arrangements") {
+    detail.append(renderObjectFields(selected, selectedPath, new Set(["pages"]), "Arrangement"));
+    detail.append(renderCompactListSummary("Pages", selected.pages.map((page) => page.id || "Untitled page")));
+  } else if (selected?.sections && selectedPath.at(-2) === "pages") {
+    detail.append(renderObjectFields(selected, selectedPath, new Set(["sections"]), "Page"));
+    detail.append(renderCompactListSummary("Sections", selected.sections.map((section) => section.title || titleize(section.type))));
+  } else if (selected?.type && selectedPath.at(-2) === "sections") {
+    const section = renderValue(selected, selectedPath);
+    section.classList.add("selected-section");
+    detail.append(section);
+  } else {
+    detail.append(renderValue(selected, selectedPath));
+  }
+  workspace.append(outline, detail);
+  return workspace;
+}
+
+function renderSongOutline(song) {
+  const outline = el("nav", "song-outline");
+  outline.setAttribute("aria-label", "Song structure");
+  const heading = el("div", "song-outline-heading");
+  heading.append(el("p", "eyebrow", "SONG"), el("strong", "", song.title || "Untitled"));
+  outline.append(heading);
+
+  const allSections = el(
+    "button",
+    `outline-button song-outline-root${state.songSelection?.path?.[0] === "__all_sections__" ? " active" : ""}`,
+    "All sections"
+  );
+  allSections.type = "button";
+  allSections.addEventListener("click", () => {
+    state.songSelection = { label: "All sections", path: ["__all_sections__"] };
+    renderForm();
+  });
+  outline.append(allSections);
+  outlineButton(outline, "Song details", [], "song-outline-root");
+  const arrangements = song.arrangements || [];
+  arrangements.forEach((arrangement, arrangementIndex) => {
+    const arrangementPath = ["arrangements", arrangementIndex];
+    const arrangementGroup = el("div", "outline-group");
+    const arrangementHeading = el("div", "outline-group-heading");
+    outlineButton(arrangementHeading, arrangement.role || arrangement.id || "Arrangement", arrangementPath, "outline-arrangement");
+    const addPage = el("button", "outline-add", "+");
+    addPage.type = "button";
+    addPage.title = "Add page";
+    addPage.addEventListener("click", () => mutateDocument(() => {
+      arrangement.pages.push({
+        id: `page-${arrangement.pages.length + 1}`,
+        sections: [],
+      });
+      state.songSelection = { label: `Page ${arrangement.pages.length}`, path: [...arrangementPath, "pages", arrangement.pages.length - 1] };
+      renderEditor();
+    }));
+    arrangementHeading.append(addPage);
+    arrangementGroup.append(arrangementHeading);
+    arrangement.pages?.forEach((page, pageIndex) => {
+      const pagePath = [...arrangementPath, "pages", pageIndex];
+      outlineButton(arrangementGroup, page.id || `Page ${pageIndex + 1}`, pagePath, "outline-page");
+      page.sections?.forEach((section, sectionIndex) => {
+        const label = section.title || titleize(section.type || "section");
+        const button = outlineButton(
+          arrangementGroup,
+          label,
+          [...pagePath, "sections", sectionIndex],
+          `outline-section ${section.type || ""}`
+        );
+        button.prepend(el("span", "outline-section-marker", section.type === "lyric_cues" ? "♪" : "·"));
+      });
+    });
+    outline.append(arrangementGroup);
+  });
+  return outline;
+}
+
+function outlineButton(parent, label, path, className) {
+  const button = el("button", `outline-button ${className}${pathLabel(path) === pathLabel(state.songSelection?.path || []) ? " active" : ""}`, label);
+  button.type = "button";
+  button.addEventListener("click", () => selectSongNode(label, path));
+  parent.append(button);
+  return button;
+}
+
+function renderAllSongSections(song) {
+  const stack = el("div", "all-sections-stack");
+  let sectionCount = 0;
+  (song.arrangements || []).forEach((arrangement, arrangementIndex) => {
+    (arrangement.pages || []).forEach((page, pageIndex) => {
+      (page.sections || []).forEach((section, sectionIndex) => {
+        sectionCount += 1;
+        const wrapper = el("section", "stacked-section");
+        const context = el("div", "stacked-section-context");
+        context.append(
+          el("span", "stacked-section-arrangement", arrangement.role || arrangement.id),
+          el("span", "stacked-section-separator", " / "),
+          el("span", "stacked-section-page", page.id || `Page ${pageIndex + 1}`)
+        );
+        const path = [
+          "arrangements",
+          arrangementIndex,
+          "pages",
+          pageIndex,
+          "sections",
+          sectionIndex,
+        ];
+        const jump = el("button", "mini-button", "Focus");
+        jump.type = "button";
+        jump.addEventListener("click", () => selectSongNode(
+          section.title || titleize(section.type),
+          path
+        ));
+        context.append(jump);
+        const sectionEditor = renderValue(section, path);
+        sectionEditor.classList.add("stacked-section-editor");
+        wrapper.append(context, sectionEditor);
+        stack.append(wrapper);
+      });
+    });
+  });
+  if (!sectionCount) stack.append(el("p", "preview-empty", "This song has no sections."));
+  return stack;
+}
+
+function renderCompactListSummary(label, values) {
+  const summary = el("div", "compact-summary");
+  summary.append(el("span", "compact-summary-label", label));
+  summary.append(el("span", "", values.length ? values.join("  ·  ") : "None"));
+  return summary;
 }
 
 function renderValue(value, path) {
@@ -309,8 +638,15 @@ function renderValue(value, path) {
 }
 
 function renderObject(value, path) {
+  if (value?.type === "lyric_cues" && Array.isArray(value.lines)) {
+    return renderLyricCueSection(value, path);
+  }
+  return renderObjectFields(value, path, new Set());
+}
+
+function renderObjectFields(value, path, excluded, fallbackTitle = "") {
   const card = el("section", "object-card");
-  const entries = Object.entries(value);
+  const entries = Object.entries(value).filter(([key]) => !excluded.has(key));
   const toolbar = el("div", "array-toolbar");
   const add = el("button", "mini-button", "+ Add property");
   add.type = "button";
@@ -324,11 +660,13 @@ function renderObject(value, path) {
   toolbar.append(add);
   card.append(toolbar);
   if (entries.length === 0) {
-    card.append(el("span", "primitive-null", "Empty object"));
+    card.append(el("span", "primitive-null", fallbackTitle ? `${fallbackTitle} has no editable fields` : "Empty object"));
     return card;
   }
   entries.forEach(([key, child]) => {
     const row = el("div", "field-row");
+    const complexChild = Array.isArray(child) || (child !== null && typeof child === "object");
+    if (complexChild) row.classList.add("container-row");
     const label = el("label", "field-label", titleize(key));
     const hint = schemaHint([...path, key]);
     if (hint) label.append(el("span", "field-help", hint));
@@ -375,7 +713,10 @@ function renderArray(value, path) {
   toolbar.append(add);
   card.append(toolbar);
   value.forEach((item, index) => {
-    const wrapper = el("div", "array-item");
+    const wrapper = el(
+      "div",
+      `array-item${item?.type === "lyric_cues" ? " lyric-cue-item" : ""}`
+    );
     wrapper.append(el("span", "array-index", String(index + 1)));
     const actions = el("div", "array-item-actions");
     [
@@ -395,6 +736,344 @@ function renderArray(value, path) {
     card.append(wrapper);
   });
   return card;
+}
+
+function renderLyricCueSection(section, path) {
+  const card = el("section", "object-card lyric-section");
+  const header = el("div", "lyric-section-header");
+  const title = el("input", "lyric-section-title");
+  title.value = section.title || "";
+  title.placeholder = "Section title";
+  title.setAttribute("aria-label", "Lyric section title");
+  title.addEventListener("focus", () => {
+    state.lyricTextSnapshot = snapshotDocument();
+  });
+  title.addEventListener("input", () => {
+    section.title = title.value;
+    markDirty();
+  });
+  title.addEventListener("change", () => {
+    commitFocusedLyricText();
+  });
+  const toolbar = el("div", "lyric-toolbar");
+  const addEvent = el("button", "mini-button primary", "+ Event");
+  addEvent.type = "button";
+  addEvent.title = "Insert an event at the selected lyric cursor";
+  addEvent.addEventListener("pointerdown", captureActiveLyricSelection);
+  addEvent.addEventListener("click", () => insertLyricEvent(section, path));
+  const addLyrics = el("button", "mini-button", "+ Lyrics");
+  addLyrics.type = "button";
+  addLyrics.title = "Split the current lyric box at the cursor";
+  addLyrics.addEventListener("pointerdown", captureActiveLyricSelection);
+  addLyrics.addEventListener("click", () => insertLyricBox(section, path));
+  const addLine = el("button", "mini-button", "+ Lyric line");
+  addLine.type = "button";
+  addLine.addEventListener("click", () => mutateDocument(() => {
+    section.lines.push({ segments: [{ events: [], lyrics: "" }] });
+    renderEditor();
+  }));
+  toolbar.append(addEvent, addLyrics, addLine);
+  header.append(title, toolbar);
+  card.append(header);
+  section.lines.forEach((line, lineIndex) => {
+    card.append(renderLyricLine(line, [...path, "lines", lineIndex], section, lineIndex));
+  });
+  if (!section.lines.length) card.append(el("p", "preview-empty", "Add a lyric line to begin."));
+  return card;
+}
+
+function renderLyricLine(line, linePath, section, lineIndex) {
+  const row = el("div", "lyric-line");
+  row.draggable = false;
+  const number = el("span", "lyric-line-number", String(lineIndex + 1));
+  const canvas = el("div", "lyric-canvas");
+  line.segments.forEach((segment, segmentIndex) => {
+    segment.events.forEach((event, eventIndex) => {
+      const chip = el("button", "event-chip", `[${eventText(event)}]`);
+      chip.type = "button";
+      chip.draggable = true;
+      chip.title = "Click to edit; drag to another lyric segment";
+      chip.dataset.lineIndex = String(lineIndex);
+      chip.dataset.segmentIndex = String(segmentIndex);
+      chip.dataset.eventIndex = String(eventIndex);
+      chip.addEventListener("click", () => editLyricEvent(section, pathFor(segment, linePath, segmentIndex), eventIndex));
+      chip.addEventListener("keydown", (keyEvent) => {
+        if (keyEvent.key === "ArrowLeft" || keyEvent.key === "ArrowRight") {
+          keyEvent.preventDefault();
+          moveLyricEvent(
+            section,
+            lineIndex,
+            segmentIndex,
+            eventIndex,
+            keyEvent.key === "ArrowLeft" ? -1 : 1
+          );
+        }
+      });
+      chip.addEventListener("dragstart", (dragEvent) => {
+        dragEvent.dataTransfer.effectAllowed = "move";
+        dragEvent.dataTransfer.setData("text/plain", JSON.stringify({
+          sectionPath: linePath.slice(0, -2),
+          lineIndex,
+          segmentIndex,
+          eventIndex,
+        }));
+        chip.classList.add("dragging");
+      });
+      chip.addEventListener("dragend", () => chip.classList.remove("dragging"));
+      canvas.append(chip);
+    });
+    const text = el("input", "lyric-text-input");
+    text.type = "text";
+    text.value = String(segment.lyrics ?? "");
+    text.size = Math.max(2, text.value.length || 2);
+    text.dataset.linePath = JSON.stringify(linePath);
+    text.dataset.segmentIndex = String(segmentIndex);
+    text.setAttribute("aria-label", `Lyric line ${lineIndex + 1}, segment ${segmentIndex + 1}`);
+    text.addEventListener("focus", () => {
+      state.lyricTextSnapshot = snapshotDocument();
+      rememberLyricSelection(linePath, segmentIndex, text.selectionStart ?? 0);
+    });
+    text.addEventListener("click", () => rememberLyricSelection(linePath, segmentIndex, text.selectionStart ?? 0));
+    text.addEventListener("keyup", () => rememberLyricSelection(linePath, segmentIndex, text.selectionStart ?? 0));
+    text.addEventListener("input", () => {
+      segment.lyrics = text.value;
+      text.size = Math.max(2, text.value.length || 2);
+      rememberLyricSelection(linePath, segmentIndex, text.selectionStart ?? 0);
+      markDirty();
+    });
+    text.addEventListener("change", commitFocusedLyricText);
+    text.addEventListener("paste", (pasteEvent) => {
+      const pasted = pasteEvent.clipboardData?.getData("text/plain") || "";
+      if (!/[\r\n]/.test(pasted)) return;
+      pasteEvent.preventDefault();
+      pasteLyricText(
+        section,
+        lineIndex,
+        segmentIndex,
+        text.selectionStart ?? text.value.length,
+        pasted
+      );
+    });
+    text.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        splitLyricLineAtCaret(section, lineIndex, segmentIndex, text.selectionStart ?? text.value.length);
+      }
+      if (event.key === "Backspace" && text.selectionStart === 0 && segmentIndex > 0) {
+        event.preventDefault();
+        mergeLyricLineSegments(section, lineIndex, segmentIndex - 1, true);
+      }
+    });
+    text.addEventListener("dragover", (event) => event.preventDefault());
+    text.addEventListener("drop", (event) => {
+      event.preventDefault();
+      moveDraggedEvent(section, lineIndex, segmentIndex, event, text);
+    });
+    canvas.append(text);
+  });
+  const actions = el("div", "lyric-line-actions");
+  const remove = el("button", "mini-button danger", "×");
+  remove.type = "button";
+  remove.title = "Remove lyric line";
+  remove.addEventListener("click", () => mutateDocument(() => {
+    section.lines.splice(lineIndex, 1);
+    renderEditor();
+  }));
+  actions.append(remove);
+  row.append(number, canvas, actions);
+  return row;
+}
+
+function pathFor(segment, linePath, segmentIndex) {
+  void segment;
+  return [...linePath, "segments", segmentIndex];
+}
+
+function rememberLyricSelection(linePath, segmentIndex, offset) {
+  state.lyricSelection = { linePath, segmentIndex, offset };
+}
+
+function captureActiveLyricSelection() {
+  const active = document.activeElement;
+  if (!active?.classList?.contains("lyric-text-input")) return;
+  rememberLyricSelection(
+    JSON.parse(active.dataset.linePath),
+    Number(active.dataset.segmentIndex),
+    active.selectionStart ?? 0
+  );
+}
+
+function commitFocusedLyricText() {
+  if (state.lyricTextSnapshot && JSON.stringify(state.lyricTextSnapshot) !== JSON.stringify(state.loaded.document)) {
+    state.history.push(state.lyricTextSnapshot);
+    if (state.history.length > 100) state.history.shift();
+    state.future = [];
+  }
+  state.lyricTextSnapshot = null;
+  updateHistoryButtons();
+}
+
+function splitLyricLineAtCaret(section, lineIndex, segmentIndex, offset) {
+  commitFocusedLyricText();
+  mutateDocument(() => {
+    const line = section.lines[lineIndex];
+    const segment = line.segments[segmentIndex];
+    const before = segment.lyrics.slice(0, offset);
+    const after = segment.lyrics.slice(offset);
+    segment.lyrics = before;
+    line.segments.splice(segmentIndex + 1, 0, { events: [], lyrics: after });
+    const next = { segments: line.segments.splice(segmentIndex + 1) };
+    if (!next.segments.length) next.segments.push({ events: [], lyrics: "" });
+    section.lines.splice(lineIndex + 1, 0, next);
+    renderEditor();
+  });
+}
+
+function pasteLyricText(section, lineIndex, segmentIndex, offset, pasted) {
+  const pastedLines = pasted.replace(/\r\n?/g, "\n").split("\n");
+  commitFocusedLyricText();
+  mutateDocument(() => {
+    const source = section.lines[lineIndex];
+    const segment = source.segments[segmentIndex];
+    const before = segment.lyrics.slice(0, offset);
+    const after = segment.lyrics.slice(offset);
+    segment.lyrics = `${before}${pastedLines[0]}`;
+    const continuation = source.segments.splice(segmentIndex + 1);
+    const added = pastedLines.slice(1).map((lyrics) => ({
+      segments: [{ events: [], lyrics }],
+    }));
+    added.at(-1).segments.push(
+      { events: [], lyrics: after },
+      ...structuredClone(continuation)
+    );
+    added.at(-1).segments = LyricModel.normalizeSegments(added.at(-1).segments);
+    section.lines.splice(lineIndex + 1, 0, ...added);
+    if (!added.length) segment.lyrics += after;
+    renderEditor();
+  });
+}
+
+function mergeLyricLineSegments(section, lineIndex, previousIndex) {
+  commitFocusedLyricText();
+  mutateDocument(() => {
+    const line = section.lines[lineIndex];
+    const previous = line.segments[previousIndex];
+    const current = line.segments[previousIndex + 1];
+    if (current.events.length) return;
+    previous.lyrics += current.lyrics;
+    line.segments.splice(previousIndex + 1, 1);
+    renderEditor();
+  });
+}
+
+async function insertLyricEvent(section, sectionPath) {
+  if (!lyricSelectionBelongsTo(sectionPath)) {
+    setStatus("Place the cursor in a lyric line before inserting an event.", "error");
+    return;
+  }
+  const event = await requestEvent();
+  if (!event) return;
+  commitFocusedLyricText();
+  mutateDocument(() => {
+    const lineIndex = state.lyricSelection.linePath.at(-1);
+    const segmentIndex = state.lyricSelection.segmentIndex;
+    const offset = state.lyricSelection.offset;
+    const line = section.lines[lineIndex];
+    const segment = line.segments[segmentIndex];
+    const before = { events: structuredClone(segment.events), lyrics: segment.lyrics.slice(0, offset) };
+    const beforeEvents = offset === 0 ? [] : before.events;
+    before.events = beforeEvents;
+    const after = {
+      events: offset === 0 ? [...segment.events, event] : [event],
+      lyrics: segment.lyrics.slice(offset),
+    };
+    line.segments.splice(segmentIndex, 1, ...(before.lyrics ? [before] : []), after);
+    section.lines[lineIndex].segments = LyricModel.normalizeSegments(line.segments);
+    renderEditor();
+  });
+}
+
+function lyricSelectionBelongsTo(sectionPath) {
+  return state.lyricSelection
+    && state.lyricSelection.linePath.slice(0, -2).every((part, index) =>
+      part === sectionPath[index]
+    );
+}
+
+function insertLyricBox(section, sectionPath) {
+  if (!lyricSelectionBelongsTo(sectionPath)) {
+    setStatus("Place the cursor in a lyric line before adding another lyric box.", "error");
+    return;
+  }
+  commitFocusedLyricText();
+  mutateDocument(() => {
+    const { linePath, segmentIndex, offset } = state.lyricSelection;
+    const lineIndex = linePath.at(-1);
+    const segment = section.lines[lineIndex].segments[segmentIndex];
+    const before = segment.lyrics.slice(0, offset);
+    const after = segment.lyrics.slice(offset);
+    segment.lyrics = before;
+    section.lines[lineIndex].segments.splice(
+      segmentIndex + 1,
+      0,
+      { events: [], lyrics: after || "" }
+    );
+    renderEditor();
+  });
+}
+
+async function editLyricEvent(section, segmentPath, eventIndex) {
+  const segment = getAtPath(segmentPath);
+  const event = await requestEvent(segment.events[eventIndex], true);
+  if (event === null) return;
+  if (event === false) {
+    mutateDocument(() => {
+      segment.events.splice(eventIndex, 1);
+      section.lines.forEach((line) => {
+        line.segments = LyricModel.normalizeSegments(line.segments);
+      });
+      renderEditor();
+    });
+    return;
+  }
+  mutateDocument(() => {
+    segment.events[eventIndex] = event;
+    renderEditor();
+  });
+}
+
+function moveDraggedEvent(section, targetLineIndex, targetSegmentIndex, dragEvent) {
+  let payload;
+  try {
+    payload = JSON.parse(dragEvent.dataTransfer.getData("text/plain"));
+  } catch {
+    return;
+  }
+  mutateDocument(() => {
+    const sourceLine = section.lines[payload.lineIndex];
+    const [event] = sourceLine.segments[payload.segmentIndex].events.splice(payload.eventIndex, 1);
+    if (!event) return;
+    section.lines[targetLineIndex].segments[targetSegmentIndex].events.push(event);
+    section.lines.forEach((line) => {
+      line.segments = LyricModel.normalizeSegments(line.segments);
+    });
+    renderEditor();
+  });
+}
+
+function moveLyricEvent(section, lineIndex, segmentIndex, eventIndex, direction) {
+  const target = segmentIndex + direction;
+  const segments = section.lines[lineIndex].segments;
+  if (target < 0 || target >= segments.length) {
+    setStatus("Event is already at the edge of this lyric line.");
+    return;
+  }
+  mutateDocument(() => {
+    const [event] = segments[segmentIndex].events.splice(eventIndex, 1);
+    segments[target].events.push(event);
+    section.lines[lineIndex].segments = LyricModel.normalizeSegments(segments);
+    renderEditor();
+  });
 }
 
 function defaultArrayItem(array, path) {
@@ -596,6 +1275,7 @@ async function saveDocument() {
       }
     }
     state.dirty = false;
+    resetHistory();
     renderCatalog();
     renderHeader();
     renderRaw();
@@ -642,6 +1322,7 @@ async function newDocument() {
   };
   state.selectedPath = path;
   state.dirty = true;
+  resetHistory();
   renderEditor();
   renderCatalog();
   setStatus(`Creating ${path}. Complete the fields, validate, then save.`, "success");
@@ -745,6 +1426,158 @@ async function checkHealth() {
   }
 }
 
+function openAiAssistant() {
+    if (!getToken()) {
+      setStatus("Enter the editor bearer token before using the AI assistant.", "error");
+      elements.token.focus();
+      return;
+    }
+    setAiStatus("Ready");
+    $("ai-error").hidden = true;
+    $("ai-dialog").showModal();
+}
+
+function setAiStatus(message, level = "") {
+    const status = $("ai-job-status");
+    status.textContent = message;
+    status.className = `ai-job-status ${level}`.trim();
+}
+
+function setAiError(message) {
+    const error = $("ai-error");
+    error.textContent = message;
+    error.hidden = !message;
+}
+
+async function startAiGeneration(event) {
+    event.preventDefault();
+    const source = $("ai-source").value.trim();
+    const context = $("ai-context").value.trim();
+    if (!source || !context) {
+      setAiError("Both performance context and source text are required.");
+      return;
+    }
+    setAiError("");
+    $("ai-generate").disabled = true;
+    $("ai-cancel-job").hidden = false;
+    setAiStatus("Queued");
+    try {
+      const response = await apiJson("/api/ai/jobs", {
+        method: "POST",
+        body: JSON.stringify({ source, context }),
+      });
+      state.aiJobId = response.id;
+      pollAiJob();
+    } catch (error) {
+      $("ai-generate").disabled = false;
+      $("ai-cancel-job").hidden = true;
+      setAiError(error.message);
+      setAiStatus("Failed", "error");
+    }
+}
+
+async function pollAiJob() {
+    clearTimeout(state.aiPollTimer);
+    if (!state.aiJobId) return;
+    try {
+      const job = await apiJson(`/api/ai/jobs/${encodeURIComponent(state.aiJobId)}`);
+      setAiStatus(titleize(job.status), job.status === "failed" ? "error" : "");
+      if (job.status === "review_required") {
+        state.aiDraft = job.draft;
+        state.aiJobId = null;
+        $("ai-generate").disabled = false;
+        $("ai-cancel-job").hidden = true;
+        $("ai-dialog").close();
+        showAiDraft(job.draft);
+        return;
+      }
+      if (job.status === "failed") {
+        setAiError(job.error || "AI generation failed.");
+        $("ai-generate").disabled = false;
+        $("ai-cancel-job").hidden = true;
+        state.aiJobId = null;
+        return;
+      }
+      if (job.status === "cancelled") {
+        setAiError("Generation was cancelled.");
+        $("ai-generate").disabled = false;
+        $("ai-cancel-job").hidden = true;
+        state.aiJobId = null;
+        return;
+      }
+      state.aiPollTimer = setTimeout(pollAiJob, 900);
+    } catch (error) {
+      setAiError(error.message);
+      setAiStatus("Failed", "error");
+      $("ai-generate").disabled = false;
+      $("ai-cancel-job").hidden = true;
+    }
+}
+
+async function cancelAiJob() {
+    if (!state.aiJobId) return;
+    clearTimeout(state.aiPollTimer);
+    await api(`/api/ai/jobs/${encodeURIComponent(state.aiJobId)}`, { method: "DELETE" });
+    state.aiJobId = null;
+    $("ai-generate").disabled = false;
+    $("ai-cancel-job").hidden = true;
+    setAiStatus("Cancelled");
+}
+
+function showAiDraft(draft) {
+    $("ai-review-title").textContent = draft.song?.title || "Generated draft";
+    $("ai-review-yaml").value = draft.yaml;
+    const slug = String(draft.song?.id || "generated-song")
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]+/g, "-");
+    $("ai-draft-path").value = `songs/${slug || "generated-song"}.yaml`;
+    $("ai-review-dialog").showModal();
+}
+
+function openAiDraft(event) {
+    event.preventDefault();
+    const path = $("ai-draft-path").value.trim();
+    const draft = state.aiDraft;
+    if (!path || !draft?.song) {
+      setAiError("A valid new song path is required.");
+      return;
+    }
+    if (state.dirty && !window.confirm("Discard current unsaved changes and open the AI draft?")) return;
+    state.loaded = {
+      kind: "song",
+      path,
+      revision: null,
+      document: { kind: "song", content: structuredClone(draft.song) },
+      yaml: draft.yaml,
+    };
+    state.selectedPath = path;
+    state.activeKind = "song";
+    state.dirty = true;
+    state.aiDraft = null;
+    resetHistory();
+    $("ai-review-dialog").close();
+    renderNav();
+    renderCatalog();
+    renderEditor();
+    setStatus(`Opened AI draft at ${path}. Review and save explicitly.`, "success");
+}
+
+async function loadAiFile(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (file.size > 512 * 1024) {
+      setAiError("Text artifact must be 512 KB or smaller.");
+      return;
+    }
+    try {
+      $("ai-source").value = await file.text();
+      $("ai-file-name").textContent = file.name;
+      setAiError("");
+    } catch (error) {
+      setAiError(`Could not read ${file.name}: ${error.message}`);
+  }
+}
+
 $("save-token").addEventListener("click", () => {
   const token = elements.token.value.trim();
   if (token) sessionStorage.setItem(TOKEN_KEY, token);
@@ -759,11 +1592,26 @@ $("clear-token").addEventListener("click", () => {
   elements.token.value = "";
   setStatus("Token cleared.", "success");
 });
+$("ai-button").addEventListener("click", openAiAssistant);
+$("ai-dialog-form").addEventListener("submit", startAiGeneration);
+$("ai-dialog-close").addEventListener("click", () => {
+  if (!state.aiJobId) $("ai-dialog").close();
+  else setAiError("Cancel the active job before closing.");
+});
+$("ai-cancel-job").addEventListener("click", cancelAiJob);
+$("ai-file").addEventListener("change", loadAiFile);
+$("ai-review-form").addEventListener("submit", openAiDraft);
+$("ai-review-cancel").addEventListener("click", () => {
+  state.aiDraft = null;
+  $("ai-review-dialog").close();
+});
 
 $("refresh-button").addEventListener("click", refreshCatalog);
 $("new-document").addEventListener("click", () => withBusy("Preparing new document…", newDocument));
 elements.search.addEventListener("input", renderCatalog);
 $("save-button").addEventListener("click", saveDocument);
+$("undo-button").addEventListener("click", undoDocument);
+$("redo-button").addEventListener("click", redoDocument);
 $("validate-button").addEventListener("click", validateDocument);
 $("health-button").addEventListener("click", checkHealth);
 $("download-selected").addEventListener("click", () => {
@@ -779,6 +1627,15 @@ $("download-all").addEventListener("click", () => withBusy("Preparing archive…
   setStatus(`Downloaded ${paths.length} documents`, "success");
 }));
 $("clear-status").addEventListener("click", () => setStatus("Ready"));
+document.addEventListener("keydown", (event) => {
+  const tag = document.activeElement?.tagName;
+  const inTextField = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+  if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === "z" && !inTextField) {
+    event.preventDefault();
+    if (event.shiftKey) redoDocument();
+    else undoDocument();
+  }
+});
 document.querySelectorAll(".tab").forEach((tab) =>
   tab.addEventListener("click", () => switchView(tab.dataset.view))
 );

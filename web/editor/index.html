@@ -64,6 +64,9 @@
               <p id="document-meta" class="document-meta"></p>
             </div>
             <div class="editor-actions">
+              <button id="ai-button" class="button subtle" type="button">AI assistant</button>
+              <button id="undo-button" class="button subtle" type="button" disabled>Undo</button>
+              <button id="redo-button" class="button subtle" type="button" disabled>Redo</button>
               <button id="validate-button" class="button subtle" type="button">Validate</button>
               <button id="download-selected" class="button subtle" type="button">Download</button>
               <button id="save-button" class="button primary" type="button">Save</button>
@@ -104,6 +107,70 @@
         </div>
       </form>
     </dialog>
+    <dialog id="event-dialog">
+      <form id="event-dialog-form" method="dialog">
+        <h2>Lyric event</h2>
+        <label for="event-type">Event type</label>
+        <select id="event-type">
+          <option value="chord">Chord</option>
+          <option value="sample">Sample</option>
+          <option value="midi_patch">MIDI patch</option>
+          <option value="effect">Effect</option>
+          <option value="cue">Cue</option>
+        </select>
+        <div id="event-fields"></div>
+        <div class="dialog-actions">
+          <button id="event-dialog-delete" class="button ghost" type="button" hidden>Delete</button>
+          <button id="event-dialog-cancel" class="button ghost" type="button">Cancel</button>
+          <button class="button primary" type="submit">Apply</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="ai-dialog" class="wide-dialog">
+      <form id="ai-dialog-form" method="dialog">
+        <div class="ai-dialog-heading">
+          <div>
+            <p class="eyebrow">AI DRAFT ASSISTANT</p>
+            <h2>Transcribe a song artifact</h2>
+          </div>
+          <span id="ai-job-status" class="ai-job-status">Ready</span>
+        </div>
+        <label for="ai-context">Performance context</label>
+        <textarea id="ai-context" rows="3" placeholder="Rhythm guitar, Em capo 2, lead sheet"></textarea>
+        <label for="ai-source">Lyrics, tab, chord sheet, or notes</label>
+        <textarea id="ai-source" rows="12" placeholder="Paste UTF-8 text here"></textarea>
+        <div class="ai-file-row">
+          <label class="button subtle" for="ai-file">Upload text file</label>
+          <input id="ai-file" type="file" accept=".txt,.md,.tab,.yaml,.yml,text/plain">
+          <span id="ai-file-name" class="document-meta">No file selected</span>
+        </div>
+        <p id="ai-error" class="ai-error" role="alert" hidden></p>
+        <div class="dialog-actions">
+          <button id="ai-cancel-job" class="button ghost" type="button" hidden>Cancel job</button>
+          <button id="ai-dialog-close" class="button ghost" type="button">Close</button>
+          <button id="ai-generate" class="button primary" type="submit">Generate draft</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="ai-review-dialog" class="wide-dialog">
+      <form id="ai-review-form" method="dialog">
+        <div class="ai-dialog-heading">
+          <div>
+            <p class="eyebrow">REVIEW REQUIRED</p>
+            <h2 id="ai-review-title">Generated draft</h2>
+          </div>
+        </div>
+        <p class="helper-text">Nothing has been saved. Open the draft in the editor, make corrections, validate, then save explicitly.</p>
+        <label for="ai-draft-path">New song path</label>
+        <input id="ai-draft-path" type="text" value="songs/generated-song.yaml">
+        <textarea id="ai-review-yaml" class="raw-json ai-review-yaml" readonly spellcheck="false"></textarea>
+        <div class="dialog-actions">
+          <button id="ai-review-cancel" class="button ghost" type="button">Discard</button>
+          <button class="button primary" type="submit">Open as draft</button>
+        </div>
+      </form>
+    </dialog>
+    <script src="lyric-model.js" defer></script>
     <script src="app.js" defer></script>
   </body>
 </html>

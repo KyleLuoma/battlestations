@@ -21,6 +21,10 @@ use subtle::ConstantTimeEq;
 use tokio::net::TcpListener;
 use zip::{ZipWriter, write::SimpleFileOptions};
 
+#[path = "../ai.rs"]
+mod ai;
+#[path = "../ai_jobs.rs"]
+mod ai_jobs;
 #[path = "../config.rs"]
 mod config;
 #[path = "../config_repository.rs"]
@@ -44,6 +48,7 @@ struct WebAssets;
 struct AppState {
     repository: Arc<ConfigRepository>,
     token: Arc<str>,
+    ai_jobs: Option<ai_jobs::AiJobManager>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -61,6 +66,17 @@ struct ValidateRequest {
 #[derive(Debug, Deserialize)]
 struct DownloadRequest {
     paths: Vec<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct AiStartRequest {
+    source: String,
+    context: String,
+}
+
+#[derive(Debug, Serialize)]
+struct AiStartResponse {
+    id: String,
 }
 
 #[derive(Debug, Serialize)]
@@ -100,12 +116,15 @@ async fn main() -> Result<()> {
     let state = AppState {
         repository: Arc::new(repository),
         token: token.into(),
+        ai_jobs: options.ai_config.map(ai_jobs::AiJobManager::new),
     };
     let api = Router::new()
         .route("/catalog", get(catalog))
         .route("/documents/{*path}", get(load_document).put(save_document))
         .route("/validate", post(validate_document))
         .route("/downloads", post(download_documents))
+        .route("/ai/jobs", post(start_ai_job))
+        .route("/ai/jobs/{id}", get(get_ai_job).delete(cancel_ai_job))
         .fallback(api_not_found)
         .layer(middleware::from_fn_with_state(state.clone(), require_auth))
         .layer(DefaultBodyLimit::max(2 * 1024 * 1024));
@@ -130,6 +149,7 @@ struct Options {
     config_root: PathBuf,
     bind: SocketAddr,
     token_file: Option<PathBuf>,
+    ai_config: Option<PathBuf>,
 }
 
 impl Options {
@@ -138,6 +158,7 @@ impl Options {
         let mut config_root = PathBuf::from("config");
         let mut bind = "127.0.0.1:8095".parse()?;
         let mut token_file = None;
+        let mut ai_config = None;
         while let Some(argument) = args.next() {
             match argument.to_str() {
                 Some("--config-root") => {
@@ -154,9 +175,12 @@ impl Options {
                 Some("--token-file") => {
                     token_file = Some(args.next().context("missing --token-file value")?.into())
                 }
+                Some("--ai-config") => {
+                    ai_config = Some(args.next().context("missing --ai-config value")?.into())
+                }
                 Some("--help") | Some("-h") => {
                     println!(
-                        "Usage: battlestations-editor [--config-root DIR] [--bind IP:PORT] [--token-file FILE]"
+                        "Usage: battlestations-editor [--config-root DIR] [--bind IP:PORT] [--token-file FILE] [--ai-config FILE]"
                     );
                     std::process::exit(0);
                 }
@@ -167,6 +191,7 @@ impl Options {
             config_root,
             bind,
             token_file,
+            ai_config,
         })
     }
 }
@@ -308,6 +333,44 @@ async fn download_documents(
     Ok(response)
 }
 
+async fn start_ai_job(
+    State(state): State<AppState>,
+    Json(request): Json<AiStartRequest>,
+) -> Result<(StatusCode, Json<AiStartResponse>), ApiError> {
+    let manager = state
+        .ai_jobs
+        .as_ref()
+        .ok_or_else(|| ApiError::ServiceUnavailable("AI assistant is not configured".into()))?;
+    let id = manager.start(request.source, request.context)?;
+    Ok((StatusCode::ACCEPTED, Json(AiStartResponse { id })))
+}
+
+async fn get_ai_job(
+    State(state): State<AppState>,
+    AxumPath(id): AxumPath<String>,
+) -> Result<Json<ai_jobs::AiJobView>, ApiError> {
+    let manager = state
+        .ai_jobs
+        .as_ref()
+        .ok_or_else(|| ApiError::ServiceUnavailable("AI assistant is not configured".into()))?;
+    manager
+        .get(&id)
+        .map(Json)
+        .ok_or_else(|| ApiError::NotFound(anyhow::anyhow!("AI job {id:?} not found")))
+}
+
+async fn cancel_ai_job(
+    State(state): State<AppState>,
+    AxumPath(id): AxumPath<String>,
+) -> Result<StatusCode, ApiError> {
+    let manager = state
+        .ai_jobs
+        .as_ref()
+        .ok_or_else(|| ApiError::ServiceUnavailable("AI assistant is not configured".into()))?;
+    manager.cancel(&id);
+    Ok(StatusCode::NO_CONTENT)
+}
+
 fn set_disposition(response: &mut Response, filename: &str) -> Result<(), ApiError> {
     let filename = filename.replace(['"', '\r', '\n'], "_");
     response.headers_mut().insert(
@@ -362,6 +425,8 @@ enum ApiError {
     Internal(anyhow::Error),
     BadRequest(anyhow::Error),
     Conflict(anyhow::Error),
+    NotFound(anyhow::Error),
+    ServiceUnavailable(String),
 }
 
 impl From<anyhow::Error> for ApiError {
@@ -391,6 +456,8 @@ impl IntoResponse for ApiError {
             }
             Self::BadRequest(error) => (StatusCode::BAD_REQUEST, format!("{error:#}")),
             Self::Conflict(error) => (StatusCode::CONFLICT, format!("{error:#}")),
+            Self::NotFound(error) => (StatusCode::NOT_FOUND, format!("{error:#}")),
+            Self::ServiceUnavailable(error) => (StatusCode::SERVICE_UNAVAILABLE, error),
         };
         api_error(status, &error)
     }
@@ -414,6 +481,7 @@ mod tests {
     fn embedded_assets_are_available() {
         assert!(WebAssets::get("index.html").is_some());
         assert!(WebAssets::get("app.js").is_some());
+        assert!(WebAssets::get("lyric-model.js").is_some());
         assert!(WebAssets::get("styles.css").is_some());
     }
 }

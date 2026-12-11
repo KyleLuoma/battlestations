@@ -12,6 +12,9 @@ The frontend expects same-origin endpoints:
 - `POST /api/validate`
 - `POST /api/downloads`
 - `GET /api/health`
+- `POST /api/ai/jobs`
+- `GET /api/ai/jobs/{id}`
+- `DELETE /api/ai/jobs/{id}`
 
 Every request includes `Authorization: Bearer <token>` when a token has been
 entered. The token is stored only in `sessionStorage`; it is never placed in
@@ -41,7 +44,34 @@ local storage, URLs, or request bodies.
 - Creation and map-key additions use native HTML dialogs rather than browser
   prompt dialogs.
 
+## AI draft assistant
+
+The AI assistant accepts pasted UTF-8 text or a text file plus performance
+context. The browser posts `/api/ai/jobs`, polls job status, and displays a
+review-only YAML draft. Opening a draft creates an unsaved in-memory song with
+no revision; it is only persisted after the normal validation and Save action.
+
+The server requires `--ai-config` to point to an OpenAI-compatible YAML/JSON
+configuration containing `base_url`, `api_key`, and `model`. The credential
+file and API key are never returned by the catalog or browser API.
+
 JSON is edited recursively with type-preserving primitive controls, object
 cards, and reorderable arrays. Raw JSON is a read-only view of the tagged
 document. The TUI preview is derived from `lyric_cues` sections and is
 display-only.
+
+## WYSIWYG lyric cues
+
+Song sections with `type: lyric_cues` render as an inline lyric canvas instead
+of raw nested JSON:
+
+- Event chips are atomic, editable, draggable, and keyboard-movable.
+- Place the cursor in lyric text and choose **+ Event** to insert at that
+  position.
+- Enter splits a lyric line at the caret.
+- Multiline paste creates lyric lines while preserving trailing text.
+- Event types are chord, sample, MIDI patch, effect, and cue.
+- Undo and redo cover event and lyric-canvas mutations.
+
+`lyric-model.js` provides the deterministic segment/anchor conversion helpers.
+UTF-16 caret offsets are editor-only and are never persisted to YAML.
