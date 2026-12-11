@@ -637,9 +637,65 @@ function renderValue(value, path) {
   return renderPrimitive(value, path);
 }
 
+function sectionArrangement(path) {
+  const arrangementMarker = path.indexOf("arrangements");
+  if (arrangementMarker < 0) return null;
+  const arrangementIndex = path[arrangementMarker + 1];
+  return state.loaded?.document?.content?.arrangements?.[arrangementIndex] || null;
+}
+
+function instrumentSwatch(color) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 12 12");
+  svg.setAttribute("aria-hidden", "true");
+  svg.classList.add("instrument-swatch");
+  const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+  circle.setAttribute("cx", "6");
+  circle.setAttribute("cy", "6");
+  circle.setAttribute("r", "5");
+  circle.setAttribute("fill", /^#[0-9a-f]{6}$/i.test(color || "") ? color : "#8fa1a9");
+  circle.setAttribute("stroke", "#d7e0e3");
+  svg.append(circle);
+  return svg;
+}
+
+function renderInstrumentToggles(section, path) {
+  const container = el("div", "instrument-toggles");
+  container.setAttribute("aria-label", "Active instruments");
+  const arrangement = sectionArrangement(path);
+  const instruments = arrangement?.instruments || [];
+  if (!instruments.length) {
+    container.append(el("span", "instrument-empty", "No instruments"));
+    return container;
+  }
+  section.instruments ||= [];
+  instruments.forEach((instrument) => {
+    const active = section.instruments.includes(instrument.id);
+    const button = el("button", `instrument-toggle${active ? " active" : ""}`);
+    button.type = "button";
+    button.title = `${active ? "Remove" : "Assign"} ${instrument.name || instrument.id}`;
+    button.setAttribute("aria-pressed", String(active));
+    button.append(
+      instrumentSwatch(instrument.color),
+      document.createTextNode(instrument.name || instrument.id)
+    );
+    button.addEventListener("click", () => mutateDocument(() => {
+      const position = section.instruments.indexOf(instrument.id);
+      if (position >= 0) section.instruments.splice(position, 1);
+      else section.instruments.push(instrument.id);
+      renderEditor();
+    }));
+    container.append(button);
+  });
+  return container;
+}
+
 function renderObject(value, path) {
   if (value?.type === "lyric_cues" && Array.isArray(value.lines)) {
     return renderLyricCueSection(value, path);
+  }
+  if (value?.type && path.at(-2) === "sections") {
+    return renderPlainSection(value, path);
   }
   return renderObjectFields(value, path, new Set());
 }
@@ -755,6 +811,8 @@ function renderLyricCueSection(section, path) {
   title.addEventListener("change", () => {
     commitFocusedLyricText();
   });
+  const titleGroup = el("div", "section-title-group");
+  titleGroup.append(title, renderInstrumentToggles(section, path));
   const toolbar = el("div", "lyric-toolbar");
   const addEvent = el("button", "mini-button primary", "+ Event");
   addEvent.type = "button";
@@ -773,12 +831,61 @@ function renderLyricCueSection(section, path) {
     renderEditor();
   }));
   toolbar.append(addEvent, addLyrics, addLine);
-  header.append(title, toolbar);
+  header.append(titleGroup, toolbar);
   card.append(header);
   section.lines.forEach((line, lineIndex) => {
     card.append(renderLyricLine(line, [...path, "lines", lineIndex], section, lineIndex));
   });
   if (!section.lines.length) card.append(el("p", "preview-empty", "Add a lyric line to begin."));
+  return card;
+}
+
+function renderPlainSection(section, path) {
+  const card = el("section", "object-card plain-section");
+  const header = el("div", "lyric-section-header");
+  const titleGroup = el("div", "section-title-group");
+  const title = el("input", "lyric-section-title");
+  title.value = section.title || "";
+  title.placeholder = "Section title";
+  title.setAttribute("aria-label", "Section title");
+  title.addEventListener("focus", () => {
+    state.lyricTextSnapshot = snapshotDocument();
+  });
+  title.addEventListener("input", () => {
+    section.title = title.value;
+    markDirty();
+  });
+  title.addEventListener("change", commitFocusedLyricText);
+  titleGroup.append(title, renderInstrumentToggles(section, path));
+  header.append(titleGroup);
+  card.append(header);
+
+  const content = section.content ||= [];
+  content.forEach((line, index) => {
+    const row = el("div", "plain-section-line");
+    const input = el("input", "field-input");
+    input.value = String(line);
+    input.setAttribute("aria-label", `Section line ${index + 1}`);
+    input.addEventListener("input", () => {
+      section.content[index] = input.value;
+      markDirty();
+    });
+    const remove = el("button", "mini-button danger", "×");
+    remove.type = "button";
+    remove.addEventListener("click", () => mutateDocument(() => {
+      section.content.splice(index, 1);
+      renderEditor();
+    }));
+    row.append(input, remove);
+    card.append(row);
+  });
+  const add = el("button", "mini-button", "+ Line");
+  add.type = "button";
+  add.addEventListener("click", () => mutateDocument(() => {
+    section.content.push("");
+    renderEditor();
+  }));
+  card.append(add);
   return card;
 }
 

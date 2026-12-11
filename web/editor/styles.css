@@ -404,7 +404,32 @@ dialog label { color: var(--muted); font-size: .8rem; }
 .mini-button.primary { color: #031012; border-color: var(--cyan); background: var(--cyan); }
 .lyric-section { border-left-color: var(--cyan); }
 .lyric-section-header { display: flex; align-items: center; gap: .7rem; margin-bottom: .85rem; }
-.lyric-section-title { flex: 1; color: var(--yellow); font-weight: 700; }
+.section-title-group { display: flex; flex: 1; min-width: 0; flex-wrap: wrap; gap: .55rem; align-items: center; }
+.lyric-section-title { flex: 1 1 15rem; color: var(--yellow); font-weight: 700; }
+.instrument-toggles { display: flex; flex-wrap: wrap; gap: .35rem; }
+.instrument-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  padding: .32rem .48rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  background: var(--panel-2);
+  color: var(--muted);
+  font: inherit;
+  font-size: .68rem;
+  cursor: pointer;
+}
+.instrument-toggle.active {
+  border-color: var(--cyan);
+  background: var(--cyan-soft);
+  color: var(--text);
+}
+.instrument-toggle:not(.active) .instrument-swatch { opacity: .35; }
+.instrument-swatch { width: .75rem; height: .75rem; flex: 0 0 auto; }
+.instrument-empty { color: var(--muted); font-size: .65rem; }
+.plain-section { border-left-color: var(--cyan); }
+.plain-section-line { display: flex; gap: .4rem; margin-bottom: .5rem; }
 .lyric-toolbar { display: flex; gap: .4rem; }
 .lyric-line {
   display: grid;
