@@ -221,6 +221,35 @@ impl Session {
         &entry.song.arrangements[entry.arrangement]
     }
 
+    pub fn reload_set(
+        &mut self,
+        set: Set,
+        song_id: Option<&str>,
+        arrangement_id: &str,
+        page_id: &str,
+    ) {
+        let next_song = song_id
+            .and_then(|id| {
+                set.entries.iter().position(|entry| {
+                    entry.song.id == id
+                        && entry.song.arrangements[entry.arrangement].id == arrangement_id
+                })
+            })
+            .unwrap_or(0);
+        self.set = set;
+        self.song = next_song.min(self.set.entries.len().saturating_sub(1));
+        self.page = self
+            .arrangement()
+            .pages
+            .iter()
+            .position(|page| page.id == page_id)
+            .unwrap_or(0);
+        self.display_page_offset = 0;
+        self.settings_open = false;
+        self.patch_selection.close();
+        self.midi_error = None;
+    }
+
     pub fn page(&self) -> &Page {
         &self.arrangement().pages[self.page]
     }
@@ -297,5 +326,53 @@ mod tests {
         assert_eq!((session.song, session.page), (1, 1));
         session.apply(Command::PreviousSong);
         assert_eq!((session.song, session.page), (0, 0));
+    }
+
+    #[test]
+    fn reload_preserves_song_arrangement_and_page_when_ids_remain() {
+        let set = load_set(Path::new(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/examples/set.yaml"
+        )))
+        .unwrap();
+        let mut session = Session::new(set);
+        session.song = 1;
+        session.page = 1;
+        let song_id = session.set.entries[1].song.id.clone();
+        let arrangement_id = session.arrangement().id.clone();
+        let page_id = session.page().id.clone();
+        let replacement = load_set(Path::new(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/examples/set.yaml"
+        )))
+        .unwrap();
+
+        session.reload_set(replacement, Some(&song_id), &arrangement_id, &page_id);
+
+        assert_eq!(session.set.entries[session.song].song.id, song_id);
+        assert_eq!(session.arrangement().id, arrangement_id);
+        assert_eq!(session.page().id, page_id);
+    }
+
+    #[test]
+    fn reload_clamps_removed_song_and_page_safely() {
+        let set = load_set(Path::new(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/examples/set.yaml"
+        )))
+        .unwrap();
+        let mut session = Session::new(set);
+        session.song = 3;
+        session.page = 10;
+        let replacement = load_set(Path::new(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/examples/set.yaml"
+        )))
+        .unwrap();
+
+        session.reload_set(replacement, Some("removed"), "removed", "removed");
+
+        assert_eq!(session.song, 0);
+        assert_eq!(session.page, 0);
     }
 }

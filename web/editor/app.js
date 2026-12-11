@@ -234,7 +234,7 @@ async function apiJson(path, options) {
 
 function setBusy(busy) {
   state.busy = busy;
-  ["save-button", "validate-button", "download-selected", "download-all", "refresh-button", "new-document", "ai-button"].forEach((id) => {
+  ["save-button", "validate-button", "download-selected", "download-all", "refresh-button", "new-document", "ai-button", "backup-button"].forEach((id) => {
     $(id).disabled = busy;
   });
   if (!busy) elements.editor.setAttribute("aria-busy", "false");
@@ -1279,8 +1279,72 @@ async function saveDocument() {
     renderCatalog();
     renderHeader();
     renderRaw();
-    setStatus(`Saved ${state.selectedPath}`, "success");
+    if (saved?.runtime?.reloaded) {
+      setStatus(`Saved ${state.selectedPath} and reloaded the TUI`, "success");
+    } else if (saved?.runtime?.available) {
+      setStatus(`Saved, but TUI reload failed: ${saved.runtime.message}`, "error");
+    } else {
+      setStatus(`Saved ${state.selectedPath}; restart the TUI to apply changes.`, "success");
+    }
   });
+}
+
+async function openBackups() {
+  if (!state.loaded) return;
+  const list = $("backup-list");
+  const error = $("backup-error");
+  list.replaceChildren();
+  error.hidden = true;
+  $("backup-dialog").showModal();
+  try {
+    const backups = await apiJson(`/api/backups/${encodeURIComponent(state.selectedPath)}`);
+    if (!backups.length) {
+      list.append(el("p", "helper-text", "No backups are available for this document."));
+      return;
+    }
+    backups.forEach((backup) => {
+      const row = el("div", "backup-row");
+      const details = el("div", "backup-details");
+      details.append(
+        el("strong", "", new Date(backup.modified).toLocaleString()),
+        el("span", "document-meta", `${backup.bytes} bytes · ${backup.path}`)
+      );
+      const restore = el("button", "button subtle", "Restore");
+      restore.type = "button";
+      restore.addEventListener("click", () => restoreBackup(backup.path));
+      row.append(details, restore);
+      list.append(row);
+    });
+  } catch (backupError) {
+    error.textContent = backupError.message;
+    error.hidden = false;
+  }
+}
+
+async function restoreBackup(backupPath) {
+  if (!window.confirm("Restore this backup? The current document will itself be backed up first.")) return;
+  try {
+    const restored = await apiJson("/api/restore", {
+      method: "POST",
+      body: JSON.stringify({
+        path: state.selectedPath,
+        backup_path: backupPath,
+        expected_revision: state.loaded.revision,
+      }),
+    });
+    state.loaded.revision = restored.revision;
+    $("backup-dialog").close();
+    await loadDocument(state.selectedPath);
+    setStatus(
+      restored.runtime?.reloaded
+        ? "Backup restored and TUI reloaded"
+        : "Backup restored; restart the TUI if live reload is unavailable",
+      "success"
+    );
+  } catch (error) {
+    $("backup-error").textContent = error.message;
+    $("backup-error").hidden = false;
+  }
 }
 
 async function validateDocument() {
@@ -1419,6 +1483,13 @@ async function checkHealth() {
     const health = await apiJson("/api/health");
     indicator.className = "health-indicator ok";
     indicator.textContent = health?.status || "API online";
+    if (getToken()) {
+      const runtime = await apiJson("/api/runtime/status");
+      const runtimeIndicator = $("runtime-indicator");
+      runtimeIndicator.className = `health-indicator ${runtime.available ? "ok" : "bad"}`;
+      runtimeIndicator.textContent = runtime.available ? "TUI live" : "TUI offline";
+      runtimeIndicator.title = runtime.message;
+    }
   } catch (error) {
     indicator.className = "health-indicator bad";
     indicator.textContent = "API unavailable";
@@ -1593,6 +1664,8 @@ $("clear-token").addEventListener("click", () => {
   setStatus("Token cleared.", "success");
 });
 $("ai-button").addEventListener("click", openAiAssistant);
+$("backup-button").addEventListener("click", openBackups);
+$("backup-dialog-close").addEventListener("click", () => $("backup-dialog").close());
 $("ai-dialog-form").addEventListener("submit", startAiGeneration);
 $("ai-dialog-close").addEventListener("click", () => {
   if (!state.aiJobId) $("ai-dialog").close();

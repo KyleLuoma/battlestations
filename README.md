@@ -18,7 +18,7 @@ cd battlestations
 # Build release binary
 cargo build --release
 
-# Run with example songs (uses config/ directory)
+# Run with the live configuration directory
 ./target/release/battlestations config/sets/set.yaml
 ```
 

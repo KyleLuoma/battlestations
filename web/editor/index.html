@@ -15,6 +15,7 @@
       </div>
       <div class="header-tools">
         <span id="health-indicator" class="health-indicator" aria-live="polite">API unchecked</span>
+        <span id="runtime-indicator" class="health-indicator" aria-live="polite">TUI unchecked</span>
         <button id="health-button" class="button subtle" type="button">Check API</button>
       </div>
     </header>
@@ -68,6 +69,7 @@
               <button id="undo-button" class="button subtle" type="button" disabled>Undo</button>
               <button id="redo-button" class="button subtle" type="button" disabled>Redo</button>
               <button id="validate-button" class="button subtle" type="button">Validate</button>
+              <button id="backup-button" class="button subtle" type="button">Backups</button>
               <button id="download-selected" class="button subtle" type="button">Download</button>
               <button id="save-button" class="button primary" type="button">Save</button>
             </div>
@@ -123,6 +125,21 @@
           <button id="event-dialog-delete" class="button ghost" type="button" hidden>Delete</button>
           <button id="event-dialog-cancel" class="button ghost" type="button">Cancel</button>
           <button class="button primary" type="submit">Apply</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="backup-dialog">
+      <form method="dialog">
+        <div class="ai-dialog-heading">
+          <div>
+            <p class="eyebrow">RECOVERY</p>
+            <h2>Configuration backups</h2>
+          </div>
+        </div>
+        <div id="backup-list" class="backup-list"></div>
+        <p id="backup-error" class="ai-error" hidden></p>
+        <div class="dialog-actions">
+          <button id="backup-dialog-close" class="button ghost" type="button">Close</button>
         </div>
       </form>
     </dialog>

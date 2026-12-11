@@ -12,6 +12,8 @@ mod midi_logger;
 mod midi_service;
 #[allow(dead_code)] // some helper APIs are only used by the rp360x_test bin
 mod rp360x;
+#[cfg(unix)]
+mod runtime_control;
 mod session;
 mod settings;
 mod theme;
@@ -36,6 +38,10 @@ use crate::{
     session::{Command, SelectedPatch, Session},
     settings::Settings,
 };
+
+fn default_set_path() -> PathBuf {
+    "config/sets/set.yaml".into()
+}
 
 static DEBUG_LOG: Lazy<Mutex<Option<std::fs::File>>> = Lazy::new(|| Mutex::new(None));
 
@@ -81,7 +87,7 @@ fn main() -> Result<()> {
     let path = args
         .next()
         .map(PathBuf::from)
-        .unwrap_or_else(|| "examples/set.yaml".into());
+        .unwrap_or_else(default_set_path);
     if args.next().is_some() {
         bail!("usage: battlestations [set.yaml]");
     }
@@ -363,6 +369,19 @@ fn apply_selected_patch(session: &mut Session, device_service: &MidiDeviceServic
 }
 
 fn run(mut session: Session, set_path: PathBuf, settings_path: PathBuf) -> Result<()> {
+    #[cfg(unix)]
+    let runtime_control =
+        match runtime_control::RuntimeControlListener::bind(runtime_control::default_socket_path())
+        {
+            Ok(control) => {
+                debug_log("[OK] Runtime control socket ready");
+                Some(control)
+            }
+            Err(error) => {
+                debug_log(&format!("[WARN] Runtime control unavailable: {error:#}"));
+                None
+            }
+        };
     enable_raw_mode().context("enabling raw terminal mode")?;
     if let Err(error) = execute!(io::stdout(), EnterAlternateScreen) {
         disable_raw_mode().context("restoring terminal after alternate-screen failure")?;
@@ -402,6 +421,96 @@ fn run(mut session: Session, set_path: PathBuf, settings_path: PathBuf) -> Resul
         }
 
         loop {
+            #[cfg(unix)]
+            if let Some(control) = &runtime_control {
+                match control.accept() {
+                    Ok(Some(stream)) => {
+                        let response = match runtime_control::receive(&stream) {
+                            Ok(runtime_control::ControlRequest::Status) => {
+                                runtime_control::ControlResponse {
+                                    ok: true,
+                                    message: "TUI is running".into(),
+                                    song: Some(session.song),
+                                    page: Some(session.page),
+                                }
+                            }
+                            Ok(runtime_control::ControlRequest::Reload {
+                                set_path: expected_set,
+                            }) => {
+                                let expected_set = PathBuf::from(expected_set);
+                                let active_set =
+                                    set_path.canonicalize().unwrap_or_else(|_| set_path.clone());
+                                let expected_set = expected_set
+                                    .canonicalize()
+                                    .unwrap_or_else(|_| expected_set.clone());
+                                if active_set != expected_set {
+                                    runtime_control::ControlResponse {
+                                        ok: false,
+                                        message: format!(
+                                            "TUI is using {}; restart it with {}",
+                                            active_set.display(),
+                                            expected_set.display()
+                                        ),
+                                        song: Some(session.song),
+                                        page: Some(session.page),
+                                    }
+                                } else {
+                                    match config::load_set(&set_path) {
+                                        Ok(set) => {
+                                            let song_id = session
+                                                .set
+                                                .entries
+                                                .get(session.song)
+                                                .map(|entry| entry.song.id.clone());
+                                            let arrangement_id = session.arrangement().id.clone();
+                                            let page_id = session.page().id.clone();
+                                            session.reload_set(
+                                                set,
+                                                song_id.as_deref(),
+                                                &arrangement_id,
+                                                &page_id,
+                                            );
+                                            handle_program_change_for_song(
+                                                &mut session,
+                                                &device_service,
+                                            );
+                                            handle_effects_for_song(&mut session, true);
+                                            redraw = true;
+                                            runtime_control::ControlResponse {
+                                                ok: true,
+                                                message: "configuration reloaded".into(),
+                                                song: Some(session.song),
+                                                page: Some(session.page),
+                                            }
+                                        }
+                                        Err(error) => runtime_control::ControlResponse {
+                                            ok: false,
+                                            message: format!("{error:#}"),
+                                            song: Some(session.song),
+                                            page: Some(session.page),
+                                        },
+                                    }
+                                }
+                            }
+                            Err(error) => runtime_control::ControlResponse {
+                                ok: false,
+                                message: format!("{error:#}"),
+                                song: Some(session.song),
+                                page: Some(session.page),
+                            },
+                        };
+                        if let Err(error) = runtime_control::respond(stream, &response) {
+                            debug_log(&format!(
+                                "[WARN] Runtime control response failed: {error:#}"
+                            ));
+                        }
+                    }
+                    Ok(None) => {}
+                    Err(error) => {
+                        debug_log(&format!("[WARN] Runtime control accept failed: {error:#}"))
+                    }
+                }
+            }
             if let Some(generation) = &mut generation
                 && generation.update()
             {
@@ -653,6 +762,11 @@ fn run(mut session: Session, set_path: PathBuf, settings_path: PathBuf) -> Resul
 mod patch_routing_tests {
     use super::*;
     use std::path::Path;
+
+    #[test]
+    fn defaults_to_live_config_set() {
+        assert_eq!(default_set_path(), PathBuf::from("config/sets/set.yaml"));
+    }
 
     fn example_session() -> Session {
         let set = config::load_set(Path::new(concat!(

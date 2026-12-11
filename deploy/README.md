@@ -23,6 +23,28 @@ The systemd unit expects the OpenAI-compatible model configuration at
 runs but the AI assistant reports that it is not configured. Keep this model
 file outside the public config tree and document download catalog.
 
+When the TUI is running, both processes use
+`/home/mind/.config/battlestations/runtime.sock` for same-user control. A
+successful editor save is applied live and the browser reports the result. If
+the socket is unavailable, the save still succeeds and the browser reports
+that the TUI must be restarted.
+
+Backups are listed and restored from the editor's **Backups** dialog. Restore
+uses the same validation, revision, and TUI reload path as a normal save.
+
+An existing TUI process launched with an old `examples/set.yaml` command will
+not be reloaded from the editor. The TUI now defaults to the canonical set, so
+restart it once without an argument (or explicitly with
+`config/sets/set.yaml`) before using live reload:
+
+```bash
+cd /home/mind
+./target/release/battlestations config/sets/set.yaml
+```
+
+The control protocol includes the expected active set path and rejects a
+reload rather than updating the wrong tree.
+
 ## Updating an Existing Unit
 
 From the development machine, run `./deploy.sh` first so that
