@@ -33,6 +33,9 @@ mod config_repository;
 mod domain;
 #[path = "../midi_domain.rs"]
 mod midi_domain;
+#[cfg(unix)]
+#[path = "../runtime_control.rs"]
+mod runtime_control;
 #[path = "../settings.rs"]
 mod settings;
 #[path = "../theme.rs"]
@@ -49,12 +52,30 @@ struct AppState {
     repository: Arc<ConfigRepository>,
     token: Arc<str>,
     ai_jobs: Option<ai_jobs::AiJobManager>,
+    #[cfg(unix)]
+    tui_control: PathBuf,
 }
 
 #[derive(Debug, Deserialize)]
 struct SaveRequest {
     expected_revision: Option<String>,
     document: ConfigDocument,
+}
+
+#[derive(Debug, Serialize)]
+struct SaveResponse {
+    #[serde(flatten)]
+    saved: config_repository::SavedDocument,
+    runtime: RuntimeReloadResponse,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct RuntimeReloadResponse {
+    available: bool,
+    reloaded: bool,
+    message: String,
+    song: Option<usize>,
+    page: Option<usize>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -66,6 +87,13 @@ struct ValidateRequest {
 #[derive(Debug, Deserialize)]
 struct DownloadRequest {
     paths: Vec<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct RestoreRequest {
+    path: String,
+    backup_path: String,
+    expected_revision: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -117,12 +145,17 @@ async fn main() -> Result<()> {
         repository: Arc::new(repository),
         token: token.into(),
         ai_jobs: options.ai_config.map(ai_jobs::AiJobManager::new),
+        #[cfg(unix)]
+        tui_control: options.tui_control,
     };
     let api = Router::new()
         .route("/catalog", get(catalog))
         .route("/documents/{*path}", get(load_document).put(save_document))
         .route("/validate", post(validate_document))
         .route("/downloads", post(download_documents))
+        .route("/runtime/status", get(runtime_status))
+        .route("/backups/{*path}", get(list_backups))
+        .route("/restore", post(restore_backup))
         .route("/ai/jobs", post(start_ai_job))
         .route("/ai/jobs/{id}", get(get_ai_job).delete(cancel_ai_job))
         .fallback(api_not_found)
@@ -150,6 +183,8 @@ struct Options {
     bind: SocketAddr,
     token_file: Option<PathBuf>,
     ai_config: Option<PathBuf>,
+    #[cfg(unix)]
+    tui_control: PathBuf,
 }
 
 impl Options {
@@ -159,6 +194,8 @@ impl Options {
         let mut bind = "127.0.0.1:8095".parse()?;
         let mut token_file = None;
         let mut ai_config = None;
+        #[cfg(unix)]
+        let mut tui_control = runtime_control::default_socket_path();
         while let Some(argument) = args.next() {
             match argument.to_str() {
                 Some("--config-root") => {
@@ -178,9 +215,13 @@ impl Options {
                 Some("--ai-config") => {
                     ai_config = Some(args.next().context("missing --ai-config value")?.into())
                 }
+                #[cfg(unix)]
+                Some("--tui-control") => {
+                    tui_control = args.next().context("missing --tui-control value")?.into()
+                }
                 Some("--help") | Some("-h") => {
                     println!(
-                        "Usage: battlestations-editor [--config-root DIR] [--bind IP:PORT] [--token-file FILE] [--ai-config FILE]"
+                        "Usage: battlestations-editor [--config-root DIR] [--bind IP:PORT] [--token-file FILE] [--ai-config FILE] [--tui-control SOCKET]"
                     );
                     std::process::exit(0);
                 }
@@ -192,6 +233,8 @@ impl Options {
             bind,
             token_file,
             ai_config,
+            #[cfg(unix)]
+            tui_control,
         })
     }
 }
@@ -257,7 +300,7 @@ async fn save_document(
     State(state): State<AppState>,
     AxumPath(path): AxumPath<String>,
     Json(request): Json<SaveRequest>,
-) -> Result<Json<config_repository::SavedDocument>, ApiError> {
+) -> Result<Json<SaveResponse>, ApiError> {
     let result = state.repository.save(
         &path,
         request.expected_revision.as_deref(),
@@ -273,7 +316,86 @@ async fn save_document(
             ApiError::Internal(error)
         }
     })?;
-    Ok(Json(saved))
+    let runtime = request_runtime_reload(&state);
+    Ok(Json(SaveResponse { saved, runtime }))
+}
+
+#[cfg(unix)]
+fn request_runtime_reload(state: &AppState) -> RuntimeReloadResponse {
+    match runtime_control::request(&state.tui_control, &runtime_control::ControlRequest::Reload) {
+        Ok(response) => RuntimeReloadResponse {
+            available: true,
+            reloaded: response.ok,
+            message: response.message,
+            song: response.song,
+            page: response.page,
+        },
+        Err(error) => RuntimeReloadResponse {
+            available: false,
+            reloaded: false,
+            message: format!("TUI is not available for live reload: {error:#}"),
+            song: None,
+            page: None,
+        },
+    }
+}
+
+#[cfg(not(unix))]
+fn request_runtime_reload(_state: &AppState) -> RuntimeReloadResponse {
+    RuntimeReloadResponse {
+        available: false,
+        reloaded: false,
+        message: "Live TUI reload is not supported on this platform".into(),
+        song: None,
+        page: None,
+    }
+}
+
+async fn runtime_status(State(state): State<AppState>) -> Json<RuntimeReloadResponse> {
+    #[cfg(unix)]
+    {
+        let result =
+            runtime_control::request(&state.tui_control, &runtime_control::ControlRequest::Status);
+        return Json(match result {
+            Ok(response) => RuntimeReloadResponse {
+                available: true,
+                reloaded: response.ok,
+                message: response.message,
+                song: response.song,
+                page: response.page,
+            },
+            Err(error) => RuntimeReloadResponse {
+                available: false,
+                reloaded: false,
+                message: format!("TUI is not available: {error:#}"),
+                song: None,
+                page: None,
+            },
+        });
+    }
+
+    #[cfg(not(unix))]
+    Json(request_runtime_reload(&state))
+}
+
+async fn list_backups(
+    State(state): State<AppState>,
+    AxumPath(path): AxumPath<String>,
+) -> Result<Json<Vec<config_repository::BackupEntry>>, ApiError> {
+    Ok(Json(state.repository.backups(&path)?))
+}
+
+async fn restore_backup(
+    State(state): State<AppState>,
+    Json(request): Json<RestoreRequest>,
+) -> Result<Json<SaveResponse>, ApiError> {
+    let saved = state.repository.restore(
+        &request.path,
+        &request.backup_path,
+        &request.expected_revision,
+    )?;
+    let runtime = request_runtime_reload(&state);
+    Ok(Json(SaveResponse { saved, runtime }))
 }
 
 async fn validate_document(

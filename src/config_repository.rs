@@ -137,6 +137,13 @@ pub struct SavedDocument {
     pub backup_path: Option<String>,
 }
 
+#[derive(Clone, Debug, Serialize)]
+pub struct BackupEntry {
+    pub path: String,
+    pub modified: String,
+    pub bytes: u64,
+}
+
 #[derive(Debug)]
 pub struct Download {
     pub path: String,
@@ -310,6 +317,88 @@ impl ConfigRepository {
             .into_iter()
             .map(|path| self.download(path))
             .collect()
+    }
+
+    pub fn backups(&self, relative_path: &str) -> Result<Vec<BackupEntry>> {
+        let (_, target) = self.resolve_document_path(relative_path, false)?;
+        let target_parent = target
+            .parent()
+            .ok_or_else(|| anyhow::anyhow!("document has no parent"))?;
+        let target_stem = target
+            .file_stem()
+            .and_then(|stem| stem.to_str())
+            .ok_or_else(|| anyhow::anyhow!("document filename has no UTF-8 stem"))?;
+        let backup_parent = self.root.join(BACKUP_DIRECTORY).join(
+            Path::new(relative_path)
+                .parent()
+                .ok_or_else(|| anyhow::anyhow!("document path has no parent"))?,
+        );
+        let mut backups = Vec::new();
+        if !backup_parent.exists() {
+            return Ok(backups);
+        }
+        let backup_directory_canonical = backup_parent.canonicalize()?;
+        let expected_parent = self.root.join(BACKUP_DIRECTORY).join(
+            target_parent
+                .strip_prefix(&self.root)
+                .context("document parent is outside config root")?,
+        );
+        ensure!(
+            backup_directory_canonical.starts_with(expected_parent.canonicalize()?),
+            "backup directory escapes configuration root"
+        );
+        for entry in fs::read_dir(backup_parent)? {
+            let entry = entry?;
+            let file_type = entry.file_type()?;
+            if !file_type.is_file() {
+                continue;
+            }
+            let name = entry.file_name();
+            let name = name
+                .to_str()
+                .ok_or_else(|| anyhow::anyhow!("backup filename is not UTF-8"))?;
+            if !name.starts_with(&format!("{target_stem}.")) || !name.ends_with(".bak") {
+                continue;
+            }
+            let metadata = entry.metadata()?;
+            let modified = chrono::DateTime::<chrono::Utc>::from(metadata.modified()?).to_rfc3339();
+            backups.push(BackupEntry {
+                path: self.relative_path(&entry.path())?,
+                modified,
+                bytes: metadata.len(),
+            });
+        }
+        backups.sort_by(|a, b| b.modified.cmp(&a.modified));
+        Ok(backups)
+    }
+
+    pub fn restore(
+        &self,
+        relative_path: &str,
+        backup_path: &str,
+        expected_revision: &str,
+    ) -> Result<SavedDocument> {
+        let (kind, _) = self.resolve_document_path(relative_path, false)?;
+        let backup_relative = Path::new(backup_path);
+        ensure!(
+            backup_relative
+                .components()
+                .all(|component| matches!(component, Component::Normal(_))),
+            "backup path must be relative to the configuration root"
+        );
+        let allowed = self.backups(relative_path)?;
+        ensure!(
+            allowed.iter().any(|backup| backup.path == backup_path),
+            "backup does not belong to {relative_path}"
+        );
+        let backup = self.root.join(backup_relative);
+        ensure!(
+            backup.canonicalize()?.starts_with(&self.root),
+            "backup escapes configuration root"
+        );
+        let yaml = fs::read_to_string(backup)?;
+        let document = ConfigDocument::parse(kind, &yaml)?;
+        self.save(relative_path, Some(expected_revision), &document)
     }
 
     fn write_backup(&self, relative_path: &str, bytes: &[u8]) -> Result<String> {
@@ -932,6 +1021,46 @@ mod tests {
             panic!("expected song document");
         };
         assert_eq!(song.title, "Updated Practice Song");
+    }
+
+    #[test]
+    fn lists_and_restores_document_backups_safely() {
+        let (_temporary, repository) = config_copy();
+        let path = "songs/practice-song.yaml";
+        let mut loaded = repository.load(path).unwrap();
+        let ConfigDocument::Song(original_song) = &loaded.document else {
+            panic!("expected song document");
+        };
+        let original_id = original_song.id.clone();
+        let ConfigDocument::Song(song) = &mut loaded.document else {
+            panic!("expected song document");
+        };
+        song.title = "Temporary title".to_owned();
+        let saved = repository
+            .save(path, Some(&loaded.revision), &loaded.document)
+            .unwrap();
+        let backups = repository.backups(path).unwrap();
+        assert_eq!(backups.len(), 1);
+
+        let restored = repository
+            .restore(path, &backups[0].path, &saved.revision)
+            .unwrap();
+        let restored_loaded = repository.load(path).unwrap();
+        let ConfigDocument::Song(restored_song) = restored_loaded.document else {
+            panic!("expected song document");
+        };
+        assert_eq!(restored_song.id, original_id);
+        assert_eq!(restored_song.title, "Practice Song");
+        assert_ne!(restored.revision, saved.revision);
+        assert!(
+            repository
+                .restore(
+                    path,
+                    ".backups/themes/theme.20000101T000000.000Z.bak",
+                    &restored.revision
+                )
+                .is_err()
+        );
     }
 
     #[test]

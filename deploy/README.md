@@ -23,6 +23,15 @@ The systemd unit expects the OpenAI-compatible model configuration at
 runs but the AI assistant reports that it is not configured. Keep this model
 file outside the public config tree and document download catalog.
 
+When the TUI is running, both processes use
+`/home/mind/.config/battlestations/runtime.sock` for same-user control. A
+successful editor save is applied live and the browser reports the result. If
+the socket is unavailable, the save still succeeds and the browser reports
+that the TUI must be restarted.
+
+Backups are listed and restored from the editor's **Backups** dialog. Restore
+uses the same validation, revision, and TUI reload path as a normal save.
+
 ## Updating an Existing Unit
 
 From the development machine, run `./deploy.sh` first so that
