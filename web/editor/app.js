@@ -830,7 +830,7 @@ function renderLyricCueSection(section, path) {
     section.lines.push({ segments: [{ events: [], lyrics: "" }] });
     renderEditor();
   }));
-  toolbar.append(addEvent, addLyrics, addLine);
+  toolbar.append(addEvent, addLyrics, addLine, sectionDeleteButton(section, path));
   header.append(titleGroup, toolbar);
   card.append(header);
   section.lines.forEach((line, lineIndex) => {
@@ -857,7 +857,9 @@ function renderPlainSection(section, path) {
   });
   title.addEventListener("change", commitFocusedLyricText);
   titleGroup.append(title, renderInstrumentToggles(section, path));
-  header.append(titleGroup);
+  const toolbar = el("div", "lyric-toolbar");
+  toolbar.append(sectionDeleteButton(section, path));
+  header.append(titleGroup, toolbar);
   card.append(header);
 
   const content = section.content ||= [];
@@ -887,6 +889,45 @@ function renderPlainSection(section, path) {
   }));
   card.append(add);
   return card;
+}
+
+function sectionDeleteButton(section, path) {
+  const button = el("button", "mini-button danger", "Delete section");
+  button.type = "button";
+  button.title = "Delete this section";
+  button.setAttribute("aria-label", `Delete section ${section.title || ""}`.trim());
+  button.addEventListener("click", () => deleteSection(section, path));
+  return button;
+}
+
+function deleteSection(section, path) {
+  const label = section.title || titleize(section.type || "section");
+  if (!window.confirm(`Delete section "${label}"? You can use Undo until you save.`)) return;
+  const sectionsPath = path.slice(0, -1);
+  const index = path.at(-1);
+  const wasAllSections = state.songSelection?.path?.[0] === "__all_sections__";
+  mutateDocument(() => {
+    const sections = getAtPath(sectionsPath);
+    sections.splice(index, 1);
+    if (!wasAllSections) {
+      if (sections.length) {
+        const nextIndex = Math.min(index, sections.length - 1);
+        const next = sections[nextIndex];
+        state.songSelection = {
+          label: next.title || titleize(next.type || "section"),
+          path: [...sectionsPath, nextIndex],
+        };
+      } else {
+        const pagePath = sectionsPath.slice(0, -1);
+        const page = getAtPath(pagePath);
+        state.songSelection = {
+          label: page.id || "Page",
+          path: pagePath,
+        };
+      }
+    }
+    renderEditor();
+  });
 }
 
 function renderLyricLine(line, linePath, section, lineIndex) {

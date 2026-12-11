@@ -431,6 +431,7 @@ dialog label { color: var(--muted); font-size: .8rem; }
 .plain-section { border-left-color: var(--cyan); }
 .plain-section-line { display: flex; gap: .4rem; margin-bottom: .5rem; }
 .lyric-toolbar { display: flex; gap: .4rem; }
+.lyric-toolbar .danger { color: var(--red); }
 .lyric-line {
   display: grid;
   grid-template-columns: 1.75rem minmax(0, 1fr) auto;
