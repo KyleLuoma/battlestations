@@ -20,7 +20,14 @@ mod theme;
 mod ui;
 mod view_manager;
 
-use std::{env, fs::OpenOptions, io, io::Write, path::PathBuf, sync::Mutex};
+use std::{
+    env,
+    fs::OpenOptions,
+    io,
+    io::Write,
+    path::{Path, PathBuf},
+    sync::Mutex,
+};
 
 use anyhow::{Context, Result, bail};
 use crossterm::{
@@ -368,6 +375,12 @@ fn apply_selected_patch(session: &mut Session, device_service: &MidiDeviceServic
     }
 }
 
+fn load_device_service_for_set(set_path: &Path) -> Result<MidiDeviceService> {
+    let midi_path = config::config_root_for_set(set_path).join("midi-devices.yaml");
+    MidiDeviceService::from_file(&midi_path)
+        .with_context(|| format!("loading MIDI devices from {}", midi_path.display()))
+}
+
 fn run(mut session: Session, set_path: PathBuf, settings_path: PathBuf) -> Result<()> {
     #[cfg(unix)]
     let runtime_control =
@@ -393,7 +406,13 @@ fn run(mut session: Session, set_path: PathBuf, settings_path: PathBuf) -> Resul
         let mut redraw = true;
 
         // Initialize MIDI device service
-        let device_service = MidiDeviceService::new();
+        let mut device_service = match load_device_service_for_set(&set_path) {
+            Ok(service) => service,
+            Err(error) => {
+                debug_log(&format!("[WARN] MIDI configuration unavailable: {error:#}"));
+                MidiDeviceService::empty()
+            }
+        };
 
         // Attempt to initialize MIDI input (non-critical if it fails)
         #[cfg(feature = "midi")]
@@ -455,8 +474,11 @@ fn run(mut session: Session, set_path: PathBuf, settings_path: PathBuf) -> Resul
                                         page: Some(session.page),
                                     }
                                 } else {
-                                    match config::load_set(&set_path) {
-                                        Ok(set) => {
+                                    match (
+                                        config::load_set(&set_path),
+                                        load_device_service_for_set(&set_path),
+                                    ) {
+                                        (Ok(set), Ok(next_device_service)) => {
                                             let song_id = session
                                                 .set
                                                 .entries
@@ -470,6 +492,7 @@ fn run(mut session: Session, set_path: PathBuf, settings_path: PathBuf) -> Resul
                                                 &arrangement_id,
                                                 &page_id,
                                             );
+                                            device_service = next_device_service;
                                             handle_program_change_for_song(
                                                 &mut session,
                                                 &device_service,
@@ -483,12 +506,14 @@ fn run(mut session: Session, set_path: PathBuf, settings_path: PathBuf) -> Resul
                                                 page: Some(session.page),
                                             }
                                         }
-                                        Err(error) => runtime_control::ControlResponse {
-                                            ok: false,
-                                            message: format!("{error:#}"),
-                                            song: Some(session.song),
-                                            page: Some(session.page),
-                                        },
+                                        (Err(error), _) | (_, Err(error)) => {
+                                            runtime_control::ControlResponse {
+                                                ok: false,
+                                                message: format!("{error:#}"),
+                                                song: Some(session.song),
+                                                page: Some(session.page),
+                                            }
+                                        }
                                     }
                                 }
                             }

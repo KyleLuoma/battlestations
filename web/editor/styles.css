@@ -212,6 +212,69 @@ dialog label { color: var(--muted); font-size: .8rem; }
 .tab.active { border-bottom: 2px solid var(--cyan); color: var(--cyan); }
 .view-panel { padding-top: 1rem; }
 
+.midi-workspace { display: grid; gap: 1rem; }
+.midi-workspace-toolbar { display: flex; justify-content: flex-end; }
+.midi-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+.midi-device-card {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--cyan);
+  background: rgb(16 23 28 / 94%);
+}
+.midi-device-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  margin-bottom: .85rem;
+}
+.midi-device-identity { display: grid; flex: 1; gap: .35rem; min-width: 0; }
+.midi-device-name {
+  color: var(--yellow);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+.midi-device-id { color: var(--muted); font-size: .7rem; }
+.midi-device-controls {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  gap: .65rem;
+  margin-bottom: .8rem;
+}
+.midi-control-field { display: grid; gap: .3rem; color: var(--muted); font-size: .67rem; }
+.midi-control-field select, .midi-control-field input { width: 100%; }
+.imported-patch-bank {
+  margin: .75rem 0;
+  padding: .65rem;
+  border: 1px dashed var(--line-strong);
+  color: var(--muted);
+  font-size: .68rem;
+}
+.imported-patch-bank summary { color: var(--cyan); cursor: pointer; }
+.imported-patch-group { display: grid; gap: .25rem; margin-top: .65rem; }
+.imported-patch-group strong { color: var(--text); }
+.midi-inline-patches { border-top: 1px solid var(--line); padding-top: .75rem; }
+.midi-patch-card {
+  margin-top: .55rem;
+  padding: .65rem;
+  border: 1px solid var(--line);
+  background: #0b1115;
+}
+.midi-patch-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: .55rem; }
+.midi-patch-heading strong { color: var(--cyan); font-size: .76rem; }
+.midi-patch-card .object-card { margin: 0; padding: .55rem; box-shadow: none; }
+.midi-patch-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .55rem;
+}
+
 .set-workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
@@ -667,6 +730,7 @@ dialog label { color: var(--muted); font-size: .8rem; }
   .catalog-item { min-width: 190px; }
   .workspace { padding: .9rem .75rem 4rem; }
   .set-workspace { grid-template-columns: 1fr; }
+  .midi-device-controls { grid-template-columns: 1fr; }
   .set-picker { position: static; }
   .set-entry-card { grid-template-columns: 1rem 2rem minmax(0, 1fr); }
   .set-entry-actions { grid-column: 3; }

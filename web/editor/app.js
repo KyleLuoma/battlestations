@@ -25,6 +25,8 @@ const state = {
   songSelection: null,
   setSongChoices: null,
   setSongLoading: false,
+  midiBankChoices: null,
+  midiBankLoading: false,
   aiJobId: null,
   aiPollTimer: null,
   aiDraft: null,
@@ -308,6 +310,7 @@ async function refreshCatalog() {
     if (!Array.isArray(catalog)) throw new Error("Catalog response must be a JSON array.");
     state.catalog = catalog;
     state.setSongChoices = null;
+    state.midiBankChoices = null;
     renderCatalog();
     setStatus(`${catalog.length} document${catalog.length === 1 ? "" : "s"} loaded`, "success");
   });
@@ -453,6 +456,11 @@ function renderForm() {
     loadSetSongChoices();
     return;
   }
+  if (state.loaded?.document?.kind === "midi_devices") {
+    elements.form.append(renderMidiWorkspace());
+    loadMidiBankChoices();
+    return;
+  }
   const root = renderValue(state.loaded.document.content, []);
   root.classList.add("root");
   elements.form.append(root);
@@ -478,6 +486,272 @@ async function loadSetSongChoices() {
       renderForm();
     }
   }
+}
+
+async function loadMidiBankChoices() {
+  if (state.midiBankChoices || state.midiBankLoading) return;
+  state.midiBankLoading = true;
+  const expectedPath = state.selectedPath;
+  try {
+    const paths = state.catalog.filter((entry) => entry.kind === "patch_bank").map((entry) => entry.path);
+    state.midiBankChoices = await Promise.all(paths.map(async (path) => {
+      const loaded = await apiJson(apiPath(path));
+      return { path, bank: loaded.document.content };
+    }));
+  } catch (error) {
+    setStatus(`Could not load patch banks: ${error.message}`, "error");
+    state.midiBankChoices = [];
+  } finally {
+    state.midiBankLoading = false;
+    if (state.selectedPath === expectedPath && state.loaded?.document?.kind === "midi_devices") {
+      renderForm();
+    }
+  }
+}
+
+function renderMidiWorkspace() {
+  const file = state.loaded.document.content;
+  file.devices ||= [];
+  const workspace = el("div", "midi-workspace");
+  const toolbar = el("div", "midi-workspace-toolbar");
+  toolbar.append(
+    el("div", "", ""),
+    (() => {
+      const add = el("button", "button primary", "+ MIDI instrument");
+      add.type = "button";
+      add.addEventListener("click", () => mutateDocument(() => {
+        const id = nextDeviceId(file.devices);
+        file.devices.push({
+          id,
+          name: "New Instrument",
+          channel: 1,
+          patch_bank_file: null,
+          patches: {},
+          banks: {},
+        });
+        renderEditor();
+      }));
+      return add;
+    })()
+  );
+  workspace.append(toolbar);
+  const grid = el("div", "midi-card-grid");
+  file.devices.forEach((device, index) => grid.append(renderMidiDeviceCard(device, index)));
+  if (!file.devices.length) grid.append(el("p", "preview-empty", "Add a MIDI instrument to begin."));
+  workspace.append(grid);
+  return workspace;
+}
+
+function nextDeviceId(devices) {
+  let number = devices.length + 1;
+  while (devices.some((device) => device.id === `instrument-${number}`)) number += 1;
+  return `instrument-${number}`;
+}
+
+function renderMidiDeviceCard(device, index) {
+  const card = el("article", "midi-device-card");
+  const header = el("div", "midi-device-header");
+  const identity = el("div", "midi-device-identity");
+  const name = el("input", "midi-device-name");
+  name.value = device.name || "";
+  name.placeholder = "Instrument name";
+  name.setAttribute("aria-label", "MIDI instrument name");
+  name.addEventListener("input", () => {
+    device.name = name.value;
+    markDirty();
+  });
+  const id = el("input", "midi-device-id");
+  id.value = device.id || "";
+  id.placeholder = "device-id";
+  id.setAttribute("aria-label", "MIDI device ID");
+  id.addEventListener("input", () => {
+    device.id = id.value;
+    markDirty();
+  });
+  identity.append(name, id);
+  const remove = el("button", "button ghost danger", "Delete");
+  remove.type = "button";
+  remove.addEventListener("click", () => {
+    if (!window.confirm(`Delete MIDI instrument "${device.name || device.id}"?`)) return;
+    mutateDocument(() => {
+      state.loaded.document.content.devices.splice(index, 1);
+      renderEditor();
+    });
+  });
+  header.append(identity, remove);
+  card.append(header);
+
+  const controls = el("div", "midi-device-controls");
+  const channelField = el("label", "midi-control-field", "MIDI channel");
+  const channel = el("input");
+  channel.type = "number";
+  channel.min = "1";
+  channel.max = "16";
+  channel.value = String(device.channel ?? 1);
+  channel.addEventListener("input", () => {
+    const value = Number(channel.value);
+    if (value < 1 || value > 16 || !Number.isInteger(value)) {
+      channel.setAttribute("aria-invalid", "true");
+      return;
+    }
+    channel.removeAttribute("aria-invalid");
+    device.channel = value;
+    markDirty();
+  });
+  channelField.append(channel);
+  const bankField = el("label", "midi-control-field", "Patch bank");
+  const bankSelect = el("select");
+  const matchingBanks = (state.midiBankChoices || []).filter(
+    (choice) => choice.bank.bank_info?.device_id === device.id
+  );
+  const none = el("option", "", "No imported patch bank");
+  none.value = "";
+  bankSelect.append(none);
+  matchingBanks.forEach((choice) => {
+    const option = el("option", "", `${choice.bank.bank_info.bank_name} · ${choice.path}`);
+    option.value = choice.path;
+    bankSelect.append(option);
+  });
+  bankSelect.value = device.patch_bank_file || "";
+  bankSelect.disabled = state.midiBankLoading;
+  bankSelect.addEventListener("change", () => {
+    if (bankSelect.value) device.patch_bank_file = bankSelect.value;
+    else delete device.patch_bank_file;
+    markDirty();
+    renderEditor();
+  });
+  bankField.append(bankSelect);
+  controls.append(channelField, bankField);
+  card.append(controls);
+
+  if (state.midiBankLoading) {
+    card.append(el("p", "helper-text", "Loading matching patch banks…"));
+  } else if (!matchingBanks.length) {
+    card.append(el("p", "helper-text", "No patch bank exists for this device ID."));
+  } else {
+    const selected = matchingBanks.find((choice) => choice.path === device.patch_bank_file);
+    if (selected) card.append(renderImportedPatchBank(selected.bank));
+  }
+
+  const patches = el("section", "midi-inline-patches");
+  const patchesHeading = el("div", "set-panel-heading");
+  patchesHeading.append(el("h3", "", "Inline patches"));
+  const addPatch = el("button", "mini-button", "+ Patch");
+  addPatch.type = "button";
+  addPatch.addEventListener("click", () => addInlinePatch(device));
+  patchesHeading.append(addPatch);
+  patches.append(patchesHeading);
+  Object.entries(device.patches || {}).forEach(([patchId, patch]) => {
+    const row = el("div", "midi-patch-card");
+    const rowHeading = el("div", "midi-patch-heading");
+    rowHeading.append(el("strong", "", patchId));
+    const removePatch = el("button", "mini-button danger", "×");
+    removePatch.type = "button";
+    removePatch.addEventListener("click", () => mutateDocument(() => {
+      delete device.patches[patchId];
+      renderEditor();
+    }));
+    rowHeading.append(removePatch);
+    row.append(rowHeading, renderMidiPatchFields(patch));
+    patches.append(row);
+  });
+  card.append(patches);
+  return card;
+}
+
+function renderMidiPatchFields(patch) {
+  const fields = el("div", "midi-patch-fields");
+  const addText = (key, label) => {
+    const field = el("label", "midi-control-field", label);
+    const input = el("input");
+    input.value = patch[key] ?? "";
+    input.addEventListener("input", () => {
+      patch[key] = input.value;
+      markDirty();
+    });
+    field.append(input);
+    fields.append(field);
+  };
+  addText("name", "Display name");
+  addText("description", "Description");
+
+  const addNumber = (key, label, optional = false) => {
+    const field = el("label", "midi-control-field", label);
+    const input = el("input");
+    input.type = "number";
+    input.min = "0";
+    input.max = "127";
+    input.value = patch[key] ?? "";
+    input.placeholder = optional ? "Not set" : "0";
+    input.addEventListener("input", () => {
+      if (input.value === "" && optional) {
+        patch[key] = null;
+        input.removeAttribute("aria-invalid");
+      } else {
+        const value = Number(input.value);
+        if (!Number.isInteger(value) || value < 0 || value > 127) {
+          input.setAttribute("aria-invalid", "true");
+          return;
+        }
+        input.removeAttribute("aria-invalid");
+        patch[key] = value;
+      }
+      markDirty();
+    });
+    field.append(input);
+    fields.append(field);
+  };
+  addNumber("program", "Program");
+  addNumber("bank_msb", "Bank MSB", true);
+  addNumber("bank_lsb", "Bank LSB", true);
+  return fields;
+}
+
+function renderImportedPatchBank(bank) {
+  const details = el("details", "imported-patch-bank");
+  const patchCount = Object.values(bank.patch_groups || {}).reduce(
+    (count, group) => count + (group.patches?.length || 0),
+    0
+  );
+  details.append(el(
+    "summary",
+    "",
+    `${bank.bank_info.bank_name} · ${patchCount} imported patches`
+  ));
+  Object.entries(bank.patch_groups || {}).forEach(([groupId, group]) => {
+    const groupNode = el("div", "imported-patch-group");
+    groupNode.append(el(
+      "strong",
+      "",
+      `${group.group_name || groupId} (${group.patches?.length || 0})`
+    ));
+    const names = el("span", "document-meta", (group.patches || []).map((patch) =>
+      `${patch.id}: ${patch.name}`
+    ).join(" · "));
+    groupNode.append(names);
+    details.append(groupNode);
+  });
+  return details;
+}
+
+async function addInlinePatch(device) {
+  const patchId = await requestText("Patch ID", "new-patch");
+  if (!patchId) return;
+  if (device.patches?.[patchId]) {
+    setStatus(`Patch ID ${patchId} already exists on this device.`, "error");
+    return;
+  }
+  mutateDocument(() => {
+    device.patches ||= {};
+    device.patches[patchId] = {
+      name: titleize(patchId),
+      program: 0,
+      bank_msb: null,
+      bank_lsb: null,
+      description: "",
+    };
+    renderEditor();
+  });
 }
 
 function renderSetWorkspace() {

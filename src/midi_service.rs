@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
 
-use crate::midi_domain::{MidiDevice, MidiDeviceFile, PatchInfo};
+use crate::midi_domain::{MidiDevice, MidiDeviceFile, PatchBankFile, PatchInfo};
 
 /// Service for managing MIDI device configurations
 pub struct MidiDeviceService {
@@ -26,12 +26,57 @@ impl MidiDeviceService {
             ));
         }
 
+        let config_root = path.parent().unwrap_or_else(|| Path::new("."));
         let mut devices = HashMap::new();
         for mut device in file.devices {
-            // Convert YAML channel (1-16) to MIDI protocol channel (0-15)
-            if device.channel > 0 {
-                device.channel = device.channel - 1;
+            if !(1..=16).contains(&device.channel) {
+                return Err(anyhow!(
+                    "device '{}' channel must be 1-16 in YAML",
+                    device.id
+                ));
             }
+            if let Some(patch_bank_file) = &device.patch_bank_file {
+                let patch_bank_path = config_root.join(patch_bank_file);
+                let patch_bank_text = fs::read_to_string(&patch_bank_path).with_context(|| {
+                    format!("reading patch bank from {}", patch_bank_path.display())
+                })?;
+                let patch_bank: PatchBankFile = serde_yaml_ng::from_str(&patch_bank_text)
+                    .with_context(|| format!("parsing patch bank {}", patch_bank_path.display()))?;
+                if patch_bank.schema_version != 1 {
+                    return Err(anyhow!(
+                        "unsupported patch bank schema_version {}; expected 1",
+                        patch_bank.schema_version
+                    ));
+                }
+                if patch_bank.bank_info.device_id != device.id {
+                    return Err(anyhow!(
+                        "patch bank {} belongs to device '{}' not '{}'",
+                        patch_bank_path.display(),
+                        patch_bank.bank_info.device_id,
+                        device.id
+                    ));
+                }
+                for group in patch_bank.patch_groups.values() {
+                    for patch in &group.patches {
+                        let imported = PatchInfo {
+                            name: patch.name.clone(),
+                            program: patch.program,
+                            bank_msb: Some(group.bank_msb),
+                            bank_lsb: Some(group.bank_lsb),
+                            description: String::new(),
+                        };
+                        if device.patches.insert(patch.id.clone(), imported).is_some() {
+                            return Err(anyhow!(
+                                "patch ID '{}' collides between inline and imported patches on device '{}'",
+                                patch.id,
+                                device.id
+                            ));
+                        }
+                    }
+                }
+            }
+            // Convert YAML channel (1-16) to MIDI protocol channel (0-15)
+            device.channel -= 1;
             if devices.insert(device.id.clone(), device).is_some() {
                 return Err(anyhow!("duplicate device id"));
             }
@@ -141,6 +186,7 @@ mod tests {
             id: "test".to_string(),
             name: "Test Device".to_string(),
             channel: 0,
+            patch_bank_file: None,
             patches: HashMap::new(),
             banks: HashMap::new(),
         };
@@ -155,6 +201,7 @@ mod tests {
             id: "test".to_string(),
             name: "Test Device".to_string(),
             channel: 0,
+            patch_bank_file: None,
             patches: HashMap::new(),
             banks: HashMap::new(),
         };
@@ -181,6 +228,7 @@ mod tests {
             id: "test".to_string(),
             name: "Test Device".to_string(),
             channel: 0,
+            patch_bank_file: None,
             patches,
             banks: HashMap::new(),
         };
@@ -220,6 +268,7 @@ mod tests {
             id: "test".to_string(),
             name: "Test Device".to_string(),
             channel: 0,
+            patch_bank_file: None,
             patches,
             banks: HashMap::new(),
         };
@@ -229,5 +278,29 @@ mod tests {
         assert_eq!(patches.len(), 2);
         assert!(patches.contains(&"piano".to_string()));
         assert!(patches.contains(&"organ".to_string()));
+    }
+
+    #[test]
+    fn imports_associated_patch_bank_without_replacing_inline_patches() {
+        let service = MidiDeviceService::from_file(Path::new(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/config/midi-devices.yaml"
+        )))
+        .unwrap();
+        assert_eq!(
+            service.find_patch("roland-rd700", "piano-01").unwrap().name,
+            "Grand Piano 1"
+        );
+        assert_eq!(
+            service.find_patch("roland-rd700", "strings").unwrap().name,
+            "Strings"
+        );
+        assert!(
+            service
+                .find_patch("roland-rd700", "piano-01")
+                .unwrap()
+                .bank_msb
+                .is_some()
+        );
     }
 }

@@ -63,6 +63,14 @@ catalog while persisting only `{song, arrangement}` references. Performances can
 be added from a searchable arrangement picker, removed, moved with arrow
 controls, or dragged into a new order.
 
+## MIDI instrument editor
+
+MIDI devices render as instrument cards with editable identity, channel, inline
+patches, and a patch-bank selector. Available selectors are filtered by the
+patch bank's `device_id`; imported patches are previewed as read-only and merge
+with inline patches at runtime. A patch ID collision between inline and
+imported patches is rejected.
+
 JSON is edited recursively with type-preserving primitive controls, object
 cards, and reorderable arrays. Raw JSON is a read-only view of the tagged
 document. The TUI preview is derived from `lyric_cues` sections and is

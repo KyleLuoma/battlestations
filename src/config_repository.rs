@@ -544,6 +544,9 @@ impl ConfigRepository {
                 ConfigDocument::Set(set) => {
                     validate_set_references(path, set, &songs, &documents, &self.root)?;
                 }
+                ConfigDocument::MidiDevices(file) => {
+                    validate_patch_bank_links(path, file, &documents, &self.root)?;
+                }
                 ConfigDocument::PatchBank(bank) => {
                     ensure!(
                         midi.is_some_and(|file| {
@@ -743,6 +746,47 @@ fn validate_midi_devices(file: &MidiDeviceFile) -> Result<()> {
             ensure!(bank.msb <= 127, "bank {bank_id:?} MSB must be 0-127");
             if let Some(lsb) = bank.lsb {
                 ensure!(lsb <= 127, "bank {bank_id:?} LSB must be 0-127");
+            }
+        }
+    }
+    Ok(())
+}
+
+fn validate_patch_bank_links(
+    path: &str,
+    file: &MidiDeviceFile,
+    documents: &HashMap<String, ConfigDocument>,
+    root: &Path,
+) -> Result<()> {
+    for device in &file.devices {
+        let Some(bank_path) = &device.patch_bank_file else {
+            continue;
+        };
+        let resolved = resolve_config_path(root, bank_path, "patch_bank_file")?;
+        let relative = resolved.strip_prefix(root)?.to_string_lossy().to_string();
+        let ConfigDocument::PatchBank(bank) = documents.get(&relative).with_context(|| {
+            format!(
+                "{path}: device {:?} references missing patch bank {relative:?}",
+                device.id
+            )
+        })?
+        else {
+            bail!("{path}: patch_bank_file {relative:?} is not a patch-bank document");
+        };
+        ensure!(
+            bank.bank_info.device_id == device.id,
+            "{path}: device {:?} cannot import patch bank for {:?}",
+            device.id,
+            bank.bank_info.device_id
+        );
+        for group in bank.patch_groups.values() {
+            for patch in &group.patches {
+                ensure!(
+                    !device.patches.contains_key(&patch.id),
+                    "{path}: patch ID {:?} collides between inline and imported patches on device {:?}",
+                    patch.id,
+                    device.id
+                );
             }
         }
     }

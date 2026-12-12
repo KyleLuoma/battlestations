@@ -7,9 +7,7 @@ devices:
   - id: roland-rd700
     name: "Roland RD-700"
     channel: 1
-    # Import complete patch bank from external file
-    # Uncomment to load: patch_bank_file: "patches/rd-700-main-bank.yaml"
-    # For now, define essential patches inline; use full bank file for complete patch list
+    patch_bank_file: "patches/rd-700-main-bank.yaml"
     banks:
       main:
         name: "Main Bank"

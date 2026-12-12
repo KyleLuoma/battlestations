@@ -387,6 +387,7 @@ devices: []
 | `id` | Exact, case-sensitive device reference. |
 | `name` | Display name. |
 | `channel` | YAML human value **1–16**. Convert to wire 0–15 once when sending. |
+| `patch_bank_file` | Optional config-root-relative patch-bank document. Matching patches are imported at runtime. |
 | `patches` | Map of exact patch ID to patch definition. |
 | `banks` | Display metadata only in current runtime; must not be assumed to participate in patch resolution. |
 
@@ -444,12 +445,10 @@ reject conflicting mappings for the same instrument.
 
 Rust: `midi_domain::PatchBankFile`, `PatchBankInfo`, `PatchGroup`, `BankPatch`.
 
-This document type is **editorial only** today. It is discovered, validated,
-edited, and downloaded, but `MidiDeviceService` never imports it.
-
-`config/midi-devices.yaml` contains a comment for `patch_bank_file`, but the
-field does not exist in `MidiDevice`. No song reference can address an
-external patch-group patch.
+Patch banks are runtime-imported when a device has `patch_bank_file`. The bank
+must belong to the same `device_id`; imported patch IDs must not collide with
+the device's inline patch IDs. Imported patches use the containing group's
+bank MSB/LSB and the patch's group-local `program`.
 
 Current redundant/unused fields:
 
@@ -459,15 +458,9 @@ Current redundant/unused fields:
 - Group-level `bank_msb/bank_lsb`
 - `group_name` and group IDs with no runtime reference
 
-Canonical decision: either:
-
-1. Implement `patch_bank_file` import and merge imported patches by ID into a
-   device, or
-2. Declare patch-bank files reference-only archives and remove implied
-   runtime integration from comments.
-
-Do not retain the current implication that uncommenting a nonexistent field
-will activate the bank.
+Song `auto_patch` references resolve against the merged inline/imported patch
+map. The web editor must show the selected patch bank and a read-only preview
+of imported patches while keeping inline patches editable.
 
 ## 11. Settings Schema
 
@@ -561,7 +554,8 @@ or dead fields. A draft is never persisted until the user explicitly saves.
 4. `MidiRouting.arpeggiator_enabled`
 5. `MidiRouting.arpeggiator`
 6. `View.visible_sections`
-7. `patch_bank_file` comments not backed by a field
+7. Unversioned external patch-bank imports are still limited to the current
+   group schema
 8. Duplicate legacy/per-instrument patch routes
 
 ### Validate and implement
@@ -584,7 +578,8 @@ or dead fields. A draft is never persisted until the user explicitly saves.
 3. `auto_program_change_on_load` versus effect automation.
 4. Set `id` runtime identity.
 5. Page `id` display/persistence semantics.
-6. Settings and MIDI file source roots.
+6. Settings source root. MIDI devices load relative to the active set's config
+   root.
 
 ## 15. Source Reference Map
 

@@ -54,8 +54,11 @@ pub struct MidiDevice {
     pub id: String,
     /// Human-readable device name
     pub name: String,
-    /// MIDI channel (0-15, where 0 is channel 1)
+    /// YAML MIDI channel (1-16); converted to protocol 0-15 by MidiDeviceService
     pub channel: u8,
+    /// Optional config-root-relative patch bank imported into this device's patch map
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub patch_bank_file: Option<String>,
     /// Patch/program definitions for this device
     #[serde(default)]
     pub patches: HashMap<String, PatchInfo>,
@@ -185,6 +188,7 @@ mod tests {
             id: "test-device".to_string(),
             name: "Test Device".to_string(),
             channel: 0,
+            patch_bank_file: None,
             patches: HashMap::new(),
             banks: HashMap::new(),
         };
