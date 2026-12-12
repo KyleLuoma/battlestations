@@ -75,3 +75,14 @@ of raw nested JSON:
 
 `lyric-model.js` provides the deterministic segment/anchor conversion helpers.
 UTF-16 caret offsets are editor-only and are never persisted to YAML.
+
+## Song explorer
+
+Sections can be dragged before another section, to the end of another page, or
+into the arrangement's **Section orphanage**. Orphaned sections persist as
+`arrangement.unassigned_sections` and remain editable in the All sections
+view.
+
+Deleting a page with sections moves them to the orphanage after confirmation.
+The last page of an arrangement cannot be deleted because the TUI requires an
+active page.

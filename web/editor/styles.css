@@ -268,7 +268,37 @@ dialog label { color: var(--muted); font-size: .8rem; }
 .outline-group-heading .outline-button { flex: 1; }
 .outline-arrangement { color: var(--yellow); font-weight: 700; }
 .outline-page { padding-left: .85rem; color: #c2cbd0; }
+.outline-page-row { display: flex; align-items: center; gap: .25rem; }
+.outline-page-row .outline-page { flex: 1; }
+.outline-delete {
+  flex: 0 0 auto;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.outline-delete:hover { color: var(--red); }
 .outline-section { padding-left: 1.65rem; }
+.outline-section[draggable="true"] { cursor: grab; }
+.outline-section.dragging { opacity: .4; }
+.drop-target {
+  outline: 1px dashed var(--cyan);
+  outline-offset: -2px;
+  background: var(--cyan-soft) !important;
+}
+.outline-orphanage {
+  margin-top: .55rem;
+  padding-top: .45rem;
+  border-top: 1px dashed var(--line-strong);
+}
+.outline-orphanage-title { color: var(--yellow); font-weight: 700; }
+.outline-count {
+  margin-left: auto;
+  min-width: 1.2rem;
+  color: var(--muted);
+  text-align: right;
+}
+.outline-orphan { padding-left: 1.65rem; font-style: italic; }
 .outline-section-marker { width: 1.1rem; color: var(--cyan); }
 .outline-add {
   flex: 0 0 auto;

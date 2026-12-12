@@ -75,6 +75,7 @@ Set
 Song
 └── Arrangement[]
     ├── Instrument[]
+    ├── Unassigned Section[]
     ├── MIDI routing
     ├── Effect changes
     └── Page[]
@@ -106,6 +107,7 @@ Patch bank document
 | Page | `page.id` | Arrangement |
 | Instrument | `instrument.id` | Arrangement |
 | Section | Array position; no persisted ID | Page |
+| Unassigned section | Array position; no persisted ID | Arrangement |
 | Lyric line | Array position; no persisted ID | Section |
 | Lyric segment | Array position; no persisted ID | Line |
 | MIDI device | `device.id` | MIDI device document |
@@ -217,6 +219,7 @@ particular performance role/setup. A set selects one arrangement by its ID.
   midi: {}
   effects: []
   pages: []
+  unassigned_sections: []
 ```
 
 | Attribute | Status | Meaning |
@@ -227,6 +230,7 @@ particular performance role/setup. A set selects one arrangement by its ID.
 | `midi` | Partially active | Initial patch and routing configuration. See Section 9. |
 | `effects` | Active | Arrangement-load effect changes. |
 | `pages` | Active | Ordered display/navigation groups. |
+| `unassigned_sections` | Active | Sections retained by the arrangement but not assigned to a page. |
 | `actions` | Reserved | Nonempty values fail. Remove from examples and AI output when the placeholder is no longer part of the contract. |
 
 An arrangement does **not** represent one physical instrument. A
@@ -272,6 +276,10 @@ A page is an **ordered presentation/navigation group inside an arrangement**.
 A page is not a printed paper page, a set entry, or a song section. Pagination
 may be used for display organization, but the runtime scrolls section content
 within the active page.
+
+An arrangement must retain at least one page. Deleting the last page is not
+allowed because the TUI session always has an active page. Deleting another
+page moves all of its sections into `unassigned_sections` after confirmation.
 
 ## 7. Section Schema
 

@@ -60,6 +60,8 @@ pub struct Arrangement {
     pub id: String,
     pub role: String,
     pub pages: Vec<Page>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unassigned_sections: Vec<Section>,
     #[serde(default, deserialize_with = "deserialize_actions")]
     pub actions: Vec<NeverAction>,
     /// All instruments played in this arrangement

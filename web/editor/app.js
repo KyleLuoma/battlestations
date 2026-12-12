@@ -473,6 +473,13 @@ function defaultSongSelection(song) {
       path: ["arrangements", 0, "pages", 0, "sections", 0],
     };
   }
+  const orphan = song.arrangements?.[0]?.unassigned_sections?.[0];
+  if (orphan) {
+    return {
+      label: orphan.title || "Section",
+      path: ["arrangements", 0, "unassigned_sections", 0],
+    };
+  }
   return { label: "Song details", path: [] };
 }
 
@@ -503,12 +510,15 @@ function renderSongWorkspace() {
   } else if (!selectedPath.length) {
     detail.append(renderObjectFields(song, [], new Set(["arrangements"]), "Song details"));
   } else if (selected?.pages && selectedPath.length === 2 && selectedPath[0] === "arrangements") {
-    detail.append(renderObjectFields(selected, selectedPath, new Set(["pages"]), "Arrangement"));
+    detail.append(renderObjectFields(selected, selectedPath, new Set(["pages", "unassigned_sections"]), "Arrangement"));
     detail.append(renderCompactListSummary("Pages", selected.pages.map((page) => page.id || "Untitled page")));
+    if (selected.unassigned_sections?.length) {
+      detail.append(renderCompactListSummary("Orphaned sections", selected.unassigned_sections.map((section) => section.title || titleize(section.type))));
+    }
   } else if (selected?.sections && selectedPath.at(-2) === "pages") {
     detail.append(renderObjectFields(selected, selectedPath, new Set(["sections"]), "Page"));
     detail.append(renderCompactListSummary("Sections", selected.sections.map((section) => section.title || titleize(section.type))));
-  } else if (selected?.type && selectedPath.at(-2) === "sections") {
+  } else if (selected?.type && isSectionPath(selectedPath)) {
     const section = renderValue(selected, selectedPath);
     section.classList.add("selected-section");
     detail.append(section);
@@ -540,6 +550,7 @@ function renderSongOutline(song) {
   outlineButton(outline, "Song details", [], "song-outline-root");
   const arrangements = song.arrangements || [];
   arrangements.forEach((arrangement, arrangementIndex) => {
+    arrangement.unassigned_sections ||= [];
     const arrangementPath = ["arrangements", arrangementIndex];
     const arrangementGroup = el("div", "outline-group");
     const arrangementHeading = el("div", "outline-group-heading");
@@ -549,7 +560,7 @@ function renderSongOutline(song) {
     addPage.title = "Add page";
     addPage.addEventListener("click", () => mutateDocument(() => {
       arrangement.pages.push({
-        id: `page-${arrangement.pages.length + 1}`,
+        id: nextPageId(arrangement.pages),
         sections: [],
       });
       state.songSelection = { label: `Page ${arrangement.pages.length}`, path: [...arrangementPath, "pages", arrangement.pages.length - 1] };
@@ -559,7 +570,16 @@ function renderSongOutline(song) {
     arrangementGroup.append(arrangementHeading);
     arrangement.pages?.forEach((page, pageIndex) => {
       const pagePath = [...arrangementPath, "pages", pageIndex];
-      outlineButton(arrangementGroup, page.id || `Page ${pageIndex + 1}`, pagePath, "outline-page");
+      const pageRow = el("div", "outline-page-row");
+      const pageButton = outlineButton(pageRow, page.id || `Page ${pageIndex + 1}`, pagePath, "outline-page");
+      makeSectionDropTarget(pageButton, [...pagePath, "sections"], page.sections.length);
+      const deletePage = el("button", "outline-delete", "×");
+      deletePage.type = "button";
+      deletePage.title = `Delete ${page.id || `page ${pageIndex + 1}`}`;
+      deletePage.setAttribute("aria-label", `Delete ${page.id || `page ${pageIndex + 1}`}`);
+      deletePage.addEventListener("click", () => deletePageFromArrangement(arrangement, pageIndex, arrangementPath));
+      pageRow.append(deletePage);
+      arrangementGroup.append(pageRow);
       page.sections?.forEach((section, sectionIndex) => {
         const label = section.title || titleize(section.type || "section");
         const button = outlineButton(
@@ -568,12 +588,128 @@ function renderSongOutline(song) {
           [...pagePath, "sections", sectionIndex],
           `outline-section ${section.type || ""}`
         );
+        makeSectionDraggable(button, [...pagePath, "sections"], sectionIndex);
+        makeSectionDropTarget(button, [...pagePath, "sections"], sectionIndex);
         button.prepend(el("span", "outline-section-marker", section.type === "lyric_cues" ? "♪" : "·"));
       });
     });
+    const orphanPath = [...arrangementPath, "unassigned_sections"];
+    const orphanGroup = el("div", "outline-orphanage");
+    const orphanHeader = el("button", "outline-button outline-orphanage-title", "Section orphanage");
+    orphanHeader.type = "button";
+    orphanHeader.append(el("span", "outline-count", String(arrangement.unassigned_sections.length)));
+    makeSectionDropTarget(orphanHeader, orphanPath, arrangement.unassigned_sections.length);
+    orphanGroup.append(orphanHeader);
+    arrangement.unassigned_sections.forEach((section, sectionIndex) => {
+      const label = section.title || titleize(section.type || "section");
+      const button = outlineButton(
+        orphanGroup,
+        label,
+        [...orphanPath, sectionIndex],
+        `outline-section outline-orphan ${section.type || ""}`
+      );
+      makeSectionDraggable(button, orphanPath, sectionIndex);
+      makeSectionDropTarget(button, orphanPath, sectionIndex);
+      button.prepend(el("span", "outline-section-marker", "◇"));
+    });
+    arrangementGroup.append(orphanGroup);
     outline.append(arrangementGroup);
   });
   return outline;
+}
+
+function nextPageId(pages) {
+  let number = pages.length + 1;
+  while (pages.some((page) => page.id === `page-${number}`)) number += 1;
+  return `page-${number}`;
+}
+
+function isSectionPath(path) {
+  return path.includes("sections") || path.includes("unassigned_sections");
+}
+
+function deletePageFromArrangement(arrangement, pageIndex, arrangementPath) {
+  if (arrangement.pages.length <= 1) {
+    setStatus("An arrangement must retain at least one page.", "error");
+    return;
+  }
+  const page = arrangement.pages[pageIndex];
+  const count = page.sections.length;
+  const prompt = count
+    ? `Delete page "${page.id}" and move ${count} section${count === 1 ? "" : "s"} to the orphanage?`
+    : `Delete empty page "${page.id}"?`;
+  if (!window.confirm(prompt)) return;
+  mutateDocument(() => {
+    arrangement.unassigned_sections ||= [];
+    arrangement.unassigned_sections.push(...page.sections);
+    arrangement.pages.splice(pageIndex, 1);
+    const nextIndex = Math.min(pageIndex, arrangement.pages.length - 1);
+    state.songSelection = {
+      label: arrangement.pages[nextIndex].id || `Page ${nextIndex + 1}`,
+      path: [...arrangementPath, "pages", nextIndex],
+    };
+    renderEditor();
+  });
+}
+
+function makeSectionDraggable(button, containerPath, index) {
+  button.draggable = true;
+  button.addEventListener("dragstart", (event) => {
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData("application/x-battlestations-section", JSON.stringify({
+      containerPath,
+      index,
+    }));
+    button.classList.add("dragging");
+  });
+  button.addEventListener("dragend", () => {
+    button.classList.remove("dragging");
+    document.querySelectorAll(".drop-target").forEach((node) => node.classList.remove("drop-target"));
+  });
+}
+
+function makeSectionDropTarget(node, targetPath, targetIndex) {
+  node.addEventListener("dragover", (event) => {
+    if (!event.dataTransfer.types.includes("application/x-battlestations-section")) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+    node.classList.add("drop-target");
+  });
+  node.addEventListener("dragleave", () => node.classList.remove("drop-target"));
+  node.addEventListener("drop", (event) => {
+    event.preventDefault();
+    node.classList.remove("drop-target");
+    let payload;
+    try {
+      payload = JSON.parse(event.dataTransfer.getData("application/x-battlestations-section"));
+    } catch {
+      return;
+    }
+    moveSection(payload, targetPath, targetIndex);
+  });
+}
+
+function moveSection(payload, targetPath, targetIndex) {
+  const sourcePath = payload.containerPath;
+  if (!Array.isArray(sourcePath) || sourcePath[0] !== "arrangements" || sourcePath[1] !== targetPath[1]) {
+    setStatus("Sections can only be moved within the same arrangement.", "error");
+    return;
+  }
+  const source = getAtPath(sourcePath);
+  const target = getAtPath(targetPath);
+  if (!Array.isArray(source) || !Array.isArray(target) || !source[payload.index]) return;
+  mutateDocument(() => {
+    const [section] = source.splice(payload.index, 1);
+    let insertionIndex = Math.max(0, Math.min(targetIndex, target.length));
+    if (source === target && payload.index < insertionIndex) insertionIndex -= 1;
+    target.splice(insertionIndex, 0, section);
+    const nextPath = [...targetPath, insertionIndex];
+    state.songSelection = {
+      label: section.title || titleize(section.type || "section"),
+      path: nextPath,
+    };
+    renderEditor();
+  });
 }
 
 function outlineButton(parent, label, path, className) {
@@ -618,6 +754,33 @@ function renderAllSongSections(song) {
         wrapper.append(context, sectionEditor);
         stack.append(wrapper);
       });
+    });
+    (arrangement.unassigned_sections || []).forEach((section, sectionIndex) => {
+      sectionCount += 1;
+      const wrapper = el("section", "stacked-section");
+      const context = el("div", "stacked-section-context");
+      context.append(
+        el("span", "stacked-section-arrangement", arrangement.role || arrangement.id),
+        el("span", "stacked-section-separator", " / "),
+        el("span", "stacked-section-page", "Orphanage")
+      );
+      const path = [
+        "arrangements",
+        arrangementIndex,
+        "unassigned_sections",
+        sectionIndex,
+      ];
+      const jump = el("button", "mini-button", "Focus");
+      jump.type = "button";
+      jump.addEventListener("click", () => selectSongNode(
+        section.title || titleize(section.type),
+        path
+      ));
+      context.append(jump);
+      const sectionEditor = renderValue(section, path);
+      sectionEditor.classList.add("stacked-section-editor");
+      wrapper.append(context, sectionEditor);
+      stack.append(wrapper);
     });
   });
   if (!sectionCount) stack.append(el("p", "preview-empty", "This song has no sections."));
@@ -1559,6 +1722,7 @@ async function templateFor(kind) {
         }],
       }],
       actions: [],
+      unassigned_sections: [],
       instruments: [],
       midi: {},
       effects: [],

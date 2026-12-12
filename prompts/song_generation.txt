@@ -23,6 +23,7 @@ Each arrangement MUST contain:
 - id: lowercase identifier matching the performer's role
 - role: human-readable role name (e.g., "Keyboard", "Guitar", "Drums", "Bass")
 - pages: array of one or more pages
+- unassigned_sections: optional empty array; omit unless explicitly asked to stage unassigned sections
 - actions: empty array (never use actions)
 
 Each page MUST contain:

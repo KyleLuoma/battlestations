@@ -862,22 +862,31 @@ fn validate_song_midi(path: &str, song: &Song, midi: &MidiDeviceFile) -> Result<
                 "{path}: secondary_devices references unknown MIDI device {device_id:?}"
             );
         }
-        for page in &arrangement.pages {
-            for section in &page.sections {
-                if let Section::LyricCues { lines, .. } = section {
-                    for line in lines {
-                        for segment in &line.segments {
-                            for event in &segment.events {
-                                if let LyricEvent::MidiPatch { device, patch } = event {
-                                    let device = devices.get(device.as_str()).with_context(|| {
-                                        format!("{path}: event references unknown MIDI device {device:?}")
-                                    })?;
-                                    ensure!(
-                                        device.patches.contains_key(patch),
-                                        "{path}: event MIDI patch {patch:?} not found on device {:?}",
-                                        device.id
-                                    );
-                                }
+        let orphan_sections = arrangement
+            .unassigned_sections
+            .iter()
+            .map(|section| ("unassigned_sections", section));
+        let page_sections = arrangement.pages.iter().flat_map(|page| {
+            page.sections
+                .iter()
+                .map(move |section| (page.id.as_str(), section))
+        });
+        for (_location, section) in orphan_sections.chain(page_sections) {
+            if let Section::LyricCues { lines, .. } = section {
+                for line in lines {
+                    for segment in &line.segments {
+                        for event in &segment.events {
+                            if let LyricEvent::MidiPatch { device, patch } = event {
+                                let device = devices.get(device.as_str()).with_context(|| {
+                                    format!(
+                                        "{path}: event references unknown MIDI device {device:?}"
+                                    )
+                                })?;
+                                ensure!(
+                                    device.patches.contains_key(patch),
+                                    "{path}: event MIDI patch {patch:?} not found on device {:?}",
+                                    device.id
+                                );
                             }
                         }
                     }

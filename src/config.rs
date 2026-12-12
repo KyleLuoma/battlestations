@@ -8,7 +8,7 @@ use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    domain::{Set, SetEntry, Song, View},
+    domain::{Section, Set, SetEntry, Song, View},
     theme::Theme,
 };
 
@@ -120,53 +120,64 @@ pub(crate) fn validate_song(song: &Song) -> Result<()> {
             unique_id(&mut page_ids, &page.id, &format!("{page_prefix}.id"))?;
             for (k, section) in page.sections.iter().enumerate() {
                 let section_prefix = format!("{page_prefix}.sections[{k}]");
-                required(section.title(), &format!("{section_prefix}.title"))?;
-                for instrument in section.instruments() {
-                    ensure!(
-                        instrument_ids.contains(instrument.as_str()),
-                        "{section_prefix}.instruments references unknown instrument {instrument:?}"
-                    );
-                }
-                if let crate::domain::Section::LyricCues { lines, .. } = section {
-                    ensure!(
-                        !lines.is_empty(),
-                        "{section_prefix}.lines must not be empty"
-                    );
-                    for (line_index, line) in lines.iter().enumerate() {
-                        ensure!(
-                            !line.segments.is_empty(),
-                            "{section_prefix}.lines[{line_index}].segments must not be empty"
-                        );
-                        for (segment_index, segment) in line.segments.iter().enumerate() {
-                            let segment_prefix = format!(
-                                "{section_prefix}.lines[{line_index}].segments[{segment_index}]"
-                            );
-                            ensure!(
-                                !segment.lyrics.is_empty() || !segment.events.is_empty(),
-                                "{segment_prefix} must contain lyrics or events"
-                            );
-                            for (event_index, event) in segment.events.iter().enumerate() {
-                                let event_prefix =
-                                    format!("{segment_prefix}.events[{event_index}]");
-                                match event {
-                                    crate::domain::LyricEvent::Chord { value }
-                                    | crate::domain::LyricEvent::Sample { value }
-                                    | crate::domain::LyricEvent::Cue { value } => {
-                                        required(value, &format!("{event_prefix}.value"))?;
-                                    }
-                                    crate::domain::LyricEvent::MidiPatch { device, patch } => {
-                                        required(device, &format!("{event_prefix}.device"))?;
-                                        required(patch, &format!("{event_prefix}.patch"))?;
-                                    }
-                                    crate::domain::LyricEvent::Effect { device, preset } => {
-                                        required(device, &format!("{event_prefix}.device"))?;
-                                        ensure!(
-                                            *preset > 0,
-                                            "{event_prefix}.preset must be 1 or greater"
-                                        );
-                                    }
-                                }
-                            }
+                validate_section(section, &section_prefix, &instrument_ids)?;
+            }
+        }
+        for (k, section) in arrangement.unassigned_sections.iter().enumerate() {
+            validate_section(
+                section,
+                &format!("{prefix}.unassigned_sections[{k}]"),
+                &instrument_ids,
+            )?;
+        }
+    }
+    Ok(())
+}
+
+fn validate_section(
+    section: &Section,
+    section_prefix: &str,
+    instrument_ids: &HashSet<&str>,
+) -> Result<()> {
+    required(section.title(), &format!("{section_prefix}.title"))?;
+    for instrument in section.instruments() {
+        ensure!(
+            instrument_ids.contains(instrument.as_str()),
+            "{section_prefix}.instruments references unknown instrument {instrument:?}"
+        );
+    }
+    if let Section::LyricCues { lines, .. } = section {
+        ensure!(
+            !lines.is_empty(),
+            "{section_prefix}.lines must not be empty"
+        );
+        for (line_index, line) in lines.iter().enumerate() {
+            ensure!(
+                !line.segments.is_empty(),
+                "{section_prefix}.lines[{line_index}].segments must not be empty"
+            );
+            for (segment_index, segment) in line.segments.iter().enumerate() {
+                let segment_prefix =
+                    format!("{section_prefix}.lines[{line_index}].segments[{segment_index}]");
+                ensure!(
+                    !segment.lyrics.is_empty() || !segment.events.is_empty(),
+                    "{segment_prefix} must contain lyrics or events"
+                );
+                for (event_index, event) in segment.events.iter().enumerate() {
+                    let event_prefix = format!("{segment_prefix}.events[{event_index}]");
+                    match event {
+                        crate::domain::LyricEvent::Chord { value }
+                        | crate::domain::LyricEvent::Sample { value }
+                        | crate::domain::LyricEvent::Cue { value } => {
+                            required(value, &format!("{event_prefix}.value"))?;
+                        }
+                        crate::domain::LyricEvent::MidiPatch { device, patch } => {
+                            required(device, &format!("{event_prefix}.device"))?;
+                            required(patch, &format!("{event_prefix}.patch"))?;
+                        }
+                        crate::domain::LyricEvent::Effect { device, preset } => {
+                            required(device, &format!("{event_prefix}.device"))?;
+                            ensure!(*preset > 0, "{event_prefix}.preset must be 1 or greater");
                         }
                     }
                 }
@@ -297,6 +308,42 @@ mod tests {
         let error = format!("{:#}", load_set(&path).unwrap_err());
         assert!(error.contains("song.yaml"));
         assert!(error.contains("actions"));
+    }
+
+    #[test]
+    fn validates_unassigned_sections_like_page_sections() {
+        let yaml = r#"
+schema_version: 1
+id: orphan-test
+title: Orphan Test
+artist: Example
+arrangements:
+  - id: main
+    role: Main
+    instruments:
+      - id: guitar
+        name: Guitar
+    pages:
+      - id: page-1
+        sections: []
+    unassigned_sections:
+      - type: cue
+        title: Saved for later
+        instruments: [guitar]
+        content: [Remember this]
+"#;
+        let song: Song = serde_yaml_ng::from_str(yaml).unwrap();
+        validate_song(&song).unwrap();
+        assert_eq!(song.arrangements[0].unassigned_sections.len(), 1);
+
+        let invalid = yaml.replace("[guitar]", "[missing]");
+        let song: Song = serde_yaml_ng::from_str(&invalid).unwrap();
+        assert!(
+            validate_song(&song)
+                .unwrap_err()
+                .to_string()
+                .contains("unassigned_sections[0].instruments")
+        );
     }
 
     #[test]
