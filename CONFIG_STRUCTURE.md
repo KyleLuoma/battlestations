@@ -1,5 +1,9 @@
 # Battlestations Configuration Structure
 
+> The authoritative schema contract is
+> [docs/MASTER_CONFIG_SCHEMA.md](docs/MASTER_CONFIG_SCHEMA.md). This file is a
+> directory and operational overview.
+
 ## Overview
 The `config/` directory contains all configuration, song definitions, and theme files for Battlestations. This document explains the structure, file organization, and how dependencies are resolved.
 

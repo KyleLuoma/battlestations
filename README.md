@@ -100,6 +100,8 @@ cargo run -- config/sets/set.yaml
 
 ### For Song & Set Creation
 
+- [Master Configuration Schema](docs/MASTER_CONFIG_SCHEMA.md) - Authoritative
+  entity semantics, relationships, validation, and schema-drift contract
 - [Configuration Structure](CONFIG_STRUCTURE.md) - Directory layout, file organization, loading order
 - [Song Format Reference](docs/04-SONG-FORMAT/song-structure.md) - YAML schema and examples
 - [Device Configuration](docs/04-SONG-FORMAT/device-configuration.md) - Set up MIDI devices
