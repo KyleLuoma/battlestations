@@ -55,6 +55,14 @@ The server requires `--ai-config` to point to an OpenAI-compatible YAML/JSON
 configuration containing `base_url`, `api_key`, and `model`. The credential
 file and API key are never returned by the catalog or browser API.
 
+## Set editor
+
+Set entries are managed as performance cards rather than raw JSON. The editor
+loads song titles, artists, arrangement roles, and instruments from the song
+catalog while persisting only `{song, arrangement}` references. Performances can
+be added from a searchable arrangement picker, removed, moved with arrow
+controls, or dragged into a new order.
+
 JSON is edited recursively with type-preserving primitive controls, object
 cards, and reorderable arrays. Raw JSON is a read-only view of the tagged
 document. The TUI preview is derived from `lyric_cues` sections and is

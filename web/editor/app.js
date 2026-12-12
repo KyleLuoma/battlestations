@@ -23,6 +23,8 @@ const state = {
   lyricSelection: null,
   lyricTextSnapshot: null,
   songSelection: null,
+  setSongChoices: null,
+  setSongLoading: false,
   aiJobId: null,
   aiPollTimer: null,
   aiDraft: null,
@@ -305,6 +307,7 @@ async function refreshCatalog() {
     const catalog = await apiJson("/api/catalog");
     if (!Array.isArray(catalog)) throw new Error("Catalog response must be a JSON array.");
     state.catalog = catalog;
+    state.setSongChoices = null;
     renderCatalog();
     setStatus(`${catalog.length} document${catalog.length === 1 ? "" : "s"} loaded`, "success");
   });
@@ -445,9 +448,217 @@ function renderForm() {
     elements.form.append(renderSongWorkspace());
     return;
   }
+  if (state.loaded?.document?.kind === "set") {
+    elements.form.append(renderSetWorkspace());
+    loadSetSongChoices();
+    return;
+  }
   const root = renderValue(state.loaded.document.content, []);
   root.classList.add("root");
   elements.form.append(root);
+}
+
+async function loadSetSongChoices() {
+  if (state.setSongChoices || state.setSongLoading) return;
+  state.setSongLoading = true;
+  const expectedSetPath = state.selectedPath;
+  try {
+    const paths = state.catalog.filter((entry) => entry.kind === "song").map((entry) => entry.path);
+    const songs = await Promise.all(paths.map(async (path) => {
+      const loaded = await apiJson(apiPath(path));
+      return { path, song: loaded.document.content };
+    }));
+    state.setSongChoices = songs;
+  } catch (error) {
+    setStatus(`Could not load set song choices: ${error.message}`, "error");
+    state.setSongChoices = [];
+  } finally {
+    state.setSongLoading = false;
+    if (state.selectedPath === expectedSetPath && state.loaded?.document?.kind === "set") {
+      renderForm();
+    }
+  }
+}
+
+function renderSetWorkspace() {
+  const set = state.loaded.document.content;
+  const workspace = el("div", "set-workspace");
+  const metadata = el("section", "object-card set-metadata");
+  const metadataHeading = el("div", "set-panel-heading");
+  metadataHeading.append(
+    el("div", "eyebrow", "SET DETAILS"),
+    el("span", "set-entry-count", `${set.entries?.length || 0} performance${set.entries?.length === 1 ? "" : "s"}`)
+  );
+  metadata.append(metadataHeading);
+  ["id", "title"].forEach((key) => {
+    const row = el("div", "field-row");
+    const label = el("label", "field-label", titleize(key));
+    const input = renderPrimitive(set[key], [key]);
+    input.classList.add("field-value");
+    row.append(label, input);
+    metadata.append(row);
+  });
+  const display = el("details", "set-display-settings");
+  display.append(el("summary", "", "Display settings"));
+  display.append(renderValue(set.view ||= {}, ["view"]));
+  metadata.append(display);
+
+  const listPanel = el("section", "set-list-panel");
+  const listHeading = el("div", "set-panel-heading");
+  listHeading.append(
+    el("h2", "", "Performance order"),
+    el("span", "helper-text", "Drag to reorder")
+  );
+  listPanel.append(listHeading);
+  const list = el("div", "set-list");
+  (set.entries || []).forEach((entry, index) => {
+    list.append(renderSetEntry(entry, index));
+  });
+  if (!set.entries?.length) list.append(el("p", "preview-empty", "Add a song arrangement to this set."));
+  listPanel.append(list);
+
+  workspace.append(metadata, listPanel, renderSetPicker());
+  return workspace;
+}
+
+function resolveSetEntry(entry) {
+  const songChoice = state.setSongChoices?.find((choice) => choice.path === entry.song);
+  const song = songChoice?.song;
+  const arrangement = song?.arrangements?.find((candidate) => candidate.id === entry.arrangement);
+  return {
+    song,
+    arrangement,
+    title: song?.title || entry.song,
+    artist: song?.artist || "",
+    role: arrangement?.role || entry.arrangement,
+  };
+}
+
+function renderSetEntry(entry, index) {
+  const resolved = resolveSetEntry(entry);
+  const card = el("article", "set-entry-card");
+  card.draggable = true;
+  card.addEventListener("dragstart", (event) => {
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData("application/x-battlestations-set-entry", String(index));
+    card.classList.add("dragging");
+  });
+  card.addEventListener("dragend", () => {
+    card.classList.remove("dragging");
+    document.querySelectorAll(".set-entry-card.drop-target").forEach((node) => node.classList.remove("drop-target"));
+  });
+  card.addEventListener("dragover", (event) => {
+    if (!event.dataTransfer.types.includes("application/x-battlestations-set-entry")) return;
+    event.preventDefault();
+    card.classList.add("drop-target");
+  });
+  card.addEventListener("dragleave", () => card.classList.remove("drop-target"));
+  card.addEventListener("drop", (event) => {
+    event.preventDefault();
+    card.classList.remove("drop-target");
+    const source = Number(event.dataTransfer.getData("application/x-battlestations-set-entry"));
+    moveSetEntry(source, index);
+  });
+
+  const handle = el("span", "set-drag-handle", "⋮⋮");
+  handle.title = "Drag to reorder";
+  const number = el("span", "set-entry-number", String(index + 1));
+  const details = el("div", "set-entry-details");
+  details.append(
+    el("strong", "set-entry-title", resolved.title),
+    el("span", "set-entry-subtitle", [resolved.artist, resolved.role].filter(Boolean).join(" · "))
+  );
+  const instruments = el("div", "set-entry-instruments");
+  (resolved.arrangement?.instruments || []).forEach((instrument) => {
+    const badge = el("span", "instrument-badge");
+    badge.append(instrumentSwatch(instrument.color), document.createTextNode(instrument.name || instrument.id));
+    instruments.append(badge);
+  });
+  details.append(instruments);
+  const actions = el("div", "set-entry-actions");
+  const up = el("button", "mini-button", "↑");
+  up.type = "button";
+  up.disabled = index === 0;
+  up.title = "Move earlier";
+  up.addEventListener("click", () => moveSetEntry(index, index - 1));
+  const down = el("button", "mini-button", "↓");
+  down.type = "button";
+  down.disabled = index + 1 === state.loaded.document.content.entries.length;
+  down.title = "Move later";
+  down.addEventListener("click", () => moveSetEntry(index, index + 1));
+  const remove = el("button", "mini-button danger", "Remove");
+  remove.type = "button";
+  remove.addEventListener("click", () => {
+    if (!window.confirm(`Remove ${resolved.title} / ${resolved.role} from this set?`)) return;
+    mutateDocument(() => {
+      state.loaded.document.content.entries.splice(index, 1);
+      renderEditor();
+    });
+  });
+  actions.append(up, down, remove);
+  card.append(handle, number, details, actions);
+  return card;
+}
+
+function moveSetEntry(sourceIndex, targetIndex) {
+  const entries = state.loaded.document.content.entries;
+  if (sourceIndex === targetIndex || sourceIndex < 0 || targetIndex < 0 || targetIndex >= entries.length) return;
+  mutateDocument(() => {
+    const [entry] = entries.splice(sourceIndex, 1);
+    entries.splice(sourceIndex < targetIndex ? targetIndex : targetIndex, 0, entry);
+    renderEditor();
+  });
+}
+
+function renderSetPicker() {
+  const panel = el("section", "set-picker");
+  const heading = el("div", "set-panel-heading");
+  heading.append(el("h2", "", "Add arrangement"), el("span", "helper-text", "Search songs or roles"));
+  const search = el("input", "set-picker-search");
+  search.type = "search";
+  search.placeholder = "Song, artist, path, or arrangement";
+  const results = el("div", "set-picker-results");
+  const renderResults = () => {
+    results.replaceChildren();
+    if (state.setSongLoading) {
+      results.append(el("p", "helper-text", "Loading song arrangements…"));
+      return;
+    }
+    const query = search.value.trim().toLowerCase();
+    const choices = (state.setSongChoices || []).flatMap((choice) =>
+      (choice.song.arrangements || []).map((arrangement) => ({ ...choice, arrangement }))
+    ).filter((choice) =>
+      !query
+      || `${choice.song.title} ${choice.song.artist} ${choice.path} ${choice.arrangement.role} ${choice.arrangement.id}`.toLowerCase().includes(query)
+    );
+    if (!choices.length) {
+      results.append(el("p", "helper-text", "No matching song arrangements."));
+      return;
+    }
+    choices.forEach((choice) => {
+      const row = el("article", "set-picker-result");
+      const detail = el("div", "set-picker-result-detail");
+      detail.append(
+        el("strong", "", choice.song.title),
+        el("span", "set-entry-subtitle", `${choice.song.artist || "Unknown artist"} · ${choice.arrangement.role || choice.arrangement.id}`)
+      );
+      const add = el("button", "mini-button primary", "Add");
+      add.type = "button";
+      add.addEventListener("click", () => mutateDocument(() => {
+        state.loaded.document.content.entries.push({
+          song: choice.path,
+          arrangement: choice.arrangement.id,
+        });
+        renderEditor();
+      }));
+      row.append(detail, add);
+      results.append(row);
+    });
+  };
+  search.addEventListener("input", renderResults);
+  panel.append(heading, search, results);
+  renderResults();
+  return panel;
 }
 
 function pathLabel(path) {
