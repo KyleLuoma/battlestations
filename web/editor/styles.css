@@ -454,6 +454,72 @@ dialog label { color: var(--muted); font-size: .8rem; }
 }
 .song-detail-heading h3 { margin: 0; color: var(--text); }
 .song-detail > .object-card { margin: 0; box-shadow: none; }
+.outline-add-arrangement {
+  margin-top: .35rem;
+  color: var(--cyan);
+  font-weight: 700;
+}
+.arrangement-editor { display: grid; gap: 1rem; min-width: 0; }
+.arrangement-metadata, .arrangement-instruments-panel, .arrangement-effects-panel {
+  padding: .9rem;
+  border: 1px solid var(--line);
+  background: rgb(16 23 28 / 94%);
+}
+.arrangement-metadata-grid {
+  display: grid;
+  grid-template-columns: minmax(9rem, .45fr) minmax(14rem, 1fr);
+  gap: .7rem;
+  margin-top: .55rem;
+}
+.legacy-routing-warning {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .55rem 1rem;
+  padding: .75rem;
+  border: 1px solid var(--orange);
+  background: rgb(240 173 99 / 8%);
+  color: var(--orange);
+}
+.legacy-routing-warning span { flex: 1; min-width: 12rem; color: var(--muted); font-size: .7rem; }
+.arrangement-add-actions { display: flex; gap: .45rem; }
+.arrangement-instruments-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+  gap: .75rem;
+}
+.arrangement-instrument-card {
+  padding: .85rem;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--orange);
+  background: var(--panel-2);
+}
+.arrangement-instrument-card.midi { border-left-color: var(--cyan); }
+.arrangement-instrument-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem;
+  margin-bottom: .65rem;
+}
+.arrangement-instrument-identity { display: grid; flex: 1; gap: .3rem; min-width: 0; }
+.arrangement-instrument-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .6rem;
+}
+.arrangement-instrument-fields .midi-control-field:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.bank-patch-picker { display: grid; gap: .5rem; grid-column: 1 / -1; }
+.arrangement-effects-panel { display: grid; gap: .65rem; }
+.arrangement-effect-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7rem auto;
+  gap: .65rem;
+  align-items: end;
+  padding: .65rem;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+}
 .selected-section { border-left-color: var(--cyan); }
 .all-sections-stack { display: grid; gap: 1rem; }
 .stacked-section {
@@ -732,6 +798,9 @@ dialog label { color: var(--muted); font-size: .8rem; }
   .set-workspace { grid-template-columns: 1fr; }
   .midi-device-controls { grid-template-columns: 1fr; }
   .set-picker { position: static; }
+  .arrangement-metadata-grid, .arrangement-instrument-fields, .arrangement-effect-card {
+    grid-template-columns: 1fr;
+  }
   .set-entry-card { grid-template-columns: 1rem 2rem minmax(0, 1fr); }
   .set-entry-actions { grid-column: 3; }
   .song-workspace { grid-template-columns: 1fr; }

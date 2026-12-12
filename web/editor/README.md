@@ -102,3 +102,19 @@ view.
 Deleting a page with sections moves them to the orphanage after confirmation.
 The last page of an arrangement cannot be deleted because the TUI requires an
 active page.
+
+## Arrangement editor
+
+Arrangements are created from the song outline and render as purpose-built
+cards rather than nested JSON. Instrument cards support:
+
+- Manual/non-MIDI references such as guitar or ukulele
+- MIDI device selection from `midi-devices.yaml`
+- Hierarchical patch-bank group → patch selection
+- Direct inline patch selection for devices without a patch bank
+- Instrument ID/name/color editing
+- Automatic cleanup of section assignments when an instrument is deleted
+
+Effect changes have dedicated device/preset cards. A warning exposes legacy
+arrangement-level primary routing so it can be cleared rather than silently
+duplicating a per-instrument patch send.

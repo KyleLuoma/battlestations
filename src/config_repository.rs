@@ -1,5 +1,5 @@
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     fs,
     io::Write,
     path::{Component, Path, PathBuf},
@@ -528,12 +528,22 @@ impl ConfigRepository {
                 _ => None,
             })
             .collect();
+        let effective_midi_patches = midi
+            .map(|file| effective_patch_ids(file, &documents, &self.root))
+            .transpose()?;
 
         for (path, document) in &documents {
             match document {
                 ConfigDocument::Song(song) => {
                     if let Some(midi) = midi {
-                        validate_song_midi(path, song, midi)?;
+                        validate_song_midi(
+                            path,
+                            song,
+                            midi,
+                            effective_midi_patches
+                                .as_ref()
+                                .expect("MIDI patch map exists with MIDI file"),
+                        )?;
                     } else {
                         ensure!(
                             !song_requires_midi(song),
@@ -793,6 +803,34 @@ fn validate_patch_bank_links(
     Ok(())
 }
 
+fn effective_patch_ids(
+    file: &MidiDeviceFile,
+    documents: &HashMap<String, ConfigDocument>,
+    root: &Path,
+) -> Result<HashMap<String, HashSet<String>>> {
+    let mut effective = HashMap::new();
+    for device in &file.devices {
+        let mut patch_ids: HashSet<String> = device.patches.keys().cloned().collect();
+        if let Some(bank_path) = &device.patch_bank_file {
+            let resolved = resolve_config_path(root, bank_path, "patch_bank_file")?;
+            let relative = resolved.strip_prefix(root)?.to_string_lossy().to_string();
+            let ConfigDocument::PatchBank(bank) = documents
+                .get(&relative)
+                .with_context(|| format!("missing linked patch bank {relative:?}"))?
+            else {
+                bail!("linked document {relative:?} is not a patch bank");
+            };
+            for group in bank.patch_groups.values() {
+                for patch in &group.patches {
+                    patch_ids.insert(patch.id.clone());
+                }
+            }
+        }
+        effective.insert(device.id.clone(), patch_ids);
+    }
+    Ok(effective)
+}
+
 fn validate_patch_bank(file: &PatchBankFile) -> Result<()> {
     ensure!(
         file.schema_version == 1,
@@ -856,7 +894,12 @@ fn song_requires_midi(song: &Song) -> bool {
     })
 }
 
-fn validate_song_midi(path: &str, song: &Song, midi: &MidiDeviceFile) -> Result<()> {
+fn validate_song_midi(
+    path: &str,
+    song: &Song,
+    midi: &MidiDeviceFile,
+    effective_patches: &HashMap<String, HashSet<String>>,
+) -> Result<()> {
     let devices: HashMap<_, _> = midi
         .devices
         .iter()
@@ -873,7 +916,7 @@ fn validate_song_midi(path: &str, song: &Song, midi: &MidiDeviceFile) -> Result<
             }
         }
         if let Some(device_id) = &arrangement.midi.device {
-            let device = devices.get(device_id.as_str()).with_context(|| {
+            devices.get(device_id.as_str()).with_context(|| {
                 format!(
                     "{path}: arrangement {:?} references unknown MIDI device",
                     arrangement.id
@@ -881,20 +924,24 @@ fn validate_song_midi(path: &str, song: &Song, midi: &MidiDeviceFile) -> Result<
             })?;
             if let Some(patch) = &arrangement.midi.auto_patch {
                 ensure!(
-                    device.patches.contains_key(patch),
+                    effective_patches
+                        .get(device_id)
+                        .is_some_and(|patches| patches.contains(patch)),
                     "{path}: MIDI patch {patch:?} not found on device {device_id:?}"
                 );
             }
         }
         for mapping in &arrangement.midi.instrument_patches {
-            let device = devices.get(mapping.device.as_str()).with_context(|| {
+            devices.get(mapping.device.as_str()).with_context(|| {
                 format!(
                     "{path}: instrument mapping references unknown MIDI device {:?}",
                     mapping.device
                 )
             })?;
             ensure!(
-                device.patches.contains_key(&mapping.auto_patch),
+                effective_patches
+                    .get(&mapping.device)
+                    .is_some_and(|patches| patches.contains(&mapping.auto_patch)),
                 "{path}: MIDI patch {:?} not found on device {:?}",
                 mapping.auto_patch,
                 mapping.device
@@ -927,7 +974,9 @@ fn validate_song_midi(path: &str, song: &Song, midi: &MidiDeviceFile) -> Result<
                                     )
                                 })?;
                                 ensure!(
-                                    device.patches.contains_key(patch),
+                                    effective_patches
+                                        .get(&device.id)
+                                        .is_some_and(|patches| patches.contains(patch)),
                                     "{path}: event MIDI patch {patch:?} not found on device {:?}",
                                     device.id
                                 );
@@ -1132,6 +1181,31 @@ mod tests {
             .unwrap_err();
         assert!(format!("{error:#}").contains("missing-patch"));
         assert_eq!(fs::read(temporary.path().join(path)).unwrap(), original);
+    }
+
+    #[test]
+    fn accepts_patch_ids_imported_from_linked_patch_bank() {
+        let (_temporary, repository) = config_copy();
+        let path = "songs/when-you-were-young-multi.yaml";
+        let mut loaded = repository.load(path).unwrap();
+        let ConfigDocument::Song(song) = &mut loaded.document else {
+            panic!("expected song document");
+        };
+        song.arrangements[0].midi.instrument_patches[1].auto_patch = "piano-01".to_owned();
+
+        repository
+            .save(path, Some(&loaded.revision), &loaded.document)
+            .unwrap();
+        assert_eq!(
+            repository.load(path).unwrap().revision,
+            repository
+                .catalog()
+                .unwrap()
+                .iter()
+                .find(|entry| entry.path == path)
+                .unwrap()
+                .revision
+        );
     }
 
     #[test]

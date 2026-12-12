@@ -26,7 +26,9 @@ const state = {
   setSongChoices: null,
   setSongLoading: false,
   midiBankChoices: null,
+  midiDeviceFile: null,
   midiBankLoading: false,
+  patchGroupSelections: {},
   aiJobId: null,
   aiPollTimer: null,
   aiDraft: null,
@@ -311,6 +313,7 @@ async function refreshCatalog() {
     state.catalog = catalog;
     state.setSongChoices = null;
     state.midiBankChoices = null;
+    state.midiDeviceFile = null;
     renderCatalog();
     setStatus(`${catalog.length} document${catalog.length === 1 ? "" : "s"} loaded`, "success");
   });
@@ -449,6 +452,7 @@ function renderForm() {
   elements.form.replaceChildren();
   if (state.loaded?.document?.kind === "song") {
     elements.form.append(renderSongWorkspace());
+    loadMidiBankChoices();
     return;
   }
   if (state.loaded?.document?.kind === "set") {
@@ -489,11 +493,18 @@ async function loadSetSongChoices() {
 }
 
 async function loadMidiBankChoices() {
-  if (state.midiBankChoices || state.midiBankLoading) return;
+  if ((state.midiBankChoices && state.midiDeviceFile) || state.midiBankLoading) return;
   state.midiBankLoading = true;
   const expectedPath = state.selectedPath;
   try {
     const paths = state.catalog.filter((entry) => entry.kind === "patch_bank").map((entry) => entry.path);
+    const midiEntry = state.catalog.find((entry) => entry.path === "midi-devices.yaml");
+    if (midiEntry) {
+      const midi = await apiJson(apiPath(midiEntry.path));
+      state.midiDeviceFile = midi.document.content;
+    } else {
+      state.midiDeviceFile = { devices: [] };
+    }
     state.midiBankChoices = await Promise.all(paths.map(async (path) => {
       const loaded = await apiJson(apiPath(path));
       return { path, bank: loaded.document.content };
@@ -503,7 +514,8 @@ async function loadMidiBankChoices() {
     state.midiBankChoices = [];
   } finally {
     state.midiBankLoading = false;
-    if (state.selectedPath === expectedPath && state.loaded?.document?.kind === "midi_devices") {
+    if (state.selectedPath === expectedPath &&
+        ["midi_devices", "song"].includes(state.loaded?.document?.kind)) {
       renderForm();
     }
   }
@@ -995,11 +1007,7 @@ function renderSongWorkspace() {
   } else if (!selectedPath.length) {
     detail.append(renderObjectFields(song, [], new Set(["arrangements"]), "Song details"));
   } else if (selected?.pages && selectedPath.length === 2 && selectedPath[0] === "arrangements") {
-    detail.append(renderObjectFields(selected, selectedPath, new Set(["pages", "unassigned_sections"]), "Arrangement"));
-    detail.append(renderCompactListSummary("Pages", selected.pages.map((page) => page.id || "Untitled page")));
-    if (selected.unassigned_sections?.length) {
-      detail.append(renderCompactListSummary("Orphaned sections", selected.unassigned_sections.map((section) => section.title || titleize(section.type))));
-    }
+    detail.append(renderArrangementEditor(selected, selectedPath));
   } else if (selected?.sections && selectedPath.at(-2) === "pages") {
     detail.append(renderObjectFields(selected, selectedPath, new Set(["sections"]), "Page"));
     detail.append(renderCompactListSummary("Sections", selected.sections.map((section) => section.title || titleize(section.type))));
@@ -1033,6 +1041,10 @@ function renderSongOutline(song) {
   });
   outline.append(allSections);
   outlineButton(outline, "Song details", [], "song-outline-root");
+  const addArrangement = el("button", "outline-button outline-add-arrangement", "+ Arrangement");
+  addArrangement.type = "button";
+  addArrangement.addEventListener("click", () => addSongArrangement(song));
+  outline.append(addArrangement);
   const arrangements = song.arrangements || [];
   arrangements.forEach((arrangement, arrangementIndex) => {
     arrangement.unassigned_sections ||= [];
@@ -1101,6 +1113,35 @@ function renderSongOutline(song) {
     outline.append(arrangementGroup);
   });
   return outline;
+}
+
+async function addSongArrangement(song) {
+  const role = await requestText("Arrangement role", "New arrangement");
+  if (!role) return;
+  const defaultId = role.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "arrangement";
+  let id = await requestText("Arrangement ID", defaultId);
+  if (!id) return;
+  if (song.arrangements.some((arrangement) => arrangement.id === id)) {
+    setStatus(`Arrangement ID ${id} already exists.`, "error");
+    return;
+  }
+  mutateDocument(() => {
+    song.arrangements.push({
+      id,
+      role,
+      pages: [{ id: "page-1", sections: [] }],
+      actions: [],
+      unassigned_sections: [],
+      instruments: [],
+      midi: {},
+      effects: [],
+    });
+    state.songSelection = {
+      label: role,
+      path: ["arrangements", song.arrangements.length - 1],
+    };
+    renderEditor();
+  });
 }
 
 function nextPageId(pages) {
@@ -1270,6 +1311,392 @@ function renderAllSongSections(song) {
   });
   if (!sectionCount) stack.append(el("p", "preview-empty", "This song has no sections."));
   return stack;
+}
+
+function renderArrangementEditor(arrangement, path) {
+  arrangement.instruments ||= [];
+  arrangement.effects ||= [];
+  arrangement.midi ||= {};
+  arrangement.midi.instrument_patches ||= [];
+  const editor = el("div", "arrangement-editor");
+
+  const metadata = el("section", "arrangement-metadata");
+  metadata.append(el("p", "eyebrow", "ARRANGEMENT"));
+  const metadataGrid = el("div", "arrangement-metadata-grid");
+  ["id", "role"].forEach((key) => {
+    const field = el("label", "midi-control-field", titleize(key));
+    const input = el("input");
+    input.value = arrangement[key] || "";
+    input.addEventListener("change", () => {
+      const next = input.value.trim();
+      if (!next) {
+        input.value = arrangement[key];
+        return;
+      }
+      if (key === "id" && state.loaded.document.content.arrangements.some(
+        (candidate) => candidate !== arrangement && candidate.id === next
+      )) {
+        input.value = arrangement.id;
+        setStatus(`Arrangement ID ${next} already exists.`, "error");
+        return;
+      }
+      mutateDocument(() => {
+        arrangement[key] = next;
+        state.songSelection.label = key === "role" ? next : state.songSelection.label;
+        renderEditor();
+      });
+    });
+    field.append(input);
+    metadataGrid.append(field);
+  });
+  metadata.append(metadataGrid);
+  editor.append(metadata);
+
+  if (arrangement.midi.device || arrangement.midi.auto_patch) {
+    const warning = el("div", "legacy-routing-warning");
+    warning.append(
+      el("strong", "", "Legacy primary route is active"),
+      el(
+        "span",
+        "",
+        `${arrangement.midi.device || "No device"} / ${arrangement.midi.auto_patch || "No patch"}`
+      )
+    );
+    const clear = el("button", "mini-button danger", "Clear legacy route");
+    clear.type = "button";
+    clear.addEventListener("click", () => mutateDocument(() => {
+      delete arrangement.midi.device;
+      delete arrangement.midi.auto_patch;
+      renderEditor();
+    }));
+    warning.append(clear);
+    editor.append(warning);
+  }
+
+  const instrumentsPanel = el("section", "arrangement-instruments-panel");
+  const heading = el("div", "set-panel-heading");
+  heading.append(
+    el("h2", "", "Instruments"),
+    el("span", "helper-text", "These IDs drive section color assignments")
+  );
+  const addActions = el("div", "arrangement-add-actions");
+  const addMidi = el("button", "button primary", "+ MIDI instrument");
+  addMidi.type = "button";
+  addMidi.addEventListener("click", () => addArrangementInstrument(arrangement, true));
+  const addManual = el("button", "button subtle", "+ Manual instrument");
+  addManual.type = "button";
+  addManual.addEventListener("click", () => addArrangementInstrument(arrangement, false));
+  addActions.append(addMidi, addManual);
+  heading.append(addActions);
+  instrumentsPanel.append(heading);
+  const instrumentsGrid = el("div", "arrangement-instruments-grid");
+  arrangement.instruments.forEach((instrument, index) =>
+    instrumentsGrid.append(renderArrangementInstrument(arrangement, instrument, index))
+  );
+  if (!arrangement.instruments.length) {
+    instrumentsGrid.append(el("p", "preview-empty", "Add MIDI or manual instruments for this arrangement."));
+  }
+  instrumentsPanel.append(instrumentsGrid);
+  editor.append(instrumentsPanel);
+
+  const effects = el("section", "arrangement-effects-panel");
+  const effectsHeading = el("div", "set-panel-heading");
+  effectsHeading.append(el("h2", "", "Effect changes"));
+  const addEffect = el("button", "button subtle", "+ Effect");
+  addEffect.type = "button";
+  addEffect.addEventListener("click", () => mutateDocument(() => {
+    arrangement.effects.push({ device: "rp360x", auto_effect: 1 });
+    renderEditor();
+  }));
+  effectsHeading.append(addEffect);
+  effects.append(effectsHeading);
+  arrangement.effects.forEach((effect, index) => effects.append(renderArrangementEffect(arrangement, effect, index)));
+  if (!arrangement.effects.length) effects.append(el("p", "helper-text", "No arrangement-load effects."));
+  editor.append(effects);
+
+  return editor;
+}
+
+function addArrangementInstrument(arrangement, midi) {
+  const id = nextArrangementInstrumentId(arrangement.instruments);
+  mutateDocument(() => {
+    const instrument = {
+      id,
+      name: midi ? "MIDI Instrument" : "Manual Instrument",
+      color: midi ? "#00BFFF" : "#FF8C00",
+    };
+    if (midi && state.midiDeviceFile?.devices?.length) {
+      instrument.midi_device = state.midiDeviceFile.devices[0].id;
+    }
+    arrangement.instruments.push(instrument);
+    renderEditor();
+  });
+}
+
+function nextArrangementInstrumentId(instruments) {
+  let number = instruments.length + 1;
+  while (instruments.some((instrument) => instrument.id === `instrument-${number}`)) number += 1;
+  return `instrument-${number}`;
+}
+
+function renderArrangementInstrument(arrangement, instrument, index) {
+  const card = el("article", `arrangement-instrument-card${instrument.midi_device ? " midi" : " manual"}`);
+  const mapping = arrangement.midi.instrument_patches.find(
+    (candidate) => candidate.instrument_id === instrument.id
+  );
+  const header = el("div", "arrangement-instrument-header");
+  const identity = el("div", "arrangement-instrument-identity");
+  const name = el("input", "midi-device-name");
+  name.value = instrument.name || "";
+  name.placeholder = "Instrument name";
+  name.addEventListener("input", () => {
+    instrument.name = name.value;
+    markDirty();
+  });
+  const id = el("input", "midi-device-id");
+  id.value = instrument.id;
+  id.placeholder = "instrument-id";
+  id.addEventListener("change", () => {
+    const oldId = instrument.id;
+    const nextId = id.value.trim();
+    if (!nextId || arrangement.instruments.some(
+      (candidate) => candidate !== instrument && candidate.id === nextId
+    )) {
+      id.value = oldId;
+      setStatus(nextId ? `Instrument ID ${nextId} already exists.` : "Instrument ID is required.", "error");
+      return;
+    }
+    if (nextId === oldId) return;
+    mutateDocument(() => {
+      instrument.id = nextId;
+      arrangement.midi.instrument_patches
+        .filter((candidate) => candidate.instrument_id === oldId)
+        .forEach((candidate) => { candidate.instrument_id = nextId; });
+      arrangement.pages.forEach((page) => page.sections.forEach((section) => {
+        section.instruments = (section.instruments || []).map((item) => item === oldId ? nextId : item);
+      }));
+      arrangement.unassigned_sections?.forEach((section) => {
+        section.instruments = (section.instruments || []).map((item) => item === oldId ? nextId : item);
+      });
+      renderEditor();
+    });
+  });
+  identity.append(name, id);
+  const remove = el("button", "button ghost danger", "Delete");
+  remove.type = "button";
+  remove.addEventListener("click", () => {
+    if (!window.confirm(`Delete instrument "${instrument.name || instrument.id}" and remove its section assignments?`)) return;
+    mutateDocument(() => {
+      arrangement.instruments.splice(index, 1);
+      arrangement.midi.instrument_patches = arrangement.midi.instrument_patches.filter(
+        (candidate) => candidate.instrument_id !== instrument.id
+      );
+      arrangement.pages.forEach((page) => page.sections.forEach((section) => {
+        section.instruments = (section.instruments || []).filter((item) => item !== instrument.id);
+      }));
+      arrangement.unassigned_sections?.forEach((section) => {
+        section.instruments = (section.instruments || []).filter((item) => item !== instrument.id);
+      });
+      renderEditor();
+    });
+  });
+  header.append(identity, remove);
+  card.append(header);
+
+  const fields = el("div", "arrangement-instrument-fields");
+  const colorField = el("label", "midi-control-field", "Display color");
+  const color = el("input");
+  color.type = "color";
+  color.value = /^#[0-9a-f]{6}$/i.test(instrument.color || "") ? instrument.color : "#8fa1a9";
+  color.addEventListener("input", () => {
+    instrument.color = color.value;
+    markDirty();
+  });
+  colorField.append(color);
+  fields.append(colorField);
+
+  const typeField = el("label", "midi-control-field", "Instrument type");
+  const type = el("select");
+  type.append(
+    Object.assign(el("option", "", "Manual / non-MIDI"), { value: "manual" }),
+    Object.assign(el("option", "", "MIDI instrument"), { value: "midi" })
+  );
+  type.value = instrument.midi_device ? "midi" : "manual";
+  type.addEventListener("change", () => mutateDocument(() => {
+    if (type.value === "manual") {
+      delete instrument.midi_device;
+      arrangement.midi.instrument_patches = arrangement.midi.instrument_patches.filter(
+        (candidate) => candidate.instrument_id !== instrument.id
+      );
+    } else if (state.midiDeviceFile?.devices?.length) {
+      instrument.midi_device = state.midiDeviceFile.devices[0].id;
+    }
+    renderEditor();
+  }));
+  typeField.append(type);
+  fields.append(typeField);
+
+  if (instrument.midi_device) {
+    const devices = state.midiDeviceFile?.devices || [];
+    const deviceField = el("label", "midi-control-field", "MIDI device");
+    const deviceSelect = el("select");
+    const currentDevice = devices.find((device) => device.id === instrument.midi_device);
+    if (!currentDevice) {
+      deviceSelect.append(Object.assign(el("option", "", instrument.midi_device), {
+        value: instrument.midi_device,
+      }));
+    }
+    devices.forEach((device) => {
+      const option = el("option", "", `${device.name} · channel ${device.channel}`);
+      option.value = device.id;
+      deviceSelect.append(option);
+    });
+    deviceSelect.value = instrument.midi_device;
+    deviceSelect.addEventListener("change", () => mutateDocument(() => {
+      instrument.midi_device = deviceSelect.value;
+      arrangement.midi.instrument_patches = arrangement.midi.instrument_patches.filter(
+        (candidate) => candidate.instrument_id !== instrument.id
+      );
+      renderEditor();
+    }));
+    deviceField.append(deviceSelect);
+    fields.append(deviceField);
+
+    fields.append(renderBankPatchPicker(arrangement, instrument, currentDevice, mapping));
+  }
+  card.append(fields);
+  return card;
+}
+
+function patchGroupsForDevice(device) {
+  const groups = [];
+  if (!device) return groups;
+  const inline = Object.entries(device.patches || {});
+  if (inline.length) {
+    groups.push({
+      id: "inline",
+      label: "Inline patches",
+      patches: inline.sort(([a], [b]) => a.localeCompare(b)).map(([id, patch]) => ({
+        id,
+        name: patch.name || id,
+      })),
+    });
+  }
+  const bank = (state.midiBankChoices || []).find(
+    (choice) => choice.path === device?.patch_bank_file
+  )?.bank;
+  Object.entries(bank?.patch_groups || {}).forEach(([groupId, patchGroup]) => {
+    groups.push({
+      id: `bank:${groupId}`,
+      label: patchGroup.group_name || groupId,
+      patches: patchGroup.patches.map((patch) => ({ id: patch.id, name: patch.name })),
+    });
+  });
+  return groups;
+}
+
+function renderBankPatchPicker(arrangement, instrument, device, mapping) {
+  const picker = el("div", "bank-patch-picker");
+  const groups = patchGroupsForDevice(device);
+  if (!device || !groups.length) {
+    const disabled = el("select");
+    disabled.disabled = true;
+    disabled.append(el("option", "", "No patches available"));
+    picker.append(disabled);
+    return picker;
+  }
+  const key = `${instrument.id}:${device.id}`;
+  const selectedPatch = mapping?.auto_patch || "";
+  const selectedGroup = groups.find((group) =>
+    group.patches.some((patch) => patch.id === selectedPatch)
+  )?.id || state.patchGroupSelections[key] || groups[0].id;
+
+  const patchSelect = el("select");
+  patchSelect.setAttribute("aria-label", "Auto-load patch");
+  const renderPatches = (groupId) => {
+    patchSelect.replaceChildren();
+    patchSelect.append(Object.assign(el("option", "", "No automatic patch"), { value: "" }));
+    const group = groups.find((candidate) => candidate.id === groupId);
+    group?.patches.forEach((patch) => {
+      const option = el("option", "", `${patch.name} (${patch.id})`);
+      option.value = patch.id;
+      patchSelect.append(option);
+    });
+    patchSelect.value = group?.patches.some((patch) => patch.id === selectedPatch)
+      ? selectedPatch
+      : "";
+  };
+  if (groups.length > 1) {
+    const groupField = el("label", "midi-control-field", "Patch bank / group");
+    const groupSelect = el("select");
+    groupSelect.setAttribute("aria-label", "Patch bank or group");
+    groups.forEach((group) => {
+      const option = el("option", "", group.label);
+      option.value = group.id;
+      groupSelect.append(option);
+    });
+    groupSelect.value = selectedGroup;
+    groupSelect.addEventListener("change", () => {
+      state.patchGroupSelections[key] = groupSelect.value;
+      renderPatches(groupSelect.value);
+    });
+    groupField.append(groupSelect);
+    picker.append(groupField);
+  }
+  const patchField = el("label", "midi-control-field", groups.length > 1 ? "Patch" : "Auto-load patch");
+  renderPatches(selectedGroup);
+  patchSelect.addEventListener("change", () => mutateDocument(() => {
+    const selected = patchSelect.value;
+    arrangement.midi.instrument_patches = arrangement.midi.instrument_patches.filter(
+      (candidate) => candidate.instrument_id !== instrument.id
+    );
+    if (selected) {
+      arrangement.midi.instrument_patches.push({
+        instrument_id: instrument.id,
+        device: instrument.midi_device,
+        auto_patch: selected,
+      });
+    }
+    renderEditor();
+  }));
+  patchField.append(patchSelect);
+  picker.append(patchField);
+  return picker;
+}
+
+function renderArrangementEffect(arrangement, effect, index) {
+  const card = el("div", "arrangement-effect-card");
+  const deviceField = el("label", "midi-control-field", "Effect device");
+  const device = el("input");
+  device.value = effect.device || "";
+  device.placeholder = "rp360x";
+  device.addEventListener("input", () => {
+    effect.device = device.value;
+    markDirty();
+  });
+  deviceField.append(device);
+  const presetField = el("label", "midi-control-field", "Preset");
+  const preset = el("input");
+  preset.type = "number";
+  preset.min = "1";
+  preset.max = "255";
+  preset.value = String(effect.auto_effect ?? 1);
+  preset.addEventListener("input", () => {
+    const value = Number(preset.value);
+    if (Number.isInteger(value) && value > 0) {
+      effect.auto_effect = value;
+      markDirty();
+    }
+  });
+  presetField.append(preset);
+  const remove = el("button", "button ghost danger", "Delete");
+  remove.type = "button";
+  remove.addEventListener("click", () => mutateDocument(() => {
+    arrangement.effects.splice(index, 1);
+    renderEditor();
+  }));
+  card.append(deviceField, presetField, remove);
+  return card;
 }
 
 function renderCompactListSummary(label, values) {

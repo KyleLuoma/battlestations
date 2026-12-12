@@ -259,6 +259,10 @@ Current semantics gap: `midi_device` and `instrument_patches[]` can disagree.
 The canonical future model should place routing on the instrument itself and
 remove duplicated device selection from arrangement MIDI routing.
 
+The web editor presents these existing fields as one instrument card: changing
+the MIDI device updates `midi_device`, and choosing an automatic patch updates
+one `instrument_patches` record keyed by `instrument_id`.
+
 ### Page
 
 A page is an **ordered presentation/navigation group inside an arrangement**.
