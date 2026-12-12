@@ -23,8 +23,25 @@ Each arrangement MUST contain:
 - id: lowercase identifier matching the performer's role
 - role: human-readable role name (e.g., "Keyboard", "Guitar", "Drums", "Bass")
 - pages: array of one or more pages
-- unassigned_sections: optional empty array; omit unless explicitly asked to stage unassigned sections
-- actions: empty array (never use actions)
+
+An arrangement MAY contain:
+- instruments: arrangement-local instruments the performer uses
+- unassigned_sections: sections not assigned to a page; omit unless the user explicitly asks to stage sections for later
+- midi: device and per-instrument patch configuration only when the source explicitly provides it
+- effects: arrangement-load effects only when the source explicitly provides device and preset values
+
+INSTRUMENT RULES:
+- instruments is optional; define it only for instruments that are actually relevant to the performance context or source
+- each instrument contains id and name
+- instrument IDs are unique within the arrangement, use lowercase kebab-case, and are referenced by section instruments
+- color is optional and must be #RRGGBB when present
+- midi_device is optional and must reference a known device from explicitly supplied source/configuration context
+- if an instrument is non-MIDI, omit midi_device
+- manual instruments (for example Guitar or Ukulele) remain valid references for sections
+- arrangement.midi.instrument_patches may map an instrument_id to device and auto_patch only when those values are explicitly present in supplied context
+- do not generate legacy arrangement-level midi.device or midi.auto_patch
+- effects entries contain device and auto_effect; auto_effect is 1-based
+- never generate actions
 
 Each page MUST contain:
 - id: format "page-N" where N is the page number (e.g., "page-1", "page-2")
@@ -36,6 +53,7 @@ Each section MUST contain:
 - instruments: optional array of instrument IDs from the arrangement
 - lyric_cues sections use lines
 - all other section types use content: array of strings
+- an instruments list is explicit: omitted or empty means no instrument color assignment
 
 PAGINATION RULES:
 - Break content into multiple pages only if total lines exceed 50
@@ -60,6 +78,8 @@ LYRIC_CUES FORMAT:
 - chord, sample, and cue events contain type and value
 - midi_patch contains type, device, and patch
 - effect contains type, device, and preset
+- lyric events are annotations only; they do not execute MIDI, samples, or effects
+- only generate midi_patch or effect events when device and patch/preset facts are explicitly supplied
 
 OTHER SECTION CONTENT FORMAT:
 - Each content item is a single line
@@ -72,6 +92,7 @@ WHAT TO NEVER DO:
 - Do NOT include unrelated performance notes
 - Do NOT create sections with empty titles
 - Do NOT create pages or sections with no content
+- Do NOT generate actions, legacy primary MIDI routing, or unsupported/invented device references
 - Do NOT use markdown formatting
 - Do NOT include any control characters
 - Do NOT add multiple arrangements (exactly one required)
@@ -90,11 +111,16 @@ artist: Autumn Leaves
 arrangements:
 - id: keyboard
   role: Keyboard
+  instruments:
+  - id: keyboard
+    name: Keyboard
   pages:
   - id: page-1
     sections:
     - type: lyric_cues
       title: Main Changes
+      instruments:
+      - keyboard
       lines:
       - segments:
         - events:
@@ -113,6 +139,8 @@ arrangements:
           lyrics: ""
     - type: cue
       title: Left Hand Pattern
+      instruments:
+      - keyboard
       content:
       - "Walk on bass notes"
       - "Follow chord roots"
@@ -132,11 +160,16 @@ artist: Unknown
 arrangements:
 - id: guitar
   role: Guitar
+  instruments:
+  - id: guitar
+    name: Guitar
   pages:
   - id: page-1
     sections:
     - type: lyric_cues
       title: Main Riff
+      instruments:
+      - guitar
       lines:
       - segments:
         - events:
@@ -155,6 +188,8 @@ arrangements:
           lyrics: ""
     - type: guitar_effects
       title: Effects Chain
+      instruments:
+      - guitar
       content:
       - "Reverb on verses"
       - "Delay on chorus"
@@ -175,23 +210,34 @@ artist: Unknown
 arrangements:
 - id: drums
   role: Drums
+  instruments:
+  - id: drums
+    name: Drums
   pages:
   - id: page-1
     sections:
     - type: cue
       title: Intro
+      instruments:
+      - drums
       content:
       - "4 beats kick drum"
     - type: cue
       title: Verse
+      instruments:
+      - drums
       content:
       - "Standard kick-snare pattern"
     - type: cue
       title: Chorus
+      instruments:
+      - drums
       content:
       - "Add hi-hat"
     - type: cue
       title: Bridge
+      instruments:
+      - drums
       content:
       - "Half-time feel"
 ---

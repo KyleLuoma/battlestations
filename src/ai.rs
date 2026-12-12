@@ -205,6 +205,11 @@ pub fn validate_draft(yaml: &str) -> Result<Draft> {
             .chars()
             .any(|c| c.is_control() && !matches!(c, '\n' | '\r' | '\t'))
     };
+    let safe_optional = |value: &Option<String>| value.as_deref().is_none_or(safe_text);
+    let safe_section = |section: &crate::domain::Section| {
+        section.text_values().into_iter().all(safe_text)
+            && section.instruments().iter().all(|id| safe_text(id))
+    };
     ensure!(
         safe_text(&song.id)
             && safe_text(&song.title)
@@ -212,13 +217,38 @@ pub fn validate_draft(yaml: &str) -> Result<Draft> {
             && song.arrangements.iter().all(|arrangement| {
                 safe_text(&arrangement.id)
                     && safe_text(&arrangement.role)
-                    && arrangement.pages.iter().all(|page| {
-                        safe_text(&page.id)
-                            && page
-                                .sections
-                                .iter()
-                                .all(|section| section.text_values().into_iter().all(safe_text))
+                    && arrangement.instruments.iter().all(|instrument| {
+                        safe_text(&instrument.id)
+                            && safe_text(&instrument.name)
+                            && safe_optional(&instrument.color)
+                            && safe_optional(&instrument.midi_device)
                     })
+                    && safe_optional(&arrangement.midi.device)
+                    && safe_optional(&arrangement.midi.auto_patch)
+                    && arrangement
+                        .midi
+                        .secondary_devices
+                        .iter()
+                        .all(|device| safe_text(device))
+                    && arrangement.midi.instrument_patches.iter().all(|mapping| {
+                        safe_text(&mapping.instrument_id)
+                            && safe_text(&mapping.device)
+                            && safe_text(&mapping.auto_patch)
+                    })
+                    && arrangement
+                        .midi
+                        .arpeggiator
+                        .as_ref()
+                        .is_none_or(|arpeggiator| safe_text(&arpeggiator.pattern))
+                    && arrangement
+                        .effects
+                        .iter()
+                        .all(|effect| safe_text(&effect.device))
+                    && arrangement.unassigned_sections.iter().all(&safe_section)
+                    && arrangement
+                        .pages
+                        .iter()
+                        .all(|page| safe_text(&page.id) && page.sections.iter().all(&safe_section))
             }),
         "generated song contains unsupported control characters"
     );
@@ -416,6 +446,23 @@ mod tests {
             completion_url("https://example.com/v1/").unwrap().as_str(),
             "https://example.com/v1/chat/completions"
         );
+        let instrument_control = include_str!("../examples/when-you-were-young-multi.yaml")
+            .replace("name: \"Guitar\"", "name: \"Guitar \\u001b\"");
+        assert!(validate_draft(&instrument_control).is_err());
+    }
+
+    #[test]
+    fn generation_prompt_examples_match_the_current_schema() {
+        let prompt = include_str!("../prompts/song_generation.txt");
+        let examples: Vec<_> = prompt
+            .split("Output:\n---\n")
+            .skip(1)
+            .filter_map(|remaining| remaining.split("\n---").next())
+            .collect();
+        assert_eq!(examples.len(), 3);
+        for example in examples {
+            validate_draft(example).unwrap();
+        }
     }
 
     #[test]
